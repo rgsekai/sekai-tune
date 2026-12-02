@@ -939,8 +939,7 @@ fun PlayerMenu(
                 actions =
                     buildList {
                         castPlayerMenuAction?.let(::add)
-                        val isRadioMedia = mediaMetadata.id.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix)
-        if (!isLocalMedia && !isRadioMedia) {
+                        if (!isLocalMedia && !isRadioMedia) {
                             add(
                                 NewAction(
                                     icon = {
@@ -1037,8 +1036,7 @@ fun PlayerMenu(
                                 )
                             },
                         )
-                        val isRadioMedia = mediaMetadata.id.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix)
-        if (!isLocalMedia && !isRadioMedia) {
+                        if (!isLocalMedia && !isRadioMedia) {
                             add(
                                 NewAction(
                                     icon = {
