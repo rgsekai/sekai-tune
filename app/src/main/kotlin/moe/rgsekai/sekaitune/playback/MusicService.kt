@@ -539,14 +539,16 @@ class MusicService :
             }.flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Lazily, null)
     val currentRadioLiked: StateFlow<Boolean> =
-        combine(
-            currentMediaMetadata,
-            database.radioStationDao.observeFavoriteUuids(),
-        ) { mediaMetadata, favoriteUuids ->
-            val uuid = mediaMetadata?.radioStationUuid ?: return@combine false
-            uuid in favoriteUuids
-        }.flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, false)
+        currentMediaMetadata
+            .flatMapLatest { mediaMetadata ->
+                val uuid = mediaMetadata?.radioStationUuid
+                if (uuid == null) {
+                    flowOf(false)
+                } else {
+                    database.radioStationDao.observeFavoriteUuids().map { uuid in it }
+                }
+            }.flowOn(Dispatchers.IO)
+            .stateIn(scope, SharingStarted.Lazily, false)
     private val currentFormat =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->

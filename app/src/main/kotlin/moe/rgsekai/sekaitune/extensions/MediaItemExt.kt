@@ -17,7 +17,6 @@ import moe.rgsekai.sekaitune.db.entities.Song
 import moe.rgsekai.sekaitune.innertube.models.SongItem
 import moe.rgsekai.sekaitune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_OMV
 import moe.rgsekai.sekaitune.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
-import moe.rgsekai.sekaitune.models.Artist
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.models.toMediaMetadata
 import moe.rgsekai.sekaitune.radio.RadioStation
@@ -233,7 +232,7 @@ fun RadioStation.toMediaItem(resolvedStreamUrl: String = streamUrl): MediaItem {
     val appMetadata = MediaMetadata(
         id = mediaId,
         title = name,
-        artists = listOf(Artist(id = "", name = subtitle)),
+        artists = listOf(MediaMetadata.Artist(id = "", name = subtitle)),
         duration = 0,
         thumbnailUrl = favicon,
         isLocal = false,
