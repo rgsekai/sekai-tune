@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -179,7 +180,10 @@ fun FlagshipPlayerContent(
         ?: remember { mutableStateOf(PlaybackQualityBadgeInfo()) }
     var showPipelineDetails by remember { mutableStateOf(false) }
 
-    val currentMediaId = playerConnection?.mediaMetadata?.value?.id
+    val currentMediaMetadata by playerConnection?.mediaMetadata?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(null) }
+    val currentMediaId = currentMediaMetadata?.id
+    val isRadio = currentMediaId?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val displayBadge = remember(qualityBadgeInfo, currentFormat, currentMediaId) {
         deriveDisplayBadge(qualityBadgeInfo, currentFormat, currentMediaId)
     }
@@ -928,6 +932,27 @@ fun FlagshipPlayerContent(
                             }
                         },
                 ) {
+                    if (isRadio) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.White.copy(alpha = 0.16f),
+                            ) {
+                                Text(
+                                    text = "LIVE",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    } else {
                     val safeDuration = if (data.durationMs > 0L) data.durationMs.toFloat() else 1f
                     val currentPos = draggingPosition ?: data.progressMs
                     val safeProgress = currentPos.toFloat().coerceIn(0f, safeDuration)
@@ -1031,6 +1056,7 @@ fun FlagshipPlayerContent(
                                 modifier = Modifier.padding(horizontal = 48.dp),
                             )
                         }
+                    }
                     }
                 }
             }

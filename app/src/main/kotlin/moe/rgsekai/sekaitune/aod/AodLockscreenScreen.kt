@@ -114,9 +114,11 @@ fun AodLockscreenScreen(
     val density = LocalDensity.current
 
     val mediaMetadata by playerConnection?.mediaMetadata?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
+    val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val isPlaying by playerConnection?.isPlaying?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
     val currentSong by playerConnection?.currentSong?.collectAsStateWithLifecycle(null) ?: remember { mutableStateOf(null) }
-    val isLiked = currentSong?.song?.liked == true
+    val currentRadioLiked by playerConnection?.currentRadioLiked?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
+    val isLiked = if (isRadio) currentRadioLiked else currentSong?.song?.liked == true
 
     val downloadUtil = remember(context) {
         try {
@@ -133,7 +135,7 @@ fun AodLockscreenScreen(
         mediaMetadata?.id?.let { id ->
             id.startsWith("local:") || id.startsWith("content:") || id.startsWith("file:") || id.startsWith("webdav:")
         } == true
-    val canSave = mediaMetadata != null && !mediaMetadata?.id.isNullOrBlank() && !isLocalMedia
+    val canSave = mediaMetadata != null && !mediaMetadata?.id.isNullOrBlank() && !isLocalMedia && !isRadio
 
     val isSaved = download?.state == Download.STATE_COMPLETED
     val isSaving = download?.state == Download.STATE_DOWNLOADING ||
@@ -336,6 +338,27 @@ fun AodLockscreenScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
+                if (isRadio) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.16f),
+                        ) {
+                            Text(
+                                text = "LIVE",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                } else {
                 // Progress Bar: Continuous slider without stray dots/stubs
                 val safeDuration = if (duration > 0L) duration else 1L
                 val progressFraction =
@@ -420,6 +443,7 @@ fun AodLockscreenScreen(
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.55f),
                     )
+                }
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -512,12 +536,13 @@ fun AodLockscreenScreen(
                         // Previous Button (48dp touch target)
                         IconButton(
                             onClick = { playerConnection?.seekToPrevious() },
+                            enabled = !isRadio,
                             modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.skip_previous),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.9f),
+                                tint = Color.White.copy(alpha = if (isRadio) 0.25f else 0.9f),
                                 modifier = Modifier.size(32.dp),
                             )
                         }
@@ -552,12 +577,13 @@ fun AodLockscreenScreen(
                         // Next Button (48dp touch target)
                         IconButton(
                             onClick = { playerConnection?.seekToNext() },
+                            enabled = !isRadio,
                             modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.skip_next),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.9f),
+                                tint = Color.White.copy(alpha = if (isRadio) 0.25f else 0.9f),
                                 modifier = Modifier.size(32.dp),
                             )
                         }

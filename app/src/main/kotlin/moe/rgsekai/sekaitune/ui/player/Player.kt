@@ -384,8 +384,10 @@ fun BottomSheetPlayer(
     val playbackState by playerConnection.playbackState.collectAsStateWithLifecycle()
     val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
-    val currentSongLiked = currentSong?.song?.liked == true
+    val currentRadioLiked by playerConnection.currentRadioLiked.collectAsStateWithLifecycle()
+    val currentSongLiked = if (isRadio) currentRadioLiked else currentSong?.song?.liked == true
     val queueTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
     val currentFormat by playerConnection.currentFormat.collectAsStateWithLifecycle(initialValue = null)
     val queueWindows by playerConnection.queueWindows.collectAsStateWithLifecycle()
@@ -428,7 +430,7 @@ fun BottomSheetPlayer(
                 ).lyricsHelper()
         }
 
-    val lyricsNeeded = showOneLineLyrics || activePlayerStyle == PlayerStyle.POSTER
+    val lyricsNeeded = (showOneLineLyrics || activePlayerStyle == PlayerStyle.POSTER) && !isRadio
     LaunchedEffect(mediaMetadata?.id, lyricsNeeded, state.isExpandedOrExpanding) {
         val currentMeta = mediaMetadata ?: return@LaunchedEffect
         if (!lyricsNeeded || !state.isExpandedOrExpanding) return@LaunchedEffect
@@ -1253,8 +1255,8 @@ fun BottomSheetPlayer(
                         landscape = true,
                         lyricsSyncOffset = lyricsSyncOffset,
                         fallbackVideoId = videoLookup.video?.videoId,
-                        showOneLineLyrics = showOneLineLyrics,
-                        onShowLyrics = { isLyricsScreenVisible = true },
+                        showOneLineLyrics = showOneLineLyrics && !isRadio,
+                        onShowLyrics = { if (!isRadio) isLyricsScreenVisible = true },
                         positionProvider = { position },
                         )
                         }
@@ -1409,7 +1411,7 @@ fun BottomSheetPlayer(
                                     },
                                     playerConnection = playerConnection,
                                     lyricsSyncOffset = lyricsSyncOffset,
-                                    onOpenLyrics = { isLyricsScreenVisible = true },
+                                    onOpenLyrics = { if (!isRadio) isLyricsScreenVisible = true },
                                     onOpenQueue = { },
                                     isPlayerExpanded = state.isExpanded,
                                     modifier = Modifier.fillMaxSize(),

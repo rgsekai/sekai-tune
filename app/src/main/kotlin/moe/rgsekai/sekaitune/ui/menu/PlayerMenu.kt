@@ -685,7 +685,8 @@ fun PlayerMenu(
             }
         }
 
-        if (!isLocalMedia) {
+        val isRadioMedia = mediaMetadata.id.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix)
+        if (!isLocalMedia && !isRadioMedia) {
             item {
                 MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
                     Column {
@@ -938,7 +939,8 @@ fun PlayerMenu(
                 actions =
                     buildList {
                         castPlayerMenuAction?.let(::add)
-                        if (!isLocalMedia) {
+                        val isRadioMedia = mediaMetadata.id.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix)
+        if (!isLocalMedia && !isRadioMedia) {
                             add(
                                 NewAction(
                                     icon = {
@@ -1035,7 +1037,8 @@ fun PlayerMenu(
                                 )
                             },
                         )
-                        if (!isLocalMedia) {
+                        val isRadioMedia = mediaMetadata.id.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix)
+        if (!isLocalMedia && !isRadioMedia) {
                             add(
                                 NewAction(
                                     icon = {

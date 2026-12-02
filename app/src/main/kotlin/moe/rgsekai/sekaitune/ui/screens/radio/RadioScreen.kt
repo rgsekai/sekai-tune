@@ -8,6 +8,7 @@
 package moe.rgsekai.sekaitune.ui.screens.radio
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,8 +55,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
+import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.playback.queues.ListQueue
 import moe.rgsekai.sekaitune.radio.RadioStation
 import moe.rgsekai.sekaitune.viewmodels.RadioViewModel
 
@@ -69,6 +74,8 @@ fun RadioScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     val favoriteUuids by viewModel.favoriteUuids.collectAsStateWithLifecycle()
+    val playerConnection = LocalPlayerConnection.current
+    val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -170,6 +177,17 @@ fun RadioScreen(
                             RadioStationRow(
                                 station = station,
                                 isFavorite = station.stationUuid in favoriteUuids,
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val mediaItem = viewModel.resolveAndBuildMediaItem(station)
+                                        playerConnection?.playQueue(
+                                            ListQueue(
+                                                title = station.name,
+                                                items = listOf(mediaItem),
+                                            ),
+                                        )
+                                    }
+                                },
                                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                             )
                         }
@@ -184,11 +202,13 @@ fun RadioScreen(
 private fun RadioStationRow(
     station: RadioStation,
     isFavorite: Boolean,
+    onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

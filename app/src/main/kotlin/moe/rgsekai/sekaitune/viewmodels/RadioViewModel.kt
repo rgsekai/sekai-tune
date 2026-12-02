@@ -9,6 +9,7 @@ package moe.rgsekai.sekaitune.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.db.MusicDatabase
 import moe.rgsekai.sekaitune.db.entities.RadioStationEntity
+import moe.rgsekai.sekaitune.extensions.toMediaItem
 import moe.rgsekai.sekaitune.radio.RadioBrowserApi
 import moe.rgsekai.sekaitune.radio.RadioStation
 import javax.inject.Inject
@@ -104,5 +106,13 @@ class RadioViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    suspend fun resolveAndBuildMediaItem(station: RadioStation): MediaItem {
+        val resolvedUrl = api.resolveStationUrl(station.stationUuid)
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: station.streamUrl
+        return station.toMediaItem(resolvedUrl)
     }
 }
