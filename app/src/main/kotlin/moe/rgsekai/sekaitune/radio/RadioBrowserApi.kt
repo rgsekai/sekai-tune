@@ -8,16 +8,14 @@
 package moe.rgsekai.sekaitune.radio
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -53,9 +51,6 @@ class RadioBrowserApi @Inject constructor() {
             connectTimeoutMillis = TIMEOUT_MS
             socketTimeoutMillis = TIMEOUT_MS
         }
-        install(ContentNegotiation) {
-            json(jsonConfig)
-        }
         defaultRequest {
             header(HttpHeaders.UserAgent, "SekaiTune/${BuildConfig.VERSION_NAME}")
         }
@@ -79,7 +74,7 @@ class RadioBrowserApi @Inject constructor() {
         hideBroken: Boolean = true,
     ): Result<List<RadioStation>> = withContext(Dispatchers.IO) {
         executeWithMirrorFallback { baseUrl ->
-            val response: List<RadioStationDto> = client.get("$baseUrl/json/stations/search") {
+            val bodyText = client.get("$baseUrl/json/stations/search") {
                 parameter("order", "clickcount")
                 parameter("reverse", "true")
                 parameter("hidebroken", hideBroken.toString())
@@ -89,7 +84,8 @@ class RadioBrowserApi @Inject constructor() {
                 country?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("country", it) }
                 tag?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("tag", it) }
                 language?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("language", it) }
-            }.body()
+            }.bodyAsText()
+            val response: List<RadioStationDto> = jsonConfig.decodeFromString(bodyText)
             response
                 .asSequence()
                 .filter { it.stationuuid.isNotBlank() && (it.url.isNotBlank() || !it.urlResolved.isNullOrBlank()) }
@@ -113,7 +109,8 @@ class RadioBrowserApi @Inject constructor() {
             return@withContext Result.failure(IllegalArgumentException("Blank stationUuid"))
         }
         executeWithMirrorFallback { baseUrl ->
-            val click: RadioStationClickDto = client.get("$baseUrl/json/url/$cleanUuid").body()
+            val bodyText = client.get("$baseUrl/json/url/$cleanUuid").bodyAsText()
+            val click: RadioStationClickDto = jsonConfig.decodeFromString(bodyText)
             val resolved = click.url?.trim()?.takeIf { it.isNotEmpty() }
                 ?: error(click.message ?: "Radio Browser returned empty stream URL")
             resolved
@@ -169,7 +166,8 @@ class RadioBrowserApi @Inject constructor() {
         if (!forceRefresh && existing.isNotEmpty()) return existing
 
         val discovered = runCatching {
-            val servers: List<RadioServerDto> = client.get(SERVERS_DISCOVERY_URL).body()
+            val bodyText = client.get(SERVERS_DISCOVERY_URL).bodyAsText()
+            val servers: List<RadioServerDto> = jsonConfig.decodeFromString(bodyText)
             servers
                 .asSequence()
                 .map { it.name.trim() }
