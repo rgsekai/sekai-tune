@@ -124,7 +124,7 @@ fun NavGraphBuilder.navigationBuilder(
     composable("webdav_songs") {
         WebDavSongScreen(navController)
     }
-    composable("radio_test") {
+    composable(Screens.Radio.route) {
         RadioScreen(navController)
     }
     composable("spotify_playlists") {

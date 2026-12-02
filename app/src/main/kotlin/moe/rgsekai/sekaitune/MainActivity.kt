@@ -1313,7 +1313,7 @@ class MainActivity : ComponentActivity() {
                                         coroutineScope.launch { homeScrollBehavior.state.resetHeightOffset() }
                                     }
 
-                                    Screens.NewRelease, Screens.Library -> {
+                                    Screens.NewRelease, Screens.Radio, Screens.Library -> {
                                         coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
                                     }
 
@@ -1501,7 +1501,8 @@ class MainActivity : ComponentActivity() {
                             !active && navBackStackEntry?.destination?.route in topLevelScreens &&
                                 navBackStackEntry?.destination?.route != Screens.Home.route &&
                                 navBackStackEntry?.destination?.route != "settings" &&
-                                navBackStackEntry?.destination?.route != Screens.NewRelease.route
+                                navBackStackEntry?.destination?.route != Screens.NewRelease.route &&
+                                navBackStackEntry?.destination?.route != Screens.Radio.route
                         }
 
                     var sharedSong: SongItem? by remember {
