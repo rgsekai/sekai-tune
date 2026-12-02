@@ -235,7 +235,6 @@ fun RadioStation.toMediaItem(resolvedStreamUrl: String = streamUrl): MediaItem {
         artists = listOf(MediaMetadata.Artist(id = "", name = subtitle)),
         duration = 0,
         thumbnailUrl = favicon,
-        isLocal = false,
     )
     val builder = MediaItem.Builder()
         .setMediaId(mediaId)
