@@ -39,6 +39,7 @@ import moe.rgsekai.sekaitune.ui.screens.library.LibraryScreen
 import moe.rgsekai.sekaitune.ui.screens.library.LocalSongScreen
 import moe.rgsekai.sekaitune.ui.screens.library.SpotifyPlaylistsScreen
 import moe.rgsekai.sekaitune.ui.screens.library.WebDavSongScreen
+import moe.rgsekai.sekaitune.ui.screens.radio.RadioScreen
 import moe.rgsekai.sekaitune.ui.screens.musicrecognition.MusicRecognitionScreen
 import moe.rgsekai.sekaitune.ui.screens.playlist.AutoPlaylistScreen
 import moe.rgsekai.sekaitune.ui.screens.playlist.CachePlaylistScreen
@@ -122,6 +123,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("webdav_songs") {
         WebDavSongScreen(navController)
+    }
+    composable("radio_test") {
+        RadioScreen(navController)
     }
     composable("spotify_playlists") {
         SpotifyPlaylistsScreen(navController)

@@ -282,6 +282,20 @@ fun buildLibraryRowItems(
             ),
         )
     }
+
+    // Temporary Phase 1 entry point for Radio (test)
+    add(
+        LibraryRowItem(
+            id = "radio_test",
+            title = "Radio (test)",
+            subtitle = "Internet radio stations",
+            iconRes = R.drawable.radio,
+            iconTint = primaryColor,
+            contentDescription = "Radio (test), Internet radio stations",
+            destination = "radio_test",
+            onClick = { onNavigate("radio_test") },
+        ),
+    )
 }
 
 fun buildLibraryRowItems(
