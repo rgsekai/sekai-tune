@@ -349,6 +349,7 @@ fun MiniPlayerInfo(
                 targetState = mediaMetadata.artists,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "artist",
+                modifier = Modifier.weight(1f, fill = false),
             ) { artists ->
                 Text(
                     text = artists.joinToString { it.name },
