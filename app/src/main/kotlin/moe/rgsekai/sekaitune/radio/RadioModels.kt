@@ -107,3 +107,29 @@ fun RadioStationEntity.toDomain(): RadioStation =
         isHls = hls,
         clickCount = 0,
     )
+
+@Serializable
+data class PersistedRadioStation(
+    val stationUuid: String,
+    val name: String,
+    val url: String,
+    val favicon: String? = null,
+    val country: String? = null,
+    val tags: String? = null,
+    val hls: Boolean = false,
+) {
+    fun toDomain(): RadioStation =
+        RadioStation(
+            stationUuid = stationUuid,
+            name = name,
+            url = url,
+            urlResolved = null,
+            favicon = favicon,
+            country = country,
+            tags = tags,
+            codec = null,
+            bitrate = 0,
+            isHls = hls,
+            clickCount = 0,
+        )
+}

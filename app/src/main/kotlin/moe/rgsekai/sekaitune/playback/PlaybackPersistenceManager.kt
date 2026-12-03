@@ -117,6 +117,48 @@ class PlaybackPersistenceManager
             }
         }
 
+        fun saveLastRadioStation(station: moe.rgsekai.sekaitune.radio.PersistedRadioStation) {
+            synchronized(persistentStateLock) {
+                val targetFile = context.filesDir.resolve(LAST_RADIO_STATION_FILE)
+                val tempFile = context.filesDir.resolve("$LAST_RADIO_STATION_FILE.tmp")
+                runCatching {
+                    val json = kotlinx.serialization.json.Json.encodeToString(
+                        moe.rgsekai.sekaitune.radio.PersistedRadioStation.serializer(),
+                        station,
+                    )
+                    tempFile.writeText(json)
+                    if (!tempFile.renameTo(targetFile)) {
+                        targetFile.writeText(json)
+                        tempFile.delete()
+                    }
+                }.onFailure {
+                    runCatching { tempFile.delete() }
+                    reportException(it)
+                }
+            }
+        }
+
+        fun readLastRadioStation(): moe.rgsekai.sekaitune.radio.PersistedRadioStation? {
+            synchronized(persistentStateLock) {
+                val targetFile = context.filesDir.resolve(LAST_RADIO_STATION_FILE)
+                if (!targetFile.exists()) return null
+                return runCatching {
+                    val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                    json.decodeFromString(
+                        moe.rgsekai.sekaitune.radio.PersistedRadioStation.serializer(),
+                        targetFile.readText(),
+                    )
+                }.getOrNull()
+            }
+        }
+
+        fun clearLastRadioStation() {
+            synchronized(persistentStateLock) {
+                runCatching { context.filesDir.resolve(LAST_RADIO_STATION_FILE).delete() }
+                runCatching { context.filesDir.resolve("$LAST_RADIO_STATION_FILE.tmp").delete() }
+            }
+        }
+
         companion object {
             private const val TAG = "PlaybackPersistence"
             const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
@@ -124,5 +166,6 @@ class PlaybackPersistenceManager
             const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
             const val PERSISTENT_LOCAL_QUEUE_FILE = "persistent_local_queue.data"
             const val PERSISTENT_LOCAL_PLAYER_STATE_FILE = "persistent_local_player_state.data"
+            const val LAST_RADIO_STATION_FILE = "last_radio_station.json"
         }
     }
