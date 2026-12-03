@@ -1743,6 +1743,7 @@ class MusicService :
         scope.launch(Dispatchers.IO) {
             runCatching {
                 val lastRadio = persistenceManager.readLastRadioStation()
+                    ?.takeIf { it.url.startsWith("http://", true) || it.url.startsWith("https://", true) }
                 if (lastRadio != null) {
                     playerInitialized.first { it }
                     val restoredItem = lastRadio.toDomain().toMediaItem(lastRadio.url)
@@ -7189,17 +7190,22 @@ class MusicService :
                 }
                 val extras = mediaItem.mediaMetadata.extras
                 val stationUuid = mediaItem.mediaId.removePrefix(RadioMediaIdPrefix)
-                val station = moe.rgsekai.sekaitune.radio.PersistedRadioStation(
-                    stationUuid = stationUuid,
-                    name = currentMeta?.title ?: mediaItem.mediaMetadata.title?.toString() ?: "Internet Radio",
-                    url = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_URL")
-                        ?: mediaItem.localConfiguration?.uri?.toString().orEmpty(),
-                    favicon = currentMeta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString(),
-                    country = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_COUNTRY"),
-                    tags = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_TAGS"),
-                    hls = extras?.getBoolean("moe.rgsekai.sekaitune.extra.RADIO_HLS") ?: false,
-                )
-                ioScope.launch { persistenceManager.saveLastRadioStation(station) }
+                val streamUrl = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_URL")
+                    ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                    ?: mediaItem.localConfiguration?.uri?.toString()
+                        ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                if (streamUrl != null) {
+                    val station = moe.rgsekai.sekaitune.radio.PersistedRadioStation(
+                        stationUuid = stationUuid,
+                        name = currentMeta?.title ?: mediaItem.mediaMetadata.title?.toString() ?: "Internet Radio",
+                        url = streamUrl,
+                        favicon = currentMeta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString(),
+                        country = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_COUNTRY"),
+                        tags = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_TAGS"),
+                        hls = extras?.getBoolean("moe.rgsekai.sekaitune.extra.RADIO_HLS") ?: false,
+                    )
+                    ioScope.launch { persistenceManager.saveLastRadioStation(station) }
+                }
             }
         } else {
             scrobbleTracker.onSongStart(currentMeta, songDurationMs)
@@ -7541,7 +7547,6 @@ class MusicService :
             val station = pendingRestoredRadioStation ?: return
             pendingRestoredRadioStation = null
             isResolvingRestoredRadio = true
-            player.playWhenReady = false
             scope.launch {
                 val resolveResult = withContext(Dispatchers.IO) {
                     radioBrowserApi.resolveStationUrl(station.stationUuid)
@@ -7559,9 +7564,9 @@ class MusicService :
                     "restoredPlayAttempt name='${station.name}' uuid=${station.stationUuid} storedUrl=${station.url} clickResolve=($resolveInfo) finalUrl=$resolvedUrl",
                     tag = "RadioPlay",
                 )
-                val freshItem = station.toDomain().toMediaItem(resolvedUrl)
                 try {
-                    if (::player.isInitialized) {
+                    if (::player.isInitialized && !resolvedUrl.equals(station.url, ignoreCase = false)) {
+                        val freshItem = station.toDomain().toMediaItem(resolvedUrl)
                         player.setMediaItem(freshItem)
                         player.prepare()
                         player.playWhenReady = true
