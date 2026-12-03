@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.playback.queues.ListQueue
 import moe.rgsekai.sekaitune.radio.RadioStation
+import moe.rgsekai.sekaitune.radio.toDomain
 import moe.rgsekai.sekaitune.viewmodels.RadioViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,8 +77,14 @@ fun RadioScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     val favoriteUuids by viewModel.favoriteUuids.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val playerConnection = LocalPlayerConnection.current
     val coroutineScope = rememberCoroutineScope()
+    val isSearching = query.isNotBlank()
+    val favoriteStations = remember(favorites) { favorites.map { it.toDomain() } }
+    val displayStations = remember(stations, favoriteUuids, isSearching) {
+        if (isSearching) stations else stations.filterNot { it.stationUuid in favoriteUuids }
+    }
 
     Scaffold(
         topBar = {
@@ -167,28 +175,62 @@ fun RadioScreen(
                 }
 
                 else -> {
+                    val playStation: (RadioStation) -> Unit = { station ->
+                        coroutineScope.launch {
+                            val mediaItem = viewModel.resolveAndBuildMediaItem(station)
+                            playerConnection?.playQueue(
+                                ListQueue(
+                                    title = station.name,
+                                    items = listOf(mediaItem),
+                                ),
+                            )
+                        }
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 16.dp),
                     ) {
+                        if (!isSearching && favoriteStations.isNotEmpty()) {
+                            item(key = "favorites_header") {
+                                Text(
+                                    text = "Favorites",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                            }
+                            items(
+                                items = favoriteStations,
+                                key = { "fav_${it.stationUuid}" },
+                            ) { station ->
+                                RadioStationRow(
+                                    station = station,
+                                    isFavorite = true,
+                                    onClick = { playStation(station) },
+                                    onToggleFavorite = { viewModel.toggleFavorite(station) },
+                                )
+                            }
+                            if (displayStations.isNotEmpty()) {
+                                item(key = "stations_header") {
+                                    Text(
+                                        text = "Top Stations",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
                         items(
-                            items = stations,
+                            items = displayStations,
                             key = { it.stationUuid },
                         ) { station ->
                             RadioStationRow(
                                 station = station,
                                 isFavorite = station.stationUuid in favoriteUuids,
-                                onClick = {
-                                    coroutineScope.launch {
-                                        val mediaItem = viewModel.resolveAndBuildMediaItem(station)
-                                        playerConnection?.playQueue(
-                                            ListQueue(
-                                                title = station.name,
-                                                items = listOf(mediaItem),
-                                            ),
-                                        )
-                                    }
-                                },
+                                onClick = { playStation(station) },
                                 onToggleFavorite = { viewModel.toggleFavorite(station) },
                             )
                         }

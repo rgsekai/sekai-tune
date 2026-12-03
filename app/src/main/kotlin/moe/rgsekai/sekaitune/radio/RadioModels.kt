@@ -92,3 +92,18 @@ fun RadioStationDto.toDomain(): RadioStation =
         isHls = hls == 1,
         clickCount = clickcount.coerceAtLeast(0),
     )
+
+fun RadioStationEntity.toDomain(): RadioStation =
+    RadioStation(
+        stationUuid = stationUuid,
+        name = name,
+        url = url,
+        urlResolved = urlResolved,
+        favicon = favicon,
+        country = country,
+        tags = tags,
+        codec = codec,
+        bitrate = bitrate,
+        isHls = hls,
+        clickCount = 0,
+    )
