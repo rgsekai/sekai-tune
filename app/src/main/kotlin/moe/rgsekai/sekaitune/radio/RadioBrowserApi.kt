@@ -57,6 +57,7 @@ class RadioBrowserApi @Inject constructor() {
     }
 
     private val mirrorMutex = Mutex()
+    private val filterCacheMutex = Mutex()
 
     @Volatile
     private var cachedMirrors: List<String> = emptyList()
@@ -64,24 +65,40 @@ class RadioBrowserApi @Inject constructor() {
     @Volatile
     private var activeMirrorIndex: Int = 0
 
+    @Volatile
+    private var cachedCountries: List<RadioFilterOption>? = null
+
+    @Volatile
+    private var cachedLanguages: List<RadioFilterOption>? = null
+
+    @Volatile
+    private var cachedTags: List<RadioFilterOption>? = null
+
     suspend fun search(
         name: String? = null,
         country: String? = null,
+        countryCode: String? = null,
         tag: String? = null,
         language: String? = null,
+        order: String = "clickcount",
+        reverse: Boolean = true,
         limit: Int = DEFAULT_LIMIT,
         offset: Int = 0,
         hideBroken: Boolean = true,
     ): Result<List<RadioStation>> = withContext(Dispatchers.IO) {
         executeWithMirrorFallback { baseUrl ->
             val bodyText = client.get("$baseUrl/json/stations/search") {
-                parameter("order", "clickcount")
-                parameter("reverse", "true")
+                parameter("order", order)
+                parameter("reverse", reverse.toString())
                 parameter("hidebroken", hideBroken.toString())
                 parameter("limit", limit.coerceIn(1, MAX_LIMIT))
                 parameter("offset", offset.coerceAtLeast(0))
                 name?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("name", it) }
-                country?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("country", it) }
+                countryCode?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    parameter("countrycode", it)
+                } ?: country?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    parameter("country", it)
+                }
                 tag?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("tag", it) }
                 language?.trim()?.takeIf { it.isNotEmpty() }?.let { parameter("language", it) }
             }.bodyAsText()
@@ -102,6 +119,87 @@ class RadioBrowserApi @Inject constructor() {
         offset = offset,
         hideBroken = true,
     )
+
+    suspend fun getCountries(): Result<List<RadioFilterOption>> = withContext(Dispatchers.IO) {
+        cachedCountries?.let { return@withContext Result.success(it) }
+        filterCacheMutex.withLock {
+            cachedCountries?.let { return@withContext Result.success(it) }
+            executeWithMirrorFallback { baseUrl ->
+                val bodyText = client.get("$baseUrl/json/countries") {
+                    parameter("order", "stationcount")
+                    parameter("reverse", "true")
+                    parameter("hidebroken", "true")
+                }.bodyAsText()
+                val dtoList: List<RadioCountryDto> = jsonConfig.decodeFromString(bodyText)
+                dtoList
+                    .asSequence()
+                    .filter { it.name.isNotBlank() && it.stationcount > 0 }
+                    .map {
+                        RadioFilterOption(
+                            name = it.name.trim(),
+                            code = it.iso3166_1?.trim()?.takeIf { c -> c.isNotEmpty() },
+                            stationCount = it.stationcount,
+                        )
+                    }
+                    .sortedByDescending { it.stationCount }
+                    .toList()
+            }.onSuccess { cachedCountries = it }
+        }
+    }
+
+    suspend fun getLanguages(): Result<List<RadioFilterOption>> = withContext(Dispatchers.IO) {
+        cachedLanguages?.let { return@withContext Result.success(it) }
+        filterCacheMutex.withLock {
+            cachedLanguages?.let { return@withContext Result.success(it) }
+            executeWithMirrorFallback { baseUrl ->
+                val bodyText = client.get("$baseUrl/json/languages") {
+                    parameter("order", "stationcount")
+                    parameter("reverse", "true")
+                    parameter("hidebroken", "true")
+                }.bodyAsText()
+                val dtoList: List<RadioLanguageDto> = jsonConfig.decodeFromString(bodyText)
+                dtoList
+                    .asSequence()
+                    .filter { it.name.isNotBlank() && it.stationcount > 0 }
+                    .map {
+                        RadioFilterOption(
+                            name = it.name.trim(),
+                            stationCount = it.stationcount,
+                        )
+                    }
+                    .sortedByDescending { it.stationCount }
+                    .toList()
+            }.onSuccess { cachedLanguages = it }
+        }
+    }
+
+    suspend fun getTopTags(limit: Int = 100): Result<List<RadioFilterOption>> = withContext(Dispatchers.IO) {
+        cachedTags?.let { return@withContext Result.success(it) }
+        filterCacheMutex.withLock {
+            cachedTags?.let { return@withContext Result.success(it) }
+            executeWithMirrorFallback { baseUrl ->
+                val bodyText = client.get("$baseUrl/json/tags") {
+                    parameter("order", "stationcount")
+                    parameter("reverse", "true")
+                    parameter("hidebroken", "true")
+                    parameter("limit", limit.coerceIn(1, MAX_LIMIT))
+                }.bodyAsText()
+                val dtoList: List<RadioTagDto> = jsonConfig.decodeFromString(bodyText)
+                dtoList
+                    .asSequence()
+                    .filter { it.name.isNotBlank() && it.stationcount > 0 }
+                    .map {
+                        RadioFilterOption(
+                            name = it.name.trim(),
+                            stationCount = it.stationcount,
+                        )
+                    }
+                    .sortedByDescending { it.stationCount }
+                    .take(limit)
+                    .toList()
+            }.onSuccess { cachedTags = it }
+        }
+    }
 
     suspend fun resolveStationUrl(stationUuid: String): Result<String> = withContext(Dispatchers.IO) {
         val cleanUuid = stationUuid.trim()

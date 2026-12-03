@@ -45,6 +45,44 @@ data class RadioStationClickDto(
     val url: String? = null,
 )
 
+@Serializable
+data class RadioCountryDto(
+    val name: String = "",
+    @SerialName("iso_3166_1") val iso3166_1: String? = null,
+    val stationcount: Int = 0,
+)
+
+@Serializable
+data class RadioLanguageDto(
+    val name: String = "",
+    val stationcount: Int = 0,
+)
+
+@Serializable
+data class RadioTagDto(
+    val name: String = "",
+    val stationcount: Int = 0,
+)
+
+@Immutable
+data class RadioFilterOption(
+    val name: String,
+    val code: String? = null,
+    val stationCount: Int = 0,
+)
+
+enum class RadioSortOrder(
+    val label: String,
+    val apiOrder: String,
+    val reverse: Boolean,
+) {
+    POPULAR("Popular", "clickcount", true),
+    TRENDING("Trending", "clicktrend", true),
+    MOST_VOTED("Most voted", "votes", true),
+    HIGHEST_BITRATE("Highest bitrate", "bitrate", true),
+    NAME_AZ("Name A-Z", "name", false),
+}
+
 @Immutable
 data class RadioStation(
     val stationUuid: String,

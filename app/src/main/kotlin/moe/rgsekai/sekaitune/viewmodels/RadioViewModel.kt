@@ -25,8 +25,17 @@ import moe.rgsekai.sekaitune.db.MusicDatabase
 import moe.rgsekai.sekaitune.db.entities.RadioStationEntity
 import moe.rgsekai.sekaitune.extensions.toMediaItem
 import moe.rgsekai.sekaitune.radio.RadioBrowserApi
+import moe.rgsekai.sekaitune.radio.RadioFilterOption
+import moe.rgsekai.sekaitune.radio.RadioSortOrder
 import moe.rgsekai.sekaitune.radio.RadioStation
 import javax.inject.Inject
+
+enum class RadioFilterType {
+    COUNTRY,
+    LANGUAGE,
+    GENRE,
+    SORT,
+}
 
 @HiltViewModel
 class RadioViewModel @Inject constructor(
@@ -37,14 +46,41 @@ class RadioViewModel @Inject constructor(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private val _selectedCountry = MutableStateFlow<RadioFilterOption?>(null)
+    val selectedCountry: StateFlow<RadioFilterOption?> = _selectedCountry.asStateFlow()
+
+    private val _selectedLanguage = MutableStateFlow<String?>(null)
+    val selectedLanguage: StateFlow<String?> = _selectedLanguage.asStateFlow()
+
+    private val _selectedGenre = MutableStateFlow<String?>(null)
+    val selectedGenre: StateFlow<String?> = _selectedGenre.asStateFlow()
+
+    private val _selectedSort = MutableStateFlow(RadioSortOrder.POPULAR)
+    val selectedSort: StateFlow<RadioSortOrder> = _selectedSort.asStateFlow()
+
     private val _stations = MutableStateFlow<List<RadioStation>>(emptyList())
     val stations: StateFlow<List<RadioStation>> = _stations.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _isLoadingMore = MutableStateFlow(false)
+    val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
+
+    private val _hasMore = MutableStateFlow(true)
+    val hasMore: StateFlow<Boolean> = _hasMore.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    private val _filterOptions = MutableStateFlow<List<RadioFilterOption>>(emptyList())
+    val filterOptions: StateFlow<List<RadioFilterOption>> = _filterOptions.asStateFlow()
+
+    private val _isFilterOptionsLoading = MutableStateFlow(false)
+    val isFilterOptionsLoading: StateFlow<Boolean> = _isFilterOptionsLoading.asStateFlow()
+
+    private val _filterOptionsError = MutableStateFlow<String?>(null)
+    val filterOptionsError: StateFlow<String?> = _filterOptionsError.asStateFlow()
 
     val favoriteUuids: StateFlow<Set<String>> = database.radioStationDao
         .observeFavoriteUuids()
@@ -56,6 +92,8 @@ class RadioViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     private var fetchJob: Job? = null
+    private var filterJob: Job? = null
+    private var currentOffset = 0
 
     init {
         loadStations()
@@ -66,34 +104,121 @@ class RadioViewModel @Inject constructor(
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
             delay(350L)
-            loadStationsInternal(newQuery)
+            loadStationsInternal(reset = true)
+        }
+    }
+
+    fun selectCountry(option: RadioFilterOption) {
+        _selectedCountry.value = if (_selectedCountry.value?.name == option.name) null else option
+        loadStations()
+    }
+
+    fun selectLanguage(language: String) {
+        _selectedLanguage.value = if (_selectedLanguage.value == language) null else language
+        loadStations()
+    }
+
+    fun selectGenre(genre: String) {
+        _selectedGenre.value = if (_selectedGenre.value == genre) null else genre
+        loadStations()
+    }
+
+    fun selectSort(sort: RadioSortOrder) {
+        _selectedSort.value = if (_selectedSort.value == sort && sort != RadioSortOrder.POPULAR) {
+            RadioSortOrder.POPULAR
+        } else {
+            sort
+        }
+        loadStations()
+    }
+
+    fun clearFilters() {
+        _selectedCountry.value = null
+        _selectedLanguage.value = null
+        _selectedGenre.value = null
+        _selectedSort.value = RadioSortOrder.POPULAR
+        loadStations()
+    }
+
+    fun loadFilterOptions(type: RadioFilterType) {
+        if (type == RadioFilterType.SORT) return
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch {
+            _isFilterOptionsLoading.value = true
+            _filterOptionsError.value = null
+            _filterOptions.value = emptyList()
+            val result = when (type) {
+                RadioFilterType.COUNTRY -> api.getCountries()
+                RadioFilterType.LANGUAGE -> api.getLanguages()
+                RadioFilterType.GENRE -> api.getTopTags(limit = 100)
+                RadioFilterType.SORT -> Result.success(emptyList())
+            }
+            result
+                .onSuccess { _filterOptions.value = it }
+                .onFailure { _filterOptionsError.value = it.localizedMessage ?: "Failed to load options" }
+            _isFilterOptionsLoading.value = false
         }
     }
 
     fun loadStations() {
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
-            loadStationsInternal(_query.value)
+            loadStationsInternal(reset = true)
         }
     }
 
-    private suspend fun loadStationsInternal(searchQuery: String) {
-        _isLoading.value = true
-        _errorMessage.value = null
-        val trimmed = searchQuery.trim()
-        val result = if (trimmed.isEmpty()) {
-            api.topStations()
-        } else {
-            api.search(name = trimmed)
+    fun loadMore() {
+        if (_isLoading.value || _isLoadingMore.value || !_hasMore.value) return
+        fetchJob = viewModelScope.launch {
+            loadStationsInternal(reset = false)
         }
+    }
+
+    private suspend fun loadStationsInternal(reset: Boolean) {
+        if (reset) {
+            currentOffset = 0
+            _hasMore.value = true
+            _isLoading.value = true
+            _errorMessage.value = null
+        } else {
+            _isLoadingMore.value = true
+        }
+
+        val trimmed = _query.value.trim().takeIf { it.isNotEmpty() }
+        val country = _selectedCountry.value
+        val sort = _selectedSort.value
+        val result = api.search(
+            name = trimmed,
+            country = if (country?.code == null) country?.name else null,
+            countryCode = country?.code,
+            tag = _selectedGenre.value,
+            language = _selectedLanguage.value,
+            order = sort.apiOrder,
+            reverse = sort.reverse,
+            limit = PAGE_SIZE,
+            offset = currentOffset,
+            hideBroken = true,
+        )
+
         result
-            .onSuccess { list ->
-                _stations.value = list
+            .onSuccess { page ->
+                if (reset) {
+                    _stations.value = page
+                } else {
+                    val existingIds = _stations.value.asSequence().map { it.stationUuid }.toHashSet()
+                    _stations.value = _stations.value + page.filterNot { it.stationUuid in existingIds }
+                }
+                currentOffset += page.size
+                _hasMore.value = page.size >= PAGE_SIZE
             }
             .onFailure { error ->
-                _errorMessage.value = error.localizedMessage ?: "Failed to load radio stations"
+                if (reset) {
+                    _errorMessage.value = error.localizedMessage ?: "Failed to load radio stations"
+                }
             }
+
         _isLoading.value = false
+        _isLoadingMore.value = false
     }
 
     fun toggleFavorite(station: RadioStation) {
@@ -114,5 +239,9 @@ class RadioViewModel @Inject constructor(
             ?.takeIf { it.isNotBlank() }
             ?: station.streamUrl
         return station.toMediaItem(resolvedUrl)
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 50
     }
 }
