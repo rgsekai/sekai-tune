@@ -383,6 +383,9 @@ class MusicService :
     private var isResolvingRestoredRadio = false
 
     @Volatile
+    private var lastRadioHttpLog: String? = null
+
+    @Volatile
     var isQualityUpgradeSwapInProgress = false
     private val customStreamHeaders = ConcurrentHashMap<String, Map<String, String>>()
     val queueMediaMetadataCache = ConcurrentHashMap<String, MediaMetadata>()
@@ -479,7 +482,23 @@ class MusicService :
                         host.endsWith("youtube-nocookie.com") ||
                         host.endsWith("ytimg.com")
 
-                if (!isYouTubeMediaHost) return@addInterceptor chain.proceed(request)
+                if (!isYouTubeMediaHost) {
+                    if (currentMediaMetadata.value?.isRadio == true) {
+                        val sentUa = request.header("User-Agent") ?: "<OkHttp default>"
+                        val response = chain.proceed(request)
+                        val prior = response.priorResponse
+                        val crossProtocol = prior != null &&
+                            !prior.request.url.scheme.equals(response.request.url.scheme, ignoreCase = true)
+                        lastRadioHttpLog = "code=${response.code} url=${request.url} finalUrl=${response.request.url} userAgent=$sentUa contentType=${response.header("Content-Type")} location=${response.header("Location")} crossProtocolRedirect=$crossProtocol"
+                        moe.rgsekai.sekaitune.aod.AodLogger.log(
+                            this@MusicService,
+                            "http $lastRadioHttpLog",
+                            tag = "RadioPlay",
+                        )
+                        return@addInterceptor response
+                    }
+                    return@addInterceptor chain.proceed(request)
+                }
 
                 val requestProfile = StreamClientUtils.resolveRequestProfile(request.url)
                 val newRequestBuilder = request.newBuilder()
@@ -7524,12 +7543,22 @@ class MusicService :
             isResolvingRestoredRadio = true
             player.playWhenReady = false
             scope.launch {
-                val resolvedUrl = withContext(Dispatchers.IO) {
+                val resolveResult = withContext(Dispatchers.IO) {
                     radioBrowserApi.resolveStationUrl(station.stationUuid)
-                        .getOrNull()
-                        ?.takeIf { it.isNotBlank() }
-                        ?: station.url
                 }
+                val resolvedUrl = resolveResult
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: station.url
+                val resolveInfo = resolveResult.fold(
+                    onSuccess = { "ok=$it" },
+                    onFailure = { "error=${it.javaClass.simpleName}:${it.message}" },
+                )
+                moe.rgsekai.sekaitune.aod.AodLogger.log(
+                    this@MusicService,
+                    "restoredPlayAttempt name='${station.name}' uuid=${station.stationUuid} storedUrl=${station.url} clickResolve=($resolveInfo) finalUrl=$resolvedUrl",
+                    tag = "RadioPlay",
+                )
                 val freshItem = station.toDomain().toMediaItem(resolvedUrl)
                 try {
                     if (::player.isInitialized) {
@@ -8002,6 +8031,27 @@ class MusicService :
 
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         if (currentMediaId.startsWith(RadioMediaIdPrefix)) {
+            val causeChain = generateSequence<Throwable>(error) { it.cause }
+                .joinToString(" -> ") { "${it.javaClass.simpleName}: ${it.message}" }
+            val httpEx = generateSequence<Throwable>(error) { it.cause }
+                .filterIsInstance<HttpDataSource.HttpDataSourceException>()
+                .firstOrNull()
+            val invalidCodeEx = httpEx as? HttpDataSource.InvalidResponseCodeException
+            val httpDetails = if (invalidCodeEx != null) {
+                val ct = invalidCodeEx.headerFields["Content-Type"] ?: invalidCodeEx.headerFields["content-type"]
+                val loc = invalidCodeEx.headerFields["Location"] ?: invalidCodeEx.headerFields["location"]
+                "httpCode=${invalidCodeEx.responseCode} contentType=$ct location=$loc"
+            } else if (httpEx != null) {
+                "httpType=${httpEx.type} dataSpecUri=${httpEx.dataSpec.uri}"
+            } else {
+                "noHttpException"
+            }
+            val meta = player.currentMediaItem?.metadata
+            moe.rgsekai.sekaitune.aod.AodLogger.log(
+                this@MusicService,
+                "error name='${meta?.title}' mediaId=$currentMediaId errorCode=${error.errorCode} errorName=${error.errorCodeName} $httpDetails lastHttp=($lastRadioHttpLog) causes=[$causeChain] action='showing toast Station is not available and stopping player'",
+                tag = "RadioPlay",
+            )
             Timber.tag("MusicService").w(error, "Radio playback failed for %s", currentMediaId)
             Toast.makeText(this@MusicService, "Station is not available", Toast.LENGTH_SHORT).show()
             player.stop()
@@ -8844,6 +8894,13 @@ class MusicService :
                     normalizedScheme == "android.resource"
             val isRadioStream = dataSpec.key?.startsWith(RadioMediaIdPrefix) == true
             val selectedFactory = if (isLocalContent || isRadioStream) directFactory else cachedFactory
+            if (isRadioStream) {
+                moe.rgsekai.sekaitune.aod.AodLogger.log(
+                    context,
+                    "dataSourceOpen factory=${if (isLocalContent || isRadioStream) "directFactory" else "cachedFactory"} uri=${dataSpec.uri} key=${dataSpec.key}",
+                    tag = "RadioPlay",
+                )
+            }
 
             val candidateDataSpecs =
                 if (isLocalContent && normalizedScheme == "content") {

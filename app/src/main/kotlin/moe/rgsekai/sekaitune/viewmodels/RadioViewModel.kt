@@ -7,10 +7,12 @@
 
 package moe.rgsekai.sekaitune.viewmodels
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -39,6 +41,7 @@ enum class RadioFilterType {
 
 @HiltViewModel
 class RadioViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val api: RadioBrowserApi,
     private val database: MusicDatabase,
 ) : ViewModel() {
@@ -234,10 +237,18 @@ class RadioViewModel @Inject constructor(
     }
 
     suspend fun resolveAndBuildMediaItem(station: RadioStation): MediaItem {
-        val resolvedUrl = api.resolveStationUrl(station.stationUuid)
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
-            ?: station.streamUrl
+        val resolveResult = api.resolveStationUrl(station.stationUuid)
+        val clickUrl = resolveResult.getOrNull()?.takeIf { it.isNotBlank() }
+        val resolvedUrl = clickUrl ?: station.streamUrl
+        val resolveInfo = resolveResult.fold(
+            onSuccess = { "ok=$it" },
+            onFailure = { "error=${it.javaClass.simpleName}:${it.message}" },
+        )
+        moe.rgsekai.sekaitune.aod.AodLogger.log(
+            appContext,
+            "playAttempt name='${station.name}' uuid=${station.stationUuid} storedUrl=${station.url} storedUrlResolved=${station.urlResolved} clickResolve=($resolveInfo) finalUrl=$resolvedUrl",
+            tag = "RadioPlay",
+        )
         return station.toMediaItem(resolvedUrl)
     }
 
