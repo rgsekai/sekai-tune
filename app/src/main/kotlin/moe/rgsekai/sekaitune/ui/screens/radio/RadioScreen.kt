@@ -73,6 +73,7 @@ import moe.rgsekai.sekaitune.playback.queues.ListQueue
 import moe.rgsekai.sekaitune.radio.RadioFilterOption
 import moe.rgsekai.sekaitune.radio.RadioSortOrder
 import moe.rgsekai.sekaitune.radio.RadioStation
+import moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter
 import moe.rgsekai.sekaitune.radio.toDomain
 import moe.rgsekai.sekaitune.viewmodels.RadioFilterType
 import moe.rgsekai.sekaitune.viewmodels.RadioViewModel
@@ -608,27 +609,22 @@ private fun RadioStationRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val placeholderPainter = rememberRadioPlaceholderPainter(station.name)
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .clip(RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.radio),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
+            AsyncImage(
+                model = station.favicon?.takeIf { it.isNotBlank() },
+                contentDescription = station.name,
+                placeholder = placeholderPainter,
+                error = placeholderPainter,
+                fallback = placeholderPainter,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
-            if (!station.favicon.isNullOrBlank()) {
-                AsyncImage(
-                    model = station.favicon,
-                    contentDescription = station.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
         }
 
         Spacer(Modifier.width(12.dp))
@@ -641,18 +637,36 @@ private fun RadioStationRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val subtitle = buildList {
-                station.country?.let { add(it) }
-                if (station.bitrate > 0) add("${station.bitrate} kbps")
-            }.joinToString(" · ")
-            if (subtitle.isNotEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            val shortCountry = remember(station.country) {
+                station.country
+                    ?.trim()
+                    ?.replaceFirst(Regex("^The\\s+", RegexOption.IGNORE_CASE), "")
+                    ?.takeIf { it.isNotEmpty() }
+            }
+            if (shortCountry != null || station.bitrate > 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (shortCountry != null) {
+                        Text(
+                            text = shortCountry,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    if (station.bitrate > 0) {
+                        Text(
+                            text = if (shortCountry != null) " · ${station.bitrate} kbps" else "${station.bitrate} kbps",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
         }
 

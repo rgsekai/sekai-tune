@@ -238,7 +238,12 @@ fun AodLockscreenScreen(
                 },
     ) {
         // Fullscreen Dim-Toned Album Artwork (deferred to frame 2+ for instant black first frame)
-        if (showArtwork && mediaMetadata?.thumbnailUrl != null) {
+        if (showArtwork && (mediaMetadata?.thumbnailUrl != null || isRadio)) {
+            val radioPlaceholder = if (isRadio) {
+                moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(mediaMetadata?.title.orEmpty())
+            } else {
+                null
+            }
             val desaturateMatrix =
                 remember {
                     ColorMatrix().apply {
@@ -248,6 +253,9 @@ fun AodLockscreenScreen(
             AsyncImage(
                 model = mediaMetadata?.thumbnailUrl,
                 contentDescription = null,
+                placeholder = radioPlaceholder,
+                error = radioPlaceholder,
+                fallback = radioPlaceholder,
                 contentScale = ContentScale.Crop,
                 colorFilter = ColorFilter.colorMatrix(desaturateMatrix),
                 modifier =

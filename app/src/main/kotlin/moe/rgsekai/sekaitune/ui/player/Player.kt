@@ -2142,10 +2142,21 @@ private fun V7PlayerBackdrop(
                         }
                     }
 
-                    if (sharpArtworkModel != null && !liveCovered) {
+                    val isRadioTrack = backdrop.trackId?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
+                    val radioPlaceholder = if (isRadioTrack) {
+                        moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(
+                            backdrop.trackId.orEmpty(),
+                        )
+                    } else {
+                        null
+                    }
+                    if ((sharpArtworkModel != null || isRadioTrack) && !liveCovered) {
                         AsyncImage(
-                            model = sharpArtworkRequest,
+                            model = if (isRadioTrack) sharpArtworkModel else sharpArtworkRequest,
                             contentDescription = null,
+                            placeholder = radioPlaceholder,
+                            error = radioPlaceholder,
+                            fallback = radioPlaceholder,
                             contentScale = ContentScale.Crop,
                             alignment = Alignment.TopCenter,
                             modifier = Modifier.fillMaxSize(),

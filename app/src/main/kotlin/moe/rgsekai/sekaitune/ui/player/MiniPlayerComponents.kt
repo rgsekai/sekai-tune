@@ -370,8 +370,20 @@ private fun MiniPlayerArtworkImage(
     colors: MiniPlayerContentColors,
     modifier: Modifier = Modifier,
 ) {
+    val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
-    if (baseThumbnailUrl != null) {
+    if (isRadio) {
+        val radioPlaceholder = moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(mediaMetadata?.title.orEmpty())
+        AsyncImage(
+            model = baseThumbnailUrl?.takeIf { it.isNotBlank() },
+            contentDescription = null,
+            placeholder = radioPlaceholder,
+            error = radioPlaceholder,
+            fallback = radioPlaceholder,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.fillMaxSize(),
+        )
+    } else if (baseThumbnailUrl != null) {
         val thumbnailSwapState =
             rememberThumbnailSwapState(
                 videoId = mediaMetadata?.id,

@@ -510,9 +510,17 @@ fun FlagshipPlayerContent(
                     }
                 },
         ) {
+            val radioPlaceholder = if (isRadio) {
+                moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(data.title)
+            } else {
+                null
+            }
             AsyncImage(
                 model = data.artworkModel,
                 contentDescription = null,
+                placeholder = radioPlaceholder,
+                error = radioPlaceholder,
+                fallback = radioPlaceholder,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize(),

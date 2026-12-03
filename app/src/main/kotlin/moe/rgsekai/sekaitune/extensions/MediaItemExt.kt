@@ -248,7 +248,10 @@ fun RadioStation.toMediaItem(resolvedStreamUrl: String = streamUrl): MediaItem {
                 .setTitle(name)
                 .setSubtitle(subtitle)
                 .setArtist(subtitle)
-                .setArtworkUri(favicon?.takeIf { it.isNotBlank() }?.toUri())
+                .setArtworkUri(
+                    favicon?.takeIf { it.isNotBlank() }?.toUri()
+                        ?: "radio-placeholder://station?name=${Uri.encode(name)}".toUri(),
+                )
                 .setIsPlayable(true)
                 .setMediaType(MEDIA_TYPE_MUSIC)
                 .setExtras(
