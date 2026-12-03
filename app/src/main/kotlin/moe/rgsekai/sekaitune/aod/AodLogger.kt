@@ -36,15 +36,15 @@ object AodLogger {
     }
 
     @Synchronized
-    fun log(context: Context?, message: String, throwable: Throwable? = null, tag: String = TAG) {
+    fun log(context: Context?, message: String, throwable: Throwable? = null) {
         val now = System.currentTimeMillis()
         val timestamp = dateFormat.format(Date(now))
         val logLine = "[$timestamp] $message"
 
         if (throwable != null) {
-            Log.e(tag, logLine, throwable)
+            Log.e(TAG, logLine, throwable)
         } else {
-            Log.d(tag, logLine)
+            Log.d(TAG, logLine)
         }
 
         var written = false
