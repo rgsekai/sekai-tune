@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.graphics.createBitmap
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.BitmapLoader
 import coil3.imageLoader
 import coil3.request.ErrorResult
@@ -24,6 +25,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
+import moe.rgsekai.sekaitune.extensions.ExtraIsRadio
+import moe.rgsekai.sekaitune.radio.RadioPlaceholder
 import moe.rgsekai.sekaitune.utils.reportException
 import kotlin.math.roundToInt
 
@@ -51,68 +54,102 @@ class CoilBitmapLoader(
             }
         }
 
+    override fun loadBitmapFromMetadata(metadata: MediaMetadata): ListenableFuture<Bitmap>? {
+        val isRadio = metadata.extras?.getBoolean(ExtraIsRadio, false) == true
+        if (!isRadio) {
+            return super.loadBitmapFromMetadata(metadata)
+        }
+        val stationName = metadata.title?.toString().orEmpty()
+        val uri = metadata.artworkUri
+        if (uri == null || uri.scheme == "radio-placeholder") {
+            return scope.future(Dispatchers.IO) {
+                val density = context.resources.displayMetrics.density
+                val maxIconSizePx = (density * 128f).roundToInt().coerceIn(128, 512)
+                RadioPlaceholder.getOrCreateBitmap(context, stationName, maxIconSizePx)
+            }
+        }
+        return scope.future(Dispatchers.IO) {
+            val density = context.resources.displayMetrics.density
+            val maxIconSizePx = (density * 128f).roundToInt().coerceIn(128, 512)
+            loadBitmapOrNull(uri, maxIconSizePx)
+                ?: RadioPlaceholder.getOrCreateBitmap(context, stationName, maxIconSizePx)
+        }
+    }
+
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
             val density = context.resources.displayMetrics.density
             val maxIconSizePx = (density * 128f).roundToInt().coerceIn(128, 512)
-            val attempts = 3
-            for (attempt in 1..attempts) {
-                try {
-                    val request =
-                        ImageRequest
-                            .Builder(context)
-                            .data(uri)
-                            .allowHardware(false)
-                            .size(maxIconSizePx, maxIconSizePx)
-                            .build()
+            if (uri.scheme == "radio-placeholder") {
+                return@future RadioPlaceholder.getOrCreateBitmap(
+                    context = context,
+                    stationName = uri.getQueryParameter("name").orEmpty(),
+                    sizePx = maxIconSizePx,
+                )
+            }
+            loadBitmapOrNull(uri, maxIconSizePx) ?: createBitmap(64, 64)
+        }
 
-                    val result = context.imageLoader.execute(request)
+    private suspend fun loadBitmapOrNull(
+        uri: Uri,
+        maxIconSizePx: Int,
+    ): Bitmap? {
+        val attempts = 3
+        for (attempt in 1..attempts) {
+            try {
+                val request =
+                    ImageRequest
+                        .Builder(context)
+                        .data(uri)
+                        .allowHardware(false)
+                        .size(maxIconSizePx, maxIconSizePx)
+                        .build()
 
-                    when (result) {
-                        is SuccessResult -> {
-                            try {
-                                val bitmap = result.image.toBitmap()
-                                val scaled =
-                                    if (bitmap.width <= 0 || bitmap.height <= 0) {
-                                        null
-                                    } else if (bitmap.width <= maxIconSizePx && bitmap.height <= maxIconSizePx) {
-                                        bitmap
-                                    } else {
-                                        val scale =
-                                            minOf(
-                                                maxIconSizePx.toFloat() / bitmap.width.toFloat(),
-                                                maxIconSizePx.toFloat() / bitmap.height.toFloat(),
-                                            )
-                                        val targetWidth = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
-                                        val targetHeight = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
-                                        Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
-                                    }
+                val result = context.imageLoader.execute(request)
 
-                                if (scaled == null) {
-                                    return@future createBitmap(64, 64)
+                when (result) {
+                    is SuccessResult -> {
+                        try {
+                            val bitmap = result.image.toBitmap()
+                            val scaled =
+                                if (bitmap.width <= 0 || bitmap.height <= 0) {
+                                    null
+                                } else if (bitmap.width <= maxIconSizePx && bitmap.height <= maxIconSizePx) {
+                                    bitmap
+                                } else {
+                                    val scale =
+                                        minOf(
+                                            maxIconSizePx.toFloat() / bitmap.width.toFloat(),
+                                            maxIconSizePx.toFloat() / bitmap.height.toFloat(),
+                                        )
+                                    val targetWidth = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+                                    val targetHeight = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+                                    Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
                                 }
 
-                                return@future scaled.copy(Bitmap.Config.ARGB_8888, false)
-                            } catch (e: Exception) {
-                                reportException(e)
+                            if (scaled != null) {
+                                return scaled.copy(Bitmap.Config.ARGB_8888, false)
                             }
-                        }
-
-                        is ErrorResult -> {
-                            result.throwable?.let { reportException(it) }
+                        } catch (e: Exception) {
+                            reportException(e)
                         }
                     }
-                } catch (e: Exception) {
-                    reportException(e)
-                }
 
-                if (attempt < attempts) {
-                    delay(250L * attempt)
-                    continue
+                    is ErrorResult -> {
+                        result.throwable?.let { reportException(it) }
+                    }
                 }
+            } catch (e: Exception) {
+                reportException(e)
             }
-            createBitmap(64, 64)
+
+            if (attempt < attempts) {
+                delay(250L * attempt)
+                continue
+            }
         }
+        return null
+    }
 }
 
 

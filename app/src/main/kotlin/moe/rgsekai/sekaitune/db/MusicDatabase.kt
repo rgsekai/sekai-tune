@@ -62,11 +62,13 @@ import java.util.Date
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
+import moe.rgsekai.sekaitune.db.dao.RadioStationDao
 import moe.rgsekai.sekaitune.db.dao.WebDavSongDao
+import moe.rgsekai.sekaitune.db.entities.RadioStationEntity
 import moe.rgsekai.sekaitune.db.entities.WebDavSongEntity
 
 private const val TAG = "MusicDatabase"
-private const val CURRENT_VERSION = 37
+private const val CURRENT_VERSION = 38
 
 class MusicDatabase(
     private val delegate: InternalDatabase,
@@ -76,6 +78,12 @@ class MusicDatabase(
         get() {
             ensureWarmedUp()
             return delegate.webDavSongDao
+        }
+
+    val radioStationDao: RadioStationDao
+        get() {
+            ensureWarmedUp()
+            return delegate.radioStationDao
         }
 
     fun webDavSongs() = webDavSongDao.getAll()
@@ -189,6 +197,7 @@ class MusicDatabase(
         LibraryTopMixEntity::class,
         LibraryTopMixSongMap::class,
         WebDavSongEntity::class,
+        RadioStationEntity::class,
     ],
     views = [
         SortedSongArtistMap::class,
@@ -224,6 +233,7 @@ class MusicDatabase(
 abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
     abstract val webDavSongDao: WebDavSongDao
+    abstract val radioStationDao: RadioStationDao
 
     companion object {
         const val DB_NAME = "song.db"
@@ -242,6 +252,7 @@ abstract class InternalDatabase : RoomDatabase() {
                         MIGRATION_34_35,
                         MIGRATION_35_36,
                         MIGRATION_36_37,
+                        MIGRATION_37_38,
                         *universalMigrations,
                     ).addCallback(DatabaseCallback())
                     .fallbackToDestructiveMigration()
@@ -1036,6 +1047,30 @@ val MIGRATION_36_37 = object : Migration(36, 37) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `webdav_song` ADD COLUMN `art_checked` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE `webdav_song` ADD COLUMN `matched_catalog_id` TEXT")
+    }
+}
+
+val MIGRATION_37_38 = object : Migration(37, 38) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `radio_station` (
+                `stationUuid` TEXT NOT NULL,
+                `name` TEXT NOT NULL,
+                `url` TEXT NOT NULL,
+                `urlResolved` TEXT,
+                `favicon` TEXT,
+                `country` TEXT,
+                `tags` TEXT,
+                `codec` TEXT,
+                `bitrate` INTEGER NOT NULL,
+                `hls` INTEGER NOT NULL,
+                `addedAt` INTEGER NOT NULL,
+                `lastPlayedAt` INTEGER,
+                PRIMARY KEY(`stationUuid`)
+            )
+            """.trimIndent(),
+        )
     }
 }
 

@@ -50,6 +50,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
@@ -326,19 +327,39 @@ fun MiniPlayerInfo(
             )
         }
 
-        AnimatedContent(
-            targetState = mediaMetadata.artists,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "artist",
-        ) { artists ->
-            Text(
-                text = artists.joinToString { it.name },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(),
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (mediaMetadata.id.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix)) {
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = colors.progress.copy(alpha = 0.18f),
+                ) {
+                    Text(
+                        text = "LIVE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.progress,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+            }
+            AnimatedContent(
+                targetState = mediaMetadata.artists,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "artist",
+                modifier = Modifier.weight(1f, fill = false),
+            ) { artists ->
+                Text(
+                    text = artists.joinToString { it.name },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee(),
+                )
+            }
         }
     }
 }
@@ -349,8 +370,20 @@ private fun MiniPlayerArtworkImage(
     colors: MiniPlayerContentColors,
     modifier: Modifier = Modifier,
 ) {
+    val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
-    if (baseThumbnailUrl != null) {
+    if (isRadio) {
+        val radioPlaceholder = moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(mediaMetadata?.title.orEmpty())
+        AsyncImage(
+            model = baseThumbnailUrl?.takeIf { it.isNotBlank() },
+            contentDescription = null,
+            placeholder = radioPlaceholder,
+            error = radioPlaceholder,
+            fallback = radioPlaceholder,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.fillMaxSize(),
+        )
+    } else if (baseThumbnailUrl != null) {
         val thumbnailSwapState =
             rememberThumbnailSwapState(
                 videoId = mediaMetadata?.id,
@@ -611,8 +644,10 @@ fun NewMiniPlayerContent(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val queueWindows by playerConnection.queueWindows.collectAsStateWithLifecycle()
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
+    val currentRadioLiked by playerConnection.currentRadioLiked.collectAsStateWithLifecycle()
     val togetherSessionState by playerConnection.service.togetherSessionState.collectAsStateWithLifecycle()
-    val isLiked = currentSong?.song?.liked == true
+    val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
+    val isLiked = if (isRadio) currentRadioLiked else currentSong?.song?.liked == true
 
     var textSlideWidth by remember { mutableFloatStateOf(0f) }
 

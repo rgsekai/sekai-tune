@@ -328,7 +328,7 @@ private fun ToolbarItemsContainer(
         label = "tabIndicator",
     )
 
-    val tabWidth = 68.dp
+    val tabWidth = if (items.size >= 4) 58.dp else 68.dp
     val gap = 4.dp
     val stride = with(density) { (tabWidth + gap).toPx() }
     val tabHeight = 52.dp
@@ -468,12 +468,17 @@ private fun FloatingNavigationToolbarItem(
                 },
         )
         Spacer(Modifier.height(2.dp))
+        val density = LocalDensity.current
+        val clampedFontSize = remember(density.fontScale) {
+            val cappedScale = density.fontScale.coerceAtMost(1.15f)
+            (11f * (cappedScale / density.fontScale.coerceAtLeast(1f))).sp
+        }
         Text(
             text = labelText,
             color = contentColor,
             fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
+            fontSize = clampedFontSize,
             lineHeight = 13.sp,
             letterSpacing = 0.sp,
             maxLines = 1,

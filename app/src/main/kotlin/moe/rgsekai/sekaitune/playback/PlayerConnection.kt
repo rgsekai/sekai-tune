@@ -29,6 +29,7 @@ import moe.rgsekai.sekaitune.db.MusicDatabase
 import moe.rgsekai.sekaitune.extensions.currentMetadata
 import moe.rgsekai.sekaitune.extensions.getCurrentQueueIndex
 import moe.rgsekai.sekaitune.extensions.getQueueWindows
+import moe.rgsekai.sekaitune.extensions.isRadio
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.playback.MusicService.MusicBinder
 import moe.rgsekai.sekaitune.playback.queues.Queue
@@ -64,6 +65,7 @@ class PlayerConnection(
         mediaMetadata.flatMapLatest {
             database.song(it?.id)
         }
+    val currentRadioLiked = service.currentRadioLiked
     val currentLyrics =
         mediaMetadata.flatMapLatest { mediaMetadata ->
             database.lyrics(mediaMetadata?.id)
@@ -287,6 +289,11 @@ class PlayerConnection(
 
     private fun updateCanSkipPreviousAndNext() {
         if (!player.currentTimeline.isEmpty) {
+            if (player.currentMediaItem?.isRadio == true) {
+                canSkipPrevious.value = false
+                canSkipNext.value = false
+                return
+            }
             val window =
                 player.currentTimeline.getWindow(player.currentMediaItemIndex, Timeline.Window())
             canSkipPrevious.value = player.isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) ||

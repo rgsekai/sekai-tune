@@ -47,6 +47,13 @@ sealed class Screens(
         route = "new_release",
     )
 
+    object Radio : Screens(
+        titleId = R.string.radio,
+        iconIdInactive = R.drawable.radio,
+        iconIdActive = R.drawable.radio,
+        route = "radio",
+    )
+
     object MoodAndGenres : Screens(
         titleId = R.string.mood_and_genres,
         iconIdInactive = R.drawable.style,
@@ -62,7 +69,7 @@ sealed class Screens(
     )
 
     companion object {
-        val MainScreens = listOf(Home, Search, NewRelease, Library)
+        val MainScreens = listOf(Home, Search, NewRelease, Radio, Library)
         val TvMainScreens = listOf(Home, Search, Library)
     }
 }

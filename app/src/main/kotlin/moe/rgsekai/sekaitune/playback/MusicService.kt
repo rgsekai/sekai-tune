@@ -128,6 +128,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -135,6 +136,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -227,14 +229,17 @@ import moe.rgsekai.sekaitune.db.entities.Song
 import moe.rgsekai.sekaitune.db.entities.SongEntity
 import moe.rgsekai.sekaitune.di.DownloadCache
 import moe.rgsekai.sekaitune.di.PlayerCache
+import moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix
 import moe.rgsekai.sekaitune.extensions.SilentHandler
 import moe.rgsekai.sekaitune.extensions.collect
 import moe.rgsekai.sekaitune.extensions.collectLatest
 import moe.rgsekai.sekaitune.extensions.currentMetadata
 import moe.rgsekai.sekaitune.extensions.directorySizeBytes
 import moe.rgsekai.sekaitune.extensions.findNextMediaItemById
+import moe.rgsekai.sekaitune.extensions.isRadio
 import moe.rgsekai.sekaitune.extensions.mediaItems
 import moe.rgsekai.sekaitune.extensions.metadata
+import moe.rgsekai.sekaitune.extensions.radioStationUuid
 import moe.rgsekai.sekaitune.extensions.setOffloadEnabled
 import moe.rgsekai.sekaitune.extensions.toContinuationQueue
 import moe.rgsekai.sekaitune.extensions.toMediaItem
@@ -367,6 +372,15 @@ class MusicService :
 
     @Inject
     lateinit var discordPresence: moe.rgsekai.sekaitune.discord.DiscordPresence
+
+    @Inject
+    lateinit var radioBrowserApi: moe.rgsekai.sekaitune.radio.RadioBrowserApi
+
+    @Volatile
+    private var pendingRestoredRadioStation: moe.rgsekai.sekaitune.radio.PersistedRadioStation? = null
+
+    @Volatile
+    private var isResolvingRestoredRadio = false
 
     @Volatile
     var isQualityUpgradeSwapInProgress = false
@@ -535,6 +549,17 @@ class MusicService :
                 database.song(mediaMetadata?.id)
             }.flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Lazily, null)
+    val currentRadioLiked: StateFlow<Boolean> =
+        currentMediaMetadata
+            .flatMapLatest { mediaMetadata ->
+                val uuid = mediaMetadata?.radioStationUuid
+                if (uuid == null) {
+                    flowOf(false)
+                } else {
+                    database.radioStationDao.observeFavoriteUuids().map { uuid in it }
+                }
+            }.flowOn(Dispatchers.IO)
+            .stateIn(scope, SharingStarted.Lazily, false)
     private val currentFormat =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
@@ -805,7 +830,12 @@ class MusicService :
         )
     }
 
-    fun isCurrentSongLiked(): Boolean = currentSong.value?.song?.liked == true
+    fun isCurrentSongLiked(): Boolean =
+        if (currentMediaMetadata.value?.isRadio == true) {
+            currentRadioLiked.value
+        } else {
+            currentSong.value?.song?.liked == true
+        }
 
     val autoAddedMediaIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
     val sessionDeduplicator = SessionDeduplicator()
@@ -1693,7 +1723,25 @@ class MusicService :
 
         scope.launch(Dispatchers.IO) {
             runCatching {
-                if (dataStore.get(PersistentQueueKey, true)) {
+                val lastRadio = persistenceManager.readLastRadioStation()
+                    ?.takeIf { it.url.startsWith("http://", true) || it.url.startsWith("https://", true) }
+                if (lastRadio != null) {
+                    playerInitialized.first { it }
+                    val restoredItem = lastRadio.toDomain().toMediaItem(lastRadio.url)
+                    pendingRestoredRadioStation = lastRadio
+                    withContext(Dispatchers.Main) {
+                        isRestoringPersistentState = true
+                        try {
+                            player.setMediaItem(restoredItem)
+                            player.playWhenReady = false
+                            abandonAudioFocus()
+                            currentMediaMetadata.value = restoredItem.metadata
+                            updateNotification()
+                        } finally {
+                            isRestoringPersistentState = false
+                        }
+                    }
+                } else if (dataStore.get(PersistentQueueKey, true)) {
                     playerInitialized.first { it }
                     val savedQueueTypeName = dataStore.get(ActiveQueueTypeKey, ActiveQueueType.ONLINE.name)
                     val initialQueueType = if (savedQueueTypeName == ActiveQueueType.LOCAL.name) ActiveQueueType.LOCAL else ActiveQueueType.ONLINE
@@ -2255,6 +2303,12 @@ class MusicService :
         if (!::player.isInitialized) return
         crossfadeTriggerJob?.cancel()
         crossfadeTriggerJob = null
+
+        if (player.currentMediaItem?.isRadio == true) {
+            localPlayer.pauseAtEndOfMediaItems = false
+            releaseSecondaryCrossfadePlayer()
+            return
+        }
 
         if (isCrossfading) return
         if (!player.playWhenReady) {
@@ -3778,14 +3832,15 @@ class MusicService :
     }
 
     fun buildCustomLayout(): List<CommandButton> {
-        val isLiked = currentSong.value?.song?.liked == true
+        val isRadio = currentMediaMetadata.value?.isRadio == true
+        val isLiked = if (isRadio) currentRadioLiked.value else currentSong.value?.song?.liked == true
         val likeIconResId =
-            if (syncLikesToSpotifyEnabled) {
+            if (!isRadio && syncLikesToSpotifyEnabled) {
                 if (isLiked) R.drawable.check else R.drawable.add
             } else {
                 if (isLiked) R.drawable.favorite else R.drawable.favorite_border
             }
-        return listOf(
+        val likeButton =
             CommandButton
                 .Builder()
                 .setDisplayName(
@@ -3801,7 +3856,12 @@ class MusicService :
                 .setSessionCommand(CommandToggleLike)
                 .setSlots(CommandButton.SLOT_OVERFLOW)
                 .setEnabled(true)
-                .build(),
+                .build()
+        if (isRadio) {
+            return listOf(likeButton)
+        }
+        return listOf(
+            likeButton,
             CommandButton
                 .Builder()
                 .setDisplayName(
@@ -6050,6 +6110,42 @@ class MusicService :
 
     fun toggleLike() {
         val mediaMetadata = currentMediaMetadata.value ?: return
+        if (mediaMetadata.isRadio) {
+            val stationUuid = mediaMetadata.radioStationUuid ?: return
+            val currentItem = if (::player.isInitialized) player.currentMediaItem else null
+            val extras = currentItem?.mediaMetadata?.extras
+            ioScope.launch {
+                try {
+                    if (currentRadioLiked.value) {
+                        database.radioStationDao.unfavorite(stationUuid)
+                    } else {
+                        val entity = moe.rgsekai.sekaitune.db.entities.RadioStationEntity(
+                            stationUuid = stationUuid,
+                            name = mediaMetadata.title,
+                            url = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_URL")
+                                ?: currentItem?.localConfiguration?.uri?.toString().orEmpty(),
+                            urlResolved = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_URL_RESOLVED"),
+                            favicon = mediaMetadata.thumbnailUrl,
+                            country = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_COUNTRY"),
+                            tags = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_TAGS"),
+                            codec = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_CODEC"),
+                            bitrate = extras?.getInt("moe.rgsekai.sekaitune.extra.RADIO_BITRATE") ?: 0,
+                            hls = extras?.getBoolean("moe.rgsekai.sekaitune.extra.RADIO_HLS") ?: false,
+                        )
+                        database.radioStationDao.favorite(entity)
+                    }
+                    withContext(Dispatchers.Main) {
+                        updateNotification()
+                        widgetUpdater.update()
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    reportException(error)
+                }
+            }
+            return
+        }
         ioScope.launch {
             try {
                 val song =
@@ -6995,6 +7091,7 @@ class MusicService :
 
     private fun updateNextStreamPreload() {
         if (!::nextStreamPreloader.isInitialized) return
+        if (player.currentMediaItem?.isRadio == true) return
         val currentMediaId = player.currentMediaItem?.mediaId?.trim().orEmpty()
         if (currentMediaId.isNotEmpty() && qualityUpgradeManager.isUpgradeRunning(currentMediaId)) {
             Timber.tag("MusicService").d("[Preload] Deferring queue preload: now-playing track %s is resolving upgrade", currentMediaId)
@@ -7059,28 +7156,64 @@ class MusicService :
         super.onMediaItemTransition(mediaItem, reason)
         updateNotification()
 
+        val isRadioItem = mediaItem?.isRadio == true
         val currentMeta = mediaItem?.metadata ?: player.currentMetadata
         if (currentMeta != null) {
             queueMediaMetadataCache[currentMeta.id] = currentMeta
         }
         val songDurationMs = try { player.duration.takeIf { it > 0 } ?: (currentMeta?.duration?.toLong()?.times(1000) ?: 0L) } catch (e: Exception) { 0L }
-        scrobbleTracker.onSongStart(currentMeta, songDurationMs)
+        if (isRadioItem) {
+            scrobbleTracker.onSongStop()
+            if (!isRestoringPersistentState && !isResolvingRestoredRadio && mediaItem != null) {
+                val restoredId = pendingRestoredRadioStation?.let { "$RadioMediaIdPrefix${it.stationUuid}" }
+                if (mediaItem.mediaId != restoredId) {
+                    pendingRestoredRadioStation = null
+                }
+                val extras = mediaItem.mediaMetadata.extras
+                val stationUuid = mediaItem.mediaId.removePrefix(RadioMediaIdPrefix)
+                val streamUrl = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_URL")
+                    ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                    ?: mediaItem.localConfiguration?.uri?.toString()
+                        ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                if (streamUrl != null) {
+                    val station = moe.rgsekai.sekaitune.radio.PersistedRadioStation(
+                        stationUuid = stationUuid,
+                        name = currentMeta?.title ?: mediaItem.mediaMetadata.title?.toString() ?: "Internet Radio",
+                        url = streamUrl,
+                        favicon = currentMeta?.thumbnailUrl ?: mediaItem.mediaMetadata.artworkUri?.toString(),
+                        country = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_COUNTRY"),
+                        tags = extras?.getString("moe.rgsekai.sekaitune.extra.RADIO_TAGS"),
+                        hls = extras?.getBoolean("moe.rgsekai.sekaitune.extra.RADIO_HLS") ?: false,
+                    )
+                    ioScope.launch { persistenceManager.saveLastRadioStation(station) }
+                }
+            }
+        } else {
+            scrobbleTracker.onSongStart(currentMeta, songDurationMs)
+            if (!isRestoringPersistentState && mediaItem != null) {
+                pendingRestoredRadioStation = null
+                ioScope.launch { persistenceManager.clearLastRadioStation() }
+            }
+        }
 
-        beginHistorySession(mediaItem?.mediaId, forceNew = true)
+        if (!isRadioItem) {
+            beginHistorySession(mediaItem?.mediaId, forceNew = true)
+        }
 
         // Pre-load lyrics for upcoming songs in queue
         val currentIndex = player.currentMediaItemIndex
         // Convert media items to MediaMetadata for lyrics pre-loading
         val queue = player.mediaItems.mapNotNull { it.metadata }
-        if (queue.isNotEmpty()) {
+        if (!isRadioItem && queue.isNotEmpty()) {
             lyricsPreloadManager?.onSongChanged(currentIndex, queue)
         }
-        if (!isEligibleForQualityUpgrade() || qualityUpgradeManager.isActiveUpgraded(mediaItem?.mediaId?.trim().orEmpty())) {
+        if (!isRadioItem && (!isEligibleForQualityUpgrade() || qualityUpgradeManager.isActiveUpgraded(mediaItem?.mediaId?.trim().orEmpty()))) {
             updateNextStreamPreload()
         }
 
         val joined = togetherSessionState.value as? moe.rgsekai.sekaitune.together.TogetherSessionState.Joined
-        if (joined?.role is moe.rgsekai.sekaitune.together.TogetherRole.Guest &&
+        if (!isRadioItem &&
+            joined?.role is moe.rgsekai.sekaitune.together.TogetherRole.Guest &&
             reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
         ) {
             val now = android.os.SystemClock.elapsedRealtime()
@@ -7136,7 +7269,8 @@ class MusicService :
         }
 
         // Auto-load more from queue if available
-        if (!suppressAutoPlayback &&
+        if (!isRadioItem &&
+            !suppressAutoPlayback &&
             !timelineEmpty &&
             dataStore.get(AutoLoadMoreKey, true) &&
             reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
@@ -7158,7 +7292,8 @@ class MusicService :
             }
         }
 
-        if (!suppressAutoPlayback &&
+        if (!isRadioItem &&
+            !suppressAutoPlayback &&
             !timelineEmpty &&
             dataStore.get(AutoLoadMoreKey, true) &&
             reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
@@ -7169,13 +7304,15 @@ class MusicService :
             onInfiniteQueueEnabled()
         }
 
-        scope.launch {
-            val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-            if (shouldSave) {
-                saveQueueToDisk()
+        if (!isRadioItem) {
+            scope.launch {
+                val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
+                if (shouldSave) {
+                    saveQueueToDisk()
+                }
             }
         }
-        if (!isCrossfading) {
+        if (!isRadioItem && !isCrossfading) {
             scheduleCrossfade()
         }
 
@@ -7382,6 +7519,35 @@ class MusicService :
         reason: Int,
     ) {
         super.onPlayWhenReadyChanged(playWhenReady, reason)
+        if (playWhenReady &&
+            !isResolvingRestoredRadio &&
+            pendingRestoredRadioStation != null &&
+            ::player.isInitialized &&
+            player.currentMediaItem?.isRadio == true
+        ) {
+            val station = pendingRestoredRadioStation ?: return
+            pendingRestoredRadioStation = null
+            isResolvingRestoredRadio = true
+            scope.launch {
+                val resolvedUrl = withContext(Dispatchers.IO) {
+                    radioBrowserApi.resolveStationUrl(station.stationUuid)
+                        .getOrNull()
+                        ?.takeIf { it.isNotBlank() }
+                        ?: station.url
+                }
+                try {
+                    if (::player.isInitialized && !resolvedUrl.equals(station.url, ignoreCase = false)) {
+                        val freshItem = station.toDomain().toMediaItem(resolvedUrl)
+                        player.setMediaItem(freshItem)
+                        player.prepare()
+                        player.playWhenReady = true
+                    }
+                } finally {
+                    isResolvingRestoredRadio = false
+                }
+            }
+            return
+        }
         if (!playWhenReady) {
             isUserPaused = true
             suppressFadeInForNextTrack = false
@@ -7840,6 +8006,12 @@ class MusicService :
         super.onPlayerError(error)
 
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
+        if (currentMediaId.startsWith(RadioMediaIdPrefix)) {
+            Timber.tag("MusicService").w(error, "Radio playback failed for %s", currentMediaId)
+            Toast.makeText(this@MusicService, "Station is not available", Toast.LENGTH_SHORT).show()
+            player.stop()
+            return
+        }
         if (qualityUpgradeManager.onPlaybackFailedOrStalled(currentMediaId, player.currentPosition, "onPlayerError: ${error.message}")) {
             return
         }
@@ -8227,6 +8399,8 @@ class MusicService :
         }
         if (specWithHeaders.key?.startsWith("webdav:") == true ||
             dataSpec.key?.startsWith("webdav:") == true ||
+            specWithHeaders.key?.startsWith(RadioMediaIdPrefix) == true ||
+            dataSpec.key?.startsWith(RadioMediaIdPrefix) == true ||
             specWithHeaders.uri.shouldBypassYouTubeResolver()
         ) {
             return specWithHeaders
@@ -8673,7 +8847,8 @@ class MusicService :
                 normalizedScheme == "content" ||
                     normalizedScheme == "file" ||
                     normalizedScheme == "android.resource"
-            val selectedFactory = if (isLocalContent) directFactory else cachedFactory
+            val isRadioStream = dataSpec.key?.startsWith(RadioMediaIdPrefix) == true
+            val selectedFactory = if (isLocalContent || isRadioStream) directFactory else cachedFactory
 
             val candidateDataSpecs =
                 if (isLocalContent && normalizedScheme == "content") {
@@ -9477,7 +9652,8 @@ class MusicService :
                 if (
                     saveGeneration != persistenceManager.getGeneration() ||
                     isRestoringPersistentState ||
-                    isHydratingRestoredQueue
+                    isHydratingRestoredQueue ||
+                    player.currentMediaItem?.isRadio == true
                 ) {
                     return@withContext null
                 }

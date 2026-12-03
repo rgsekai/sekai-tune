@@ -1048,6 +1048,29 @@ private fun V8PlaybackProgress(
     qualityBadgeInfo: PlaybackQualityBadgeInfo = PlaybackQualityBadgeInfo(),
     onBadgeClick: (() -> Unit)? = null,
 ) {
+    val isRadio = mediaId?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
+    if (isRadio) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = foreground.copy(alpha = 0.16f),
+            ) {
+                Text(
+                    text = "LIVE",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = foreground,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+        }
+        return
+    }
     val safeDuration = if (duration <= 0L || duration == C.TIME_UNSET) 0f else duration.toFloat()
     val effectivePos = sliderPosition ?: positionProvider?.invoke() ?: position
     val safeValue = effectivePos.toFloat().coerceIn(0f, safeDuration.coerceAtLeast(0f))
