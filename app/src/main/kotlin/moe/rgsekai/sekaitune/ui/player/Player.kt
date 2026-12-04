@@ -207,6 +207,7 @@ import moe.rgsekai.sekaitune.lyrics.LyricsFetchManager
 import dagger.hilt.android.EntryPointAccessors
 import moe.rgsekai.sekaitune.extensions.metadata
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
+import moe.rgsekai.sekaitune.extensions.toggleRepeatMode
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.ui.component.BottomSheet
 import moe.rgsekai.sekaitune.ui.component.BottomSheetState
@@ -223,6 +224,7 @@ import moe.rgsekai.sekaitune.ui.player.flagship.FlagshipPlayerContent
 import moe.rgsekai.sekaitune.ui.player.poster.PosterPlayerContent
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerStyle
+import moe.rgsekai.sekaitune.ui.player.wave.WavePlayerContent
 import moe.rgsekai.sekaitune.ui.utils.ShowMediaInfo
 import moe.rgsekai.sekaitune.ui.utils.highRes
 import moe.rgsekai.sekaitune.ui.utils.resize
@@ -399,6 +401,7 @@ fun BottomSheetPlayer(
         }
 
     val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
+    val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
 
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsStateWithLifecycle()
     val canSkipNext by playerConnection.canSkipNext.collectAsStateWithLifecycle()
@@ -428,7 +431,7 @@ fun BottomSheetPlayer(
                 ).lyricsHelper()
         }
 
-    val lyricsNeeded = showOneLineLyrics || activePlayerStyle == PlayerStyle.POSTER
+    val lyricsNeeded = showOneLineLyrics || activePlayerStyle == PlayerStyle.POSTER || activePlayerStyle == PlayerStyle.WAVE
     LaunchedEffect(mediaMetadata?.id, lyricsNeeded, state.isExpandedOrExpanding) {
         val currentMeta = mediaMetadata ?: return@LaunchedEffect
         if (!lyricsNeeded || !state.isExpandedOrExpanding) return@LaunchedEffect
@@ -1413,6 +1416,77 @@ fun BottomSheetPlayer(
                                     onOpenQueue = { },
                                     isPlayerExpanded = state.isExpanded,
                                     modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            PlayerStyle.WAVE -> {
+                                val effectiveThumbnailUrl = currentArtworkUrl ?: v7CanvasArtwork?.static ?: v7CanvasArtwork?.preferredVerticalAnimationUrl
+                                val formatTag = currentFormat?.let { "${it.codecLabel()} ${it.formattedBitrate()}".trim() } ?: "OPUS"
+                                val activeMeta = enrichedMetadata ?: mediaMetadata
+                                val previewData = PlayerPreviewData(
+                                    title = activeMeta?.title ?: "",
+                                    artist = activeMeta?.artists?.joinToString { it.name } ?: "",
+                                    artworkModel = effectiveThumbnailUrl ?: R.drawable.ic_player_placeholder_art,
+                                    durationMs = duration,
+                                    progressMs = sliderPosition ?: position,
+                                    lyricLine = "",
+                                    formatTag = formatTag,
+                                    isLiked = currentSongLiked,
+                                    isPlaying = isPlaying,
+                                )
+
+                                val onMenuClick: () -> Unit = {
+                                    mediaMetadata?.let { meta ->
+                                        menuState.show {
+                                            PlayerMenu(
+                                                mediaMetadata = meta,
+                                                navController = navController,
+                                                playerBottomSheetState = state,
+                                                hasVideo = (videoLookup.video != null),
+                                                useYtVideoCanvas = useYtVideoCanvas,
+                                                inlineVideoActive = inlineVideoActive,
+                                                onToggleInlineVideo = { inlineVideoActive = !inlineVideoActive },
+                                                onViewFullScreen = { isFullScreenVideo = true },
+                                                onShowDetailsDialog = {
+                                                    bottomSheetPageState.show {
+                                                        ShowMediaInfo(meta.id)
+                                                    }
+                                                },
+                                                onShowComments = {},
+                                                onDismiss = menuState::dismiss,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                WavePlayerContent(
+                                    data = previewData,
+                                    onBackClick = { state.collapseSoft() },
+                                    onMenuClick = onMenuClick,
+                                    onLikeClick = { playerConnection.toggleLike() },
+                                    onPreviousClick = { playerConnection.player.seekToPrevious() },
+                                    onPlayPauseClick = { playerConnection.player.togglePlayPause() },
+                                    onNextClick = { playerConnection.player.seekToNext() },
+                                    onShuffleClick = {
+                                        playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
+                                    },
+                                    onRepeatClick = {
+                                        playerConnection.player.toggleRepeatMode()
+                                    },
+                                    onOpenQueue = openQueue,
+                                    albumName = activeMeta?.album?.title,
+                                    artistId = activeMeta?.artists?.firstOrNull()?.id,
+                                    isRadio = false,
+                                    shuffleModeEnabled = shuffleModeEnabled,
+                                    repeatMode = repeatMode,
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    playerConnection = playerConnection,
+                                    lyricsSyncOffset = lyricsSyncOffset,
+                                    isPlayerExpanded = state.isExpanded,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(bottom = queueSheetState.collapsedBound),
                                 )
                             }
 

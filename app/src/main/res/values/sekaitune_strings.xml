@@ -852,6 +852,10 @@
     <string name="player_style_immersive">Immersive</string>
     <string name="player_style_flagship">Flagship</string>
     <string name="player_style_poster">Poster</string>
+    <string name="player_style_wave">Wave</string>
+    <string name="wave_now_playing">Now Playing</string>
+    <string name="wave_more_from_artist">More from the artist</string>
+    <string name="wave_no_artist_songs">No other songs found for this artist</string>
     <string name="player_styles_placeholder_title">Song title</string>
     <string name="player_styles_placeholder_artist">Artist name</string>
     <string name="player_styles_placeholder_lyrics">Lyrics appear here</string>

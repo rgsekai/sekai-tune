@@ -31,20 +31,26 @@ enum class PlayerStyle(
         id = "POSTER",
         displayNameRes = R.string.player_style_poster,
         hasOptions = false,
+    ),
+    WAVE(
+        id = "WAVE",
+        displayNameRes = R.string.player_style_wave,
+        hasOptions = false,
     );
 
     companion object {
         val DEFAULT = IMMERSIVE
 
-        // Columns for the style selector: column 0 has [IMMERSIVE, FLAGSHIP], column 1 has [POSTER]
+        // Columns for the style selector: column 0 has [IMMERSIVE, FLAGSHIP], column 1 has [POSTER, WAVE]
         val selectorColumns: List<List<PlayerStyle>> = listOf(
             listOf(IMMERSIVE, FLAGSHIP),
-            listOf(POSTER),
+            listOf(POSTER, WAVE),
         )
 
         fun fromPreference(raw: String?): PlayerStyle = when (raw) {
             FLAGSHIP.id -> FLAGSHIP
             POSTER.id -> POSTER
+            WAVE.id -> WAVE
             else -> IMMERSIVE
         }
     }
