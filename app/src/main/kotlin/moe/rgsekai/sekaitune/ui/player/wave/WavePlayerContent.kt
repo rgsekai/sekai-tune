@@ -11,7 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,10 +45,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,7 +54,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +83,7 @@ import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.ui.theme.PlayerBackgroundColorUtils
 import moe.rgsekai.sekaitune.utils.makeTimeString
 import moe.rgsekai.sekaitune.utils.rememberPreference
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,8 +189,6 @@ fun WavePlayerContent(
         }
     }
 
-    var showMoreFromArtist by remember { mutableStateOf(false) }
-
     val statusTop = if (isPreview) 12.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = if (isPreview) 8.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -251,38 +251,45 @@ fun WavePlayerContent(
                         nextLine = nextLyric,
                         foreground = foreground,
                     )
-                    WaveProgressBlock(
-                        data = data,
-                        isRadio = isRadio,
-                        waveColor = waveAccent,
-                        foreground = foreground,
-                        secondaryForeground = secondaryForeground,
-                        isPlayerExpanded = isPlayerExpanded,
-                        isPreview = isPreview,
-                        onSliderValueChange = onSliderValueChange,
-                        onSliderValueChangeFinished = onSliderValueChangeFinished,
-                    )
-                    WaveTransportRow(
-                        isPlaying = data.isPlaying,
-                        shuffleModeEnabled = shuffleModeEnabled,
-                        repeatMode = repeatMode,
-                        foreground = foreground,
-                        accentColor = waveAccent,
-                        onShuffleClick = onShuffleClick,
-                        onPreviousClick = onPreviousClick,
-                        onPlayPauseClick = onPlayPauseClick,
-                        onNextClick = onNextClick,
-                        onRepeatClick = onRepeatClick,
-                    )
-                    WaveBottomBar(
-                        isLiked = data.isLiked,
-                        syncLikesToSpotify = syncLikesToSpotify,
-                        foreground = foreground,
-                        accentColor = waveAccent,
-                        onOpenQueue = onOpenQueue,
-                        onLikeClick = onLikeClick,
-                        onMoreFromArtist = { if (!isPreview && !isRadio) showMoreFromArtist = true },
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        WaveProgressBlock(
+                            data = data,
+                            isRadio = isRadio,
+                            waveColor = waveAccent,
+                            foreground = foreground,
+                            secondaryForeground = secondaryForeground,
+                            isPlayerExpanded = isPlayerExpanded,
+                            isPreview = isPreview,
+                            onSliderValueChange = onSliderValueChange,
+                            onSliderValueChangeFinished = onSliderValueChangeFinished,
+                        )
+                        WaveTransportRow(
+                            isPlaying = data.isPlaying,
+                            shuffleModeEnabled = shuffleModeEnabled,
+                            repeatMode = repeatMode,
+                            foreground = foreground,
+                            accentColor = waveAccent,
+                            onShuffleClick = onShuffleClick,
+                            onPreviousClick = onPreviousClick,
+                            onPlayPauseClick = onPlayPauseClick,
+                            onNextClick = onNextClick,
+                            onRepeatClick = onRepeatClick,
+                        )
+                        WaveBottomBar(
+                            isLiked = data.isLiked,
+                            syncLikesToSpotify = syncLikesToSpotify,
+                            foreground = foreground,
+                            accentColor = waveAccent,
+                            onOpenQueue = onOpenQueue,
+                            onLikeClick = onLikeClick,
+                        )
+                    }
                 }
             }
         } else {
@@ -325,63 +332,58 @@ fun WavePlayerContent(
                     foreground = foreground,
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
 
-                // 4. Translucent audio-synced wave + thin progress bar + timestamps
-                WaveProgressBlock(
-                    data = data,
-                    isRadio = isRadio,
-                    waveColor = waveAccent,
-                    foreground = foreground,
-                    secondaryForeground = secondaryForeground,
-                    isPlayerExpanded = isPlayerExpanded,
-                    isPreview = isPreview,
-                    onSliderValueChange = onSliderValueChange,
-                    onSliderValueChangeFinished = onSliderValueChangeFinished,
-                )
+                // Lower section: wave + progress bar + controls + queue handle (swipe up opens queue)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // 4. Translucent audio-synced wave behind thin progress bar + timestamps
+                    WaveProgressBlock(
+                        data = data,
+                        isRadio = isRadio,
+                        waveColor = waveAccent,
+                        foreground = foreground,
+                        secondaryForeground = secondaryForeground,
+                        isPlayerExpanded = isPlayerExpanded,
+                        isPreview = isPreview,
+                        onSliderValueChange = onSliderValueChange,
+                        onSliderValueChangeFinished = onSliderValueChangeFinished,
+                    )
 
-                Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
 
-                // 5. Controls row
-                WaveTransportRow(
-                    isPlaying = data.isPlaying,
-                    shuffleModeEnabled = shuffleModeEnabled,
-                    repeatMode = repeatMode,
-                    foreground = foreground,
-                    accentColor = waveAccent,
-                    onShuffleClick = onShuffleClick,
-                    onPreviousClick = onPreviousClick,
-                    onPlayPauseClick = onPlayPauseClick,
-                    onNextClick = onNextClick,
-                    onRepeatClick = onRepeatClick,
-                )
+                    // 5. Controls row
+                    WaveTransportRow(
+                        isPlaying = data.isPlaying,
+                        shuffleModeEnabled = shuffleModeEnabled,
+                        repeatMode = repeatMode,
+                        foreground = foreground,
+                        accentColor = waveAccent,
+                        onShuffleClick = onShuffleClick,
+                        onPreviousClick = onPreviousClick,
+                        onPlayPauseClick = onPlayPauseClick,
+                        onNextClick = onNextClick,
+                        onRepeatClick = onRepeatClick,
+                    )
 
-                Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(8.dp))
 
-                // 6 & 7. Queue / Heart + "More from the artist" footer
-                WaveBottomBar(
-                    isLiked = data.isLiked,
-                    syncLikesToSpotify = syncLikesToSpotify,
-                    foreground = foreground,
-                    accentColor = waveAccent,
-                    onOpenQueue = onOpenQueue,
-                    onLikeClick = onLikeClick,
-                    onMoreFromArtist = { if (!isPreview && !isRadio) showMoreFromArtist = true },
-                )
+                    // 6 & 7. Queue / Heart + swipe-up drag handle
+                    WaveBottomBar(
+                        isLiked = data.isLiked,
+                        syncLikesToSpotify = syncLikesToSpotify,
+                        foreground = foreground,
+                        accentColor = waveAccent,
+                        onOpenQueue = onOpenQueue,
+                        onLikeClick = onLikeClick,
+                    )
+                }
             }
         }
-    }
-
-    if (showMoreFromArtist) {
-        val primaryArtistName = data.artist.split(",").firstOrNull()?.trim().orEmpty()
-        MoreFromArtistSheet(
-            artistId = artistId,
-            artistName = primaryArtistName,
-            currentSongId = playerConnection?.mediaMetadata?.value?.id,
-            playerConnection = playerConnection,
-            accentColor = waveAccent,
-            onDismiss = { showMoreFromArtist = false },
-        )
     }
 }
 
@@ -553,30 +555,32 @@ private fun WaveProgressBlock(
     onSliderValueChange: ((Long) -> Unit)?,
     onSliderValueChangeFinished: (() -> Unit)?,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(108.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        // Two-layer translucent audio-synced wave filling behind progress bar and timestamps
+        AudioWaveVisualizer(
+            waveColor = waveColor,
+            isPlaying = data.isPlaying,
+            isPlayerExpanded = isPlayerExpanded,
+            isPreview = isPreview,
+            modifier = Modifier.matchParentSize(),
+        )
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(82.dp),
-            contentAlignment = Alignment.BottomCenter,
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 2.dp),
         ) {
-            // Translucent audio-synced wave behind the progress bar
-            AudioWaveVisualizer(
-                waveColor = waveColor,
-                isPlaying = data.isPlaying,
-                isPlayerExpanded = isPlayerExpanded,
-                isPreview = isPreview,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(68.dp)
-                    .align(Alignment.TopCenter),
-            )
-
             if (isRadio) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = foreground.copy(alpha = 0.16f),
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) {
                     Text(
                         text = "LIVE",
@@ -625,28 +629,26 @@ private fun WaveProgressBlock(
                         .fillMaxWidth()
                         .height(24.dp),
                 )
-            }
-        }
 
-        if (!isRadio) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = makeTimeString(data.progressMs),
-                    color = secondaryForeground,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
-                )
-                Text(
-                    text = if (data.durationMs > 0L) makeTimeString(data.durationMs) else "0:00",
-                    color = secondaryForeground,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = makeTimeString(data.progressMs),
+                        color = secondaryForeground,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 11.sp,
+                    )
+                    Text(
+                        text = if (data.durationMs > 0L) makeTimeString(data.durationMs) else "0:00",
+                        color = secondaryForeground,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 11.sp,
+                    )
+                }
             }
         }
     }
@@ -734,7 +736,6 @@ private fun WaveBottomBar(
     accentColor: Color,
     onOpenQueue: () -> Unit,
     onLikeClick: () -> Unit,
-    onMoreFromArtist: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -769,44 +770,63 @@ private fun WaveBottomBar(
             }
         }
 
-        var dragAccumulated by remember { mutableFloatStateOf(0f) }
+        Spacer(Modifier.height(6.dp))
 
-        Column(
+        Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragStart = { dragAccumulated = 0f },
-                        onDragEnd = { dragAccumulated = 0f },
-                        onDragCancel = { dragAccumulated = 0f },
-                        onVerticalDrag = { change, dragAmount ->
-                            if (dragAmount < 0f) {
-                                change.consume()
-                                dragAccumulated += -dragAmount
-                                if (dragAccumulated > 36f) {
-                                    dragAccumulated = -9999f
-                                    onMoreFromArtist()
-                                }
-                            }
-                        },
-                    )
-                }
-                .clickable(onClick = onMoreFromArtist)
-                .padding(horizontal = 24.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .clip(CircleShape)
+                .clickable(onClick = onOpenQueue)
+                .padding(horizontal = 24.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(R.string.wave_more_from_artist),
-                color = foreground.copy(alpha = 0.72f),
-                style = MaterialTheme.typography.labelMedium,
-                fontSize = 12.sp,
+            Box(
+                modifier = Modifier
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(foreground.copy(alpha = 0.35f)),
             )
-            Icon(
-                painter = painterResource(R.drawable.expand_more),
-                contentDescription = null,
-                tint = foreground.copy(alpha = 0.72f),
-                modifier = Modifier.size(18.dp),
-            )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.swipeUpToOpenQueue(
+    enabled: Boolean,
+    onOpenQueue: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    return pointerInput(onOpenQueue, touchSlop) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var totalDx = 0f
+            var totalDy = 0f
+            var triggered = false
+            var lockedHorizontal = false
+
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+
+                val delta = change.positionChange()
+                totalDx += delta.x
+                totalDy += delta.y
+
+                if (!lockedHorizontal && abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy)) {
+                    lockedHorizontal = true
+                }
+
+                if (!lockedHorizontal && !triggered && totalDy < -touchSlop && abs(totalDy) > abs(totalDx) * 1.25f) {
+                    change.consume()
+                    triggered = true
+                    onOpenQueue()
+                    break
+                } else if (!lockedHorizontal && delta.y < 0f && abs(totalDy) > abs(totalDx)) {
+                    change.consume()
+                }
+            }
         }
     }
 }
