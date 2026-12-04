@@ -203,6 +203,18 @@ fun WavePlayerContent(
     ) {
         val isLandscape = maxWidth > maxHeight
 
+        // Background layer 1 (z-order): full-width wave anchored to the very bottom edge
+        AudioWaveVisualizer(
+            waveColor = waveAccent,
+            isPlaying = data.isPlaying,
+            isPlayerExpanded = isPlayerExpanded,
+            isPreview = isPreview,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(if (isLandscape) 0.58f else 0.42f)
+                .align(Alignment.BottomCenter),
+        )
+
         if (isLandscape) {
             Row(
                 modifier = Modifier
@@ -264,7 +276,6 @@ fun WavePlayerContent(
                             waveColor = waveAccent,
                             foreground = foreground,
                             secondaryForeground = secondaryForeground,
-                            isPlayerExpanded = isPlayerExpanded,
                             isPreview = isPreview,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
@@ -341,14 +352,13 @@ fun WavePlayerContent(
                         .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // 4. Translucent audio-synced wave behind thin progress bar + timestamps
+                    // 4. Thin progress bar + timestamps over the background wave
                     WaveProgressBlock(
                         data = data,
                         isRadio = isRadio,
                         waveColor = waveAccent,
                         foreground = foreground,
                         secondaryForeground = secondaryForeground,
-                        isPlayerExpanded = isPlayerExpanded,
                         isPreview = isPreview,
                         onSliderValueChange = onSliderValueChange,
                         onSliderValueChangeFinished = onSliderValueChangeFinished,
@@ -550,7 +560,6 @@ private fun WaveProgressBlock(
     waveColor: Color,
     foreground: Color,
     secondaryForeground: Color,
-    isPlayerExpanded: Boolean,
     isPreview: Boolean,
     onSliderValueChange: ((Long) -> Unit)?,
     onSliderValueChangeFinished: (() -> Unit)?,
@@ -558,18 +567,9 @@ private fun WaveProgressBlock(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(108.dp),
+            .height(92.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // Two-layer translucent audio-synced wave filling behind progress bar and timestamps
-        AudioWaveVisualizer(
-            waveColor = waveColor,
-            isPlaying = data.isPlaying,
-            isPlayerExpanded = isPlayerExpanded,
-            isPreview = isPreview,
-            modifier = Modifier.matchParentSize(),
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()

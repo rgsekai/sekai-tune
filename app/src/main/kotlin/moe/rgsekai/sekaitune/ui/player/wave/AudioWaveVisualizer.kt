@@ -158,10 +158,12 @@ fun AudioWaveVisualizer(
         }
     }
 
-    val backTopColor = waveColor.copy(alpha = 0.22f)
-    val backBottomColor = waveColor.copy(alpha = 0.01f)
-    val frontTopColor = waveColor.copy(alpha = 0.42f)
-    val frontBottomColor = waveColor.copy(alpha = 0.02f)
+    val backTopColor = waveColor.copy(alpha = 0.24f)
+    val backMidColor = waveColor.copy(alpha = 0.13f)
+    val backBottomColor = waveColor.copy(alpha = 0.02f)
+    val frontTopColor = waveColor.copy(alpha = 0.44f)
+    val frontMidColor = waveColor.copy(alpha = 0.24f)
+    val frontBottomColor = waveColor.copy(alpha = 0.05f)
 
     Canvas(modifier = modifier) {
         // Read frameTick so Compose invalidates the draw pass without recomposing
@@ -174,29 +176,31 @@ fun AudioWaveVisualizer(
 
         val totalPts = BandCount + 2
         pointXs[0] = 0f
-        backYs[0] = h * 0.82f
-        frontYs[0] = h * 0.90f
+        backYs[0] = h * 0.34f
+        frontYs[0] = h * 0.44f
 
         for (i in 0 until BandCount) {
             val frac = (i + 0.5f) / BandCount.toFloat()
             pointXs[i + 1] = w * frac
 
             val backAmp = backDisplayBands[i].coerceIn(0.04f, 1f)
-            backYs[i + 1] = h * (0.88f - backAmp * 0.78f)
+            backYs[i + 1] = h * (0.38f - backAmp * 0.30f)
 
             val frontAmp = frontDisplayBands[i].coerceIn(0.04f, 1f)
-            frontYs[i + 1] = h * (0.94f - frontAmp * 0.56f)
+            frontYs[i + 1] = h * (0.46f - frontAmp * 0.28f)
         }
 
         pointXs[totalPts - 1] = w
-        backYs[totalPts - 1] = h * 0.82f
-        frontYs[totalPts - 1] = h * 0.90f
+        backYs[totalPts - 1] = h * 0.34f
+        frontYs[totalPts - 1] = h * 0.44f
 
         buildSplineAreaPath(backPath, pointXs, backYs, totalPts, w, h)
         drawPath(
             path = backPath,
             brush = Brush.verticalGradient(
-                colors = listOf(backTopColor, backBottomColor),
+                0f to backTopColor,
+                0.55f to backMidColor,
+                1f to backBottomColor,
                 startY = 0f,
                 endY = h,
             ),
@@ -206,8 +210,10 @@ fun AudioWaveVisualizer(
         drawPath(
             path = frontPath,
             brush = Brush.verticalGradient(
-                colors = listOf(frontTopColor, frontBottomColor),
-                startY = h * 0.2f,
+                0f to frontTopColor,
+                0.55f to frontMidColor,
+                1f to frontBottomColor,
+                startY = h * 0.14f,
                 endY = h,
             ),
         )
