@@ -211,7 +211,7 @@ fun WavePlayerContent(
             isPreview = isPreview,
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(if (isLandscape) 0.58f else 0.42f)
+                .fillMaxHeight(if (isLandscape) 0.58f else 0.41f)
                 .align(Alignment.BottomCenter),
         )
 

@@ -48,9 +48,9 @@ private const val RiseAlpha = 0.45f
 private const val FallAlpha = 0.10f
 
 /**
- * Two-layer translucent spline area-graph audio wave driven by [AudioTap] + [SpectrumAnalyzer].
+ * Single-layer full-width translucent spline area-graph audio wave driven by [AudioTap] + [SpectrumAnalyzer].
  *
- * - Back layer is taller and softer; front layer is shorter and stronger.
+ * - Extends edge-to-edge horizontally and fills all the way to the bottom edge.
  * - Listens to [AudioTap] only while [isPlaying] && [isPlayerExpanded] && ![isPreview] && lifecycle is resumed.
  * - Falls back smoothly to a subtle procedural idle wave when [AudioTap.isLive] is false (Cast, paused, buffering).
  * - Pre-allocates [Path] and band arrays in `remember` so zero allocations occur inside [Canvas].
@@ -94,15 +94,11 @@ fun AudioWaveVisualizer(
     }
 
     val analyzer = remember { SpectrumAnalyzer(WaveBands) }
-    val backTargetBands = remember { FloatArray(BandCount) }
-    val backDisplayBands = remember { FloatArray(BandCount) }
-    val frontTargetBands = remember { FloatArray(BandCount) }
-    val frontDisplayBands = remember { FloatArray(BandCount) }
-    val backPath = remember { Path() }
-    val frontPath = remember { Path() }
-    val pointXs = remember { FloatArray(BandCount + 2) }
-    val backYs = remember { FloatArray(BandCount + 2) }
-    val frontYs = remember { FloatArray(BandCount + 2) }
+    val targetBands = remember { FloatArray(BandCount) }
+    val displayBands = remember { FloatArray(BandCount) }
+    val wavePath = remember { Path() }
+    val pointXs = remember { FloatArray(BandCount) }
+    val pointYs = remember { FloatArray(BandCount) }
     var frameTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(isPlaying, isPlayerExpanded, isPreview, isResumed) {
@@ -123,34 +119,23 @@ fun AudioWaveVisualizer(
                     val live = analyzer.update()
                     if (live) {
                         for (i in 0 until BandCount) {
-                            // Map -68 dB .. 0 dB with gentle organic contour so peaks don't flat-top
-                            val raw = ((analyzer.levels[i] + 68f) / 68f).coerceIn(0.05f, 0.96f)
+                            val raw = ((analyzer.levels[i] + 68f) / 68f).coerceIn(0.05f, 1.0f)
                             val contour = 0.85f + 0.15f * sin(phase * 0.9f + i * 1.15f)
-                            backTargetBands[i] = (raw * contour).coerceIn(0.06f, 0.96f)
-
-                            val frontIdx = (BandCount - 1 - i)
-                            val frontRaw = ((analyzer.levels[frontIdx] + 68f) / 68f).coerceIn(0.05f, 0.92f)
-                            val frontContour = 0.82f + 0.18f * sin(phase * 1.1f - i * 0.95f + 1.2f)
-                            frontTargetBands[i] = (frontRaw * frontContour).coerceIn(0.05f, 0.92f)
+                            targetBands[i] = (raw * contour).coerceIn(0.06f, 1.0f)
                         }
                     } else {
-                        fillIdleTargets(backTargetBands, frontTargetBands, phase, isPlaying)
+                        fillIdleTargets(targetBands, phase, isPlaying)
                     }
                 } else if (!shouldTap) {
-                    fillIdleTargets(backTargetBands, frontTargetBands, phase, isPlaying)
+                    fillIdleTargets(targetBands, phase, isPlaying)
                 }
 
                 // Smooth at 60fps: fast rise, slow fall
                 for (i in 0 until BandCount) {
-                    val bTarget = backTargetBands[i]
-                    val bCurrent = backDisplayBands[i]
-                    val bAlpha = if (bTarget > bCurrent) RiseAlpha else FallAlpha
-                    backDisplayBands[i] = bCurrent + (bTarget - bCurrent) * bAlpha
-
-                    val fTarget = frontTargetBands[i]
-                    val fCurrent = frontDisplayBands[i]
-                    val fAlpha = if (fTarget > fCurrent) RiseAlpha else FallAlpha
-                    frontDisplayBands[i] = fCurrent + (fTarget - fCurrent) * fAlpha
+                    val target = targetBands[i]
+                    val current = displayBands[i]
+                    val alpha = if (target > current) RiseAlpha else FallAlpha
+                    displayBands[i] = current + (target - current) * alpha
                 }
 
                 frameTick++
@@ -158,12 +143,9 @@ fun AudioWaveVisualizer(
         }
     }
 
-    val backTopColor = waveColor.copy(alpha = 0.24f)
-    val backMidColor = waveColor.copy(alpha = 0.13f)
-    val backBottomColor = waveColor.copy(alpha = 0.02f)
-    val frontTopColor = waveColor.copy(alpha = 0.44f)
-    val frontMidColor = waveColor.copy(alpha = 0.24f)
-    val frontBottomColor = waveColor.copy(alpha = 0.05f)
+    val topColor = waveColor.copy(alpha = 0.42f)
+    val midColor = waveColor.copy(alpha = 0.22f)
+    val bottomColor = waveColor.copy(alpha = 0.04f)
 
     Canvas(modifier = modifier) {
         // Read frameTick so Compose invalidates the draw pass without recomposing
@@ -174,92 +156,51 @@ fun AudioWaveVisualizer(
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
 
-        val totalPts = BandCount + 2
-        pointXs[0] = 0f
-        backYs[0] = h * 0.34f
-        frontYs[0] = h * 0.44f
-
         for (i in 0 until BandCount) {
-            val frac = (i + 0.5f) / BandCount.toFloat()
-            pointXs[i + 1] = w * frac
-
-            val backAmp = backDisplayBands[i].coerceIn(0.04f, 1f)
-            backYs[i + 1] = h * (0.38f - backAmp * 0.30f)
-
-            val frontAmp = frontDisplayBands[i].coerceIn(0.04f, 1f)
-            frontYs[i + 1] = h * (0.46f - frontAmp * 0.28f)
+            pointXs[i] = w * (i / (BandCount - 1).toFloat())
+            val amp = displayBands[i].coerceIn(0.04f, 1f)
+            // Wave line moves between ~0.06*h (just below lyrics) and ~0.30*h (just above progress bar)
+            pointYs[i] = h * (0.30f - amp * 0.24f)
         }
 
-        pointXs[totalPts - 1] = w
-        backYs[totalPts - 1] = h * 0.34f
-        frontYs[totalPts - 1] = h * 0.44f
+        wavePath.reset()
+        wavePath.moveTo(0f, h)
+        wavePath.lineTo(pointXs[0], pointYs[0])
+        for (i in 0 until BandCount - 1) {
+            val x0 = pointXs[i]
+            val y0 = pointYs[i]
+            val x1 = pointXs[i + 1]
+            val y1 = pointYs[i + 1]
+            val midX = (x0 + x1) * 0.5f
+            wavePath.cubicTo(midX, y0, midX, y1, x1, y1)
+        }
+        wavePath.lineTo(w, h)
+        wavePath.close()
 
-        buildSplineAreaPath(backPath, pointXs, backYs, totalPts, w, h)
         drawPath(
-            path = backPath,
+            path = wavePath,
             brush = Brush.verticalGradient(
-                0f to backTopColor,
-                0.55f to backMidColor,
-                1f to backBottomColor,
+                0f to topColor,
+                0.50f to midColor,
+                1f to bottomColor,
                 startY = 0f,
                 endY = h,
             ),
         )
-
-        buildSplineAreaPath(frontPath, pointXs, frontYs, totalPts, w, h)
-        drawPath(
-            path = frontPath,
-            brush = Brush.verticalGradient(
-                0f to frontTopColor,
-                0.55f to frontMidColor,
-                1f to frontBottomColor,
-                startY = h * 0.14f,
-                endY = h,
-            ),
-        )
     }
-}
-
-private fun buildSplineAreaPath(
-    path: Path,
-    xs: FloatArray,
-    ys: FloatArray,
-    count: Int,
-    width: Float,
-    height: Float,
-) {
-    path.reset()
-    path.moveTo(0f, height)
-    path.lineTo(xs[0], ys[0])
-    for (i in 0 until count - 1) {
-        val x0 = xs[i]
-        val y0 = ys[i]
-        val x1 = xs[i + 1]
-        val y1 = ys[i + 1]
-        val midX = (x0 + x1) * 0.5f
-        path.cubicTo(midX, y0, midX, y1, x1, y1)
-    }
-    path.lineTo(width, height)
-    path.close()
 }
 
 private fun fillIdleTargets(
-    backOut: FloatArray,
-    frontOut: FloatArray,
+    out: FloatArray,
     phase: Float,
     isPlaying: Boolean,
 ) {
-    val scale = if (isPlaying) 0.36f else 0.16f
-    val base = if (isPlaying) 0.22f else 0.10f
+    val scale = if (isPlaying) 0.42f else 0.18f
+    val base = if (isPlaying) 0.26f else 0.12f
     for (i in 0 until BandCount) {
-        val b1 = sin(phase + i * 0.85f)
-        val b2 = sin(phase * 0.6f - i * 0.45f + PI.toFloat() * 0.25f)
-        val bCombined = ((b1 * 0.6f + b2 * 0.4f) + 1f) * 0.5f
-        backOut[i] = (base + bCombined * scale).coerceIn(0.06f, 0.78f)
-
-        val f1 = sin(phase * 1.15f - i * 0.75f + 1.4f)
-        val f2 = sin(phase * 0.5f + i * 0.55f)
-        val fCombined = ((f1 * 0.55f + f2 * 0.45f) + 1f) * 0.5f
-        frontOut[i] = (base * 0.9f + fCombined * scale * 0.95f).coerceIn(0.05f, 0.70f)
+        val w1 = sin(phase + i * 0.85f)
+        val w2 = sin(phase * 0.6f - i * 0.45f + PI.toFloat() * 0.25f)
+        val combined = ((w1 * 0.6f + w2 * 0.4f) + 1f) * 0.5f
+        out[i] = (base + combined * scale).coerceIn(0.06f, 0.85f)
     }
 }
