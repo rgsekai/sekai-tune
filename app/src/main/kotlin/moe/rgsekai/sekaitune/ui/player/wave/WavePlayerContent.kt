@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -189,7 +188,7 @@ fun WavePlayerContent(
         }
     }
 
-    val statusTop = if (isPreview) 12.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusTop = if (isPreview) 12.dp else 0.dp
     val navBottom = if (isPreview) 8.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     BoxWithConstraints(
