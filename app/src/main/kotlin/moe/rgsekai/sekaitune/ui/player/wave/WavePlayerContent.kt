@@ -304,6 +304,7 @@ fun WavePlayerContent(
                     .fillMaxSize()
                     .padding(top = statusTop + 6.dp, bottom = navBottom + 6.dp, start = 22.dp, end = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
                 // 1. Tinted rounded card with artwork + title + artist
                 WaveArtworkCard(
