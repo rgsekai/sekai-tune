@@ -388,11 +388,26 @@ private fun WaveArtworkCard(
     secondaryForeground: Color,
     modifier: Modifier = Modifier,
 ) {
+    val cardShape = RoundedCornerShape(24.dp)
+    val cardFillBrush = Brush.verticalGradient(
+        0.0f to cardColor.copy(alpha = 0f),
+        0.18f to cardColor.copy(alpha = cardColor.alpha * 0.28f),
+        0.38f to cardColor.copy(alpha = cardColor.alpha * 0.75f),
+        0.55f to cardColor,
+        1.0f to cardColor,
+    )
+    val cardBorderBrush = Brush.verticalGradient(
+        0.0f to borderColor.copy(alpha = 0f),
+        0.25f to borderColor.copy(alpha = 0f),
+        0.62f to borderColor,
+        1.0f to borderColor,
+    )
+
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(cardColor)
-            .border(1.dp, borderColor, RoundedCornerShape(24.dp))
+            .clip(cardShape)
+            .background(cardFillBrush)
+            .border(1.dp, cardBorderBrush, cardShape)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
