@@ -1483,6 +1483,8 @@ fun BottomSheetPlayer(
                                     onSliderValueChangeFinished = onSliderValueChangeFinished,
                                     playerConnection = playerConnection,
                                     lyricsSyncOffset = lyricsSyncOffset,
+                                    songVideo = ytVideoCanvasSong,
+                                    canvasArtwork = v7CanvasArtwork,
                                     isPlayerExpanded = state.isExpanded,
                                     modifier = Modifier
                                         .fillMaxSize()

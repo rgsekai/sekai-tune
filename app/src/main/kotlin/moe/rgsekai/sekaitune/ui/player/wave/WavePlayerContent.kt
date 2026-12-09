@@ -7,8 +7,10 @@
 
 package moe.rgsekai.sekaitune.ui.player.wave
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,16 +55,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,14 +80,33 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.ui.AspectRatioFrameLayout
 import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
+import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
+import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
+import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
+import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
+import moe.rgsekai.sekaitune.constants.SekaiTuneCanvasKey
 import moe.rgsekai.sekaitune.constants.SyncLikesToSpotifyKey
 import moe.rgsekai.sekaitune.db.entities.LyricsEntity
 import moe.rgsekai.sekaitune.lyrics.LyricsEntry
 import moe.rgsekai.sekaitune.lyrics.LyricsUtils
 import moe.rgsekai.sekaitune.playback.PlayerConnection
 import moe.rgsekai.sekaitune.ui.component.PlayerSliderTrack
+import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
+import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
+import moe.rgsekai.sekaitune.ui.player.SongVideo
+import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
+import moe.rgsekai.sekaitune.ui.player.resolveProceduralRenderMode
 import moe.rgsekai.sekaitune.ui.player.flagship.FollowPicture
 import moe.rgsekai.sekaitune.ui.player.flagship.ToneAccent
 import moe.rgsekai.sekaitune.ui.player.flagship.ToneDeep
@@ -89,6 +114,7 @@ import moe.rgsekai.sekaitune.ui.player.flagship.rememberAmbientColors
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.ui.theme.PlayerBackgroundColorUtils
 import moe.rgsekai.sekaitune.utils.makeTimeString
+import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import moe.rgsekai.sekaitune.utils.rememberPreference
 import kotlin.math.abs
 
@@ -115,11 +141,82 @@ fun WavePlayerContent(
     onSliderValueChangeFinished: (() -> Unit)? = null,
     playerConnection: PlayerConnection? = null,
     lyricsSyncOffset: Int = 0,
+    songVideo: SongVideo? = null,
+    canvasArtwork: CanvasArtwork? = null,
     isPlayerExpanded: Boolean = true,
     isPreview: Boolean = false,
 ) {
+    val context = LocalContext.current
     val syncLikesToSpotify by rememberPreference(SyncLikesToSpotifyKey, false)
+    val sekaTuneCanvasEnabled by rememberPreference(SekaiTuneCanvasKey, true)
+    val canvasProceduralFallback by rememberPreference(CanvasProceduralFallbackKey, false)
+    val canvasProceduralStyle by rememberEnumPreference(CanvasProceduralStyleKey, ProceduralCanvasStyle.KAWARP)
+    val canvasAudioReactive by rememberPreference(CanvasAudioReactiveKey, false)
+    val audioSessionId = playerConnection?.localPlayer?.audioSessionId ?: 0
     val artworkUrl = (data.artworkModel as? String)?.takeIf { it.isNotBlank() }
+
+    val canvasPrimary = canvasArtwork?.animatedVertical?.takeIf { it.isNotBlank() }
+    val canvasFallback = canvasArtwork?.videoUrlVertical?.takeIf { it.isNotBlank() }
+    val hasCanvas = !canvasPrimary.isNullOrBlank() || !canvasFallback.isNullOrBlank()
+
+    val proceduralBitmap by produceState<Bitmap?>(null, artworkUrl, sekaTuneCanvasEnabled, hasCanvas, canvasProceduralFallback, isPreview) {
+        if (isPreview || !sekaTuneCanvasEnabled || !canvasProceduralFallback || hasCanvas || artworkUrl.isNullOrBlank()) {
+            value = null
+            return@produceState
+        }
+        withContext(Dispatchers.IO) {
+            try {
+                val request = ImageRequest.Builder(context)
+                    .data(artworkUrl)
+                    .allowHardware(false)
+                    .build()
+                val result = context.imageLoader.execute(request)
+                if (result is SuccessResult) {
+                    value = result.image.toBitmap()
+                }
+            } catch (_: Exception) {
+                value = null
+            }
+        }
+    }
+
+    val canvasRenderMode = remember(
+        sekaTuneCanvasEnabled,
+        hasCanvas,
+        canvasProceduralFallback,
+        canvasProceduralStyle,
+        canvasAudioReactive,
+        audioSessionId,
+        canvasPrimary,
+        canvasFallback,
+        proceduralBitmap,
+        context,
+    ) {
+        when {
+            !sekaTuneCanvasEnabled -> CanvasRenderMode.None
+            hasCanvas -> CanvasRenderMode.Video(
+                primaryUrl = canvasPrimary ?: canvasFallback!!,
+                fallbackUrl = canvasFallback,
+            )
+            canvasProceduralFallback && proceduralBitmap != null -> resolveProceduralRenderMode(
+                context = context,
+                bitmap = proceduralBitmap,
+                style = canvasProceduralStyle,
+                audioSessionId = audioSessionId,
+                audioReactive = canvasAudioReactive,
+            )
+            else -> CanvasRenderMode.None
+        }
+    }
+    val hasLiveContent = !isPreview && (songVideo != null || canvasRenderMode !is CanvasRenderMode.None)
+    val shouldPlayLive = data.isPlaying && isPlayerExpanded && !isPreview
+    val liveSourceKey = songVideo?.videoId ?: canvasPrimary ?: canvasFallback ?: if (proceduralBitmap != null) artworkUrl.orEmpty() else ""
+    var isLiveReady by remember(liveSourceKey) { mutableStateOf(false) }
+    val liveAlpha by animateFloatAsState(
+        targetValue = if (isLiveReady && hasLiveContent) 1f else 0f,
+        animationSpec = tween(durationMillis = 350),
+        label = "waveLiveAlpha",
+    )
 
     val ambientColors = rememberAmbientColors()
     if (!isPreview || artworkUrl != null) {
@@ -244,6 +341,12 @@ fun WavePlayerContent(
                         borderColor = cardBorderColor,
                         foreground = foreground,
                         secondaryForeground = secondaryForeground,
+                        songVideo = songVideo,
+                        canvasRenderMode = canvasRenderMode,
+                        hasLiveContent = hasLiveContent,
+                        shouldPlayLive = shouldPlayLive,
+                        liveAlpha = liveAlpha,
+                        onLiveReadyChange = { isLiveReady = it },
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .widthIn(max = 320.dp),
@@ -314,6 +417,12 @@ fun WavePlayerContent(
                     borderColor = cardBorderColor,
                     foreground = foreground,
                     secondaryForeground = secondaryForeground,
+                    songVideo = songVideo,
+                    canvasRenderMode = canvasRenderMode,
+                    hasLiveContent = hasLiveContent,
+                    shouldPlayLive = shouldPlayLive,
+                    liveAlpha = liveAlpha,
+                    onLiveReadyChange = { isLiveReady = it },
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth(),
@@ -364,16 +473,18 @@ fun WavePlayerContent(
                         onNextClick = onNextClick,
                         onLikeClick = onLikeClick,
                     )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // 6. Swipe-up drag handle
-                    WaveBottomBar(
-                        foreground = foreground,
-                        onOpenQueue = onOpenQueue,
-                    )
                 }
             }
+
+            // 6. Swipe-up drag handle anchored near bottom edge
+            WaveBottomBar(
+                foreground = foreground,
+                onOpenQueue = onOpenQueue,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+            )
         }
     }
 }
@@ -386,6 +497,12 @@ private fun WaveArtworkCard(
     borderColor: Color,
     foreground: Color,
     secondaryForeground: Color,
+    songVideo: SongVideo? = null,
+    canvasRenderMode: CanvasRenderMode = CanvasRenderMode.None,
+    hasLiveContent: Boolean = false,
+    shouldPlayLive: Boolean = false,
+    liveAlpha: Float = 0f,
+    onLiveReadyChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val cardShape = RoundedCornerShape(24.dp)
@@ -411,15 +528,44 @@ private fun WaveArtworkCard(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AsyncImage(
-            model = data.artworkModel,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
+        Box(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(18.dp)),
-        )
+        ) {
+            AsyncImage(
+                model = data.artworkModel,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            if (hasLiveContent) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = liveAlpha },
+                ) {
+                    if (songVideo != null) {
+                        YouTubeVideoBackground(
+                            video = songVideo,
+                            isPlaying = shouldPlayLive,
+                            onShowingChange = onLiveReadyChange,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (canvasRenderMode !is CanvasRenderMode.None) {
+                        CanvasArtworkPlayer(
+                            renderMode = canvasRenderMode,
+                            isPlaying = shouldPlayLive,
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                            onReady = { onLiveReadyChange(true) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(Modifier.height(14.dp))
 
@@ -691,9 +837,10 @@ private fun WaveTransportRow(
 private fun WaveBottomBar(
     foreground: Color,
     onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
         Box(
