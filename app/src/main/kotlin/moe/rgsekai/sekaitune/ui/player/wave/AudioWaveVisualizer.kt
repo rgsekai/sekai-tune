@@ -44,8 +44,8 @@ private val WaveBands = doubleArrayOf(
 
 private const val FftIntervalNanos = 33_333_333L // ~30 Hz
 private const val BandCount = 9
-private const val RiseAlpha = 0.45f
-private const val FallAlpha = 0.10f
+private const val RiseAlpha = 0.55f
+private const val FallAlpha = 0.16f
 
 /**
  * Single-layer full-width translucent spline area-graph audio wave driven by [AudioTap] + [SpectrumAnalyzer].
@@ -119,8 +119,8 @@ fun AudioWaveVisualizer(
                     val live = analyzer.update()
                     if (live) {
                         for (i in 0 until BandCount) {
-                            val raw = ((analyzer.levels[i] + 68f) / 68f).coerceIn(0.05f, 1.0f)
-                            val contour = 0.85f + 0.15f * sin(phase * 0.9f + i * 1.15f)
+                            val raw = ((analyzer.levels[i] + 56f) / 52f).coerceIn(0.05f, 1.0f)
+                            val contour = 0.72f + 0.28f * sin(phase * 0.9f + i * 1.15f)
                             targetBands[i] = (raw * contour).coerceIn(0.06f, 1.0f)
                         }
                     } else {
@@ -143,8 +143,8 @@ fun AudioWaveVisualizer(
         }
     }
 
-    val topColor = waveColor.copy(alpha = 0.42f)
-    val midColor = waveColor.copy(alpha = 0.22f)
+    val topColor = waveColor.copy(alpha = 0.48f)
+    val midColor = waveColor.copy(alpha = 0.25f)
     val bottomColor = waveColor.copy(alpha = 0.04f)
 
     Canvas(modifier = modifier) {
@@ -159,8 +159,8 @@ fun AudioWaveVisualizer(
         for (i in 0 until BandCount) {
             pointXs[i] = w * (i / (BandCount - 1).toFloat())
             val amp = displayBands[i].coerceIn(0.04f, 1f)
-            // Wave line moves between ~0.06*h (just below lyrics) and ~0.30*h (just above progress bar)
-            pointYs[i] = h * (0.30f - amp * 0.24f)
+            // Wave line moves between ~0.03*h (just below lyrics) and ~0.34*h (just above progress bar)
+            pointYs[i] = h * (0.34f - amp * 0.31f)
         }
 
         wavePath.reset()
@@ -195,12 +195,12 @@ private fun fillIdleTargets(
     phase: Float,
     isPlaying: Boolean,
 ) {
-    val scale = if (isPlaying) 0.42f else 0.18f
-    val base = if (isPlaying) 0.26f else 0.12f
+    val scale = if (isPlaying) 0.68f else 0.24f
+    val base = if (isPlaying) 0.20f else 0.12f
     for (i in 0 until BandCount) {
         val w1 = sin(phase + i * 0.85f)
         val w2 = sin(phase * 0.6f - i * 0.45f + PI.toFloat() * 0.25f)
         val combined = ((w1 * 0.6f + w2 * 0.4f) + 1f) * 0.5f
-        out[i] = (base + combined * scale).coerceIn(0.06f, 0.85f)
+        out[i] = (base + combined * scale).coerceIn(0.06f, 0.96f)
     }
 }

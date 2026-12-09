@@ -7,6 +7,14 @@
 
 package moe.rgsekai.sekaitune.ui.player.wave
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -230,10 +238,6 @@ fun WavePlayerContent(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     WaveHeader(
-                        albumName = albumName?.takeIf { it.isNotBlank() } ?: data.title,
-                        foreground = foreground,
-                        secondaryForeground = secondaryForeground,
-                        onBackClick = onBackClick,
                         onMenuClick = onMenuClick,
                     )
                     Spacer(Modifier.height(10.dp))
@@ -282,22 +286,19 @@ fun WavePlayerContent(
                         WaveTransportRow(
                             isPlaying = data.isPlaying,
                             shuffleModeEnabled = shuffleModeEnabled,
-                            repeatMode = repeatMode,
+                            isLiked = data.isLiked,
+                            syncLikesToSpotify = syncLikesToSpotify,
                             foreground = foreground,
                             accentColor = waveAccent,
                             onShuffleClick = onShuffleClick,
                             onPreviousClick = onPreviousClick,
                             onPlayPauseClick = onPlayPauseClick,
                             onNextClick = onNextClick,
-                            onRepeatClick = onRepeatClick,
+                            onLikeClick = onLikeClick,
                         )
                         WaveBottomBar(
-                            isLiked = data.isLiked,
-                            syncLikesToSpotify = syncLikesToSpotify,
                             foreground = foreground,
-                            accentColor = waveAccent,
                             onOpenQueue = onOpenQueue,
-                            onLikeClick = onLikeClick,
                         )
                     }
                 }
@@ -311,10 +312,6 @@ fun WavePlayerContent(
             ) {
                 // 1. Header
                 WaveHeader(
-                    albumName = albumName?.takeIf { it.isNotBlank() } ?: data.title,
-                    foreground = foreground,
-                    secondaryForeground = secondaryForeground,
-                    onBackClick = onBackClick,
                     onMenuClick = onMenuClick,
                 )
 
@@ -369,26 +366,23 @@ fun WavePlayerContent(
                     WaveTransportRow(
                         isPlaying = data.isPlaying,
                         shuffleModeEnabled = shuffleModeEnabled,
-                        repeatMode = repeatMode,
+                        isLiked = data.isLiked,
+                        syncLikesToSpotify = syncLikesToSpotify,
                         foreground = foreground,
                         accentColor = waveAccent,
                         onShuffleClick = onShuffleClick,
                         onPreviousClick = onPreviousClick,
                         onPlayPauseClick = onPlayPauseClick,
                         onNextClick = onNextClick,
-                        onRepeatClick = onRepeatClick,
+                        onLikeClick = onLikeClick,
                     )
 
                     Spacer(Modifier.height(8.dp))
 
-                    // 6 & 7. Queue / Heart + swipe-up drag handle
+                    // 6 & 7. Queue + swipe-up drag handle
                     WaveBottomBar(
-                        isLiked = data.isLiked,
-                        syncLikesToSpotify = syncLikesToSpotify,
                         foreground = foreground,
-                        accentColor = waveAccent,
                         onOpenQueue = onOpenQueue,
-                        onLikeClick = onLikeClick,
                     )
                 }
             }
@@ -398,54 +392,18 @@ fun WavePlayerContent(
 
 @Composable
 private fun WaveHeader(
-    albumName: String,
-    foreground: Color,
-    secondaryForeground: Color,
-    onBackClick: () -> Unit,
     onMenuClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBackClick, modifier = Modifier.size(40.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.arrow_back),
-                contentDescription = null,
-                tint = foreground,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = albumName,
-                color = foreground,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.wave_now_playing),
-                color = secondaryForeground,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
-                maxLines = 1,
-            )
-        }
-
         IconButton(onClick = onMenuClick, modifier = Modifier.size(40.dp)) {
             Icon(
                 painter = painterResource(R.drawable.more_vert),
                 contentDescription = stringResource(R.string.more_options),
-                tint = foreground,
+                tint = Color.White,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -517,35 +475,55 @@ private fun WaveLyricsBlock(
     nextLine: String,
     foreground: Color,
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
-        if (currentLine.isNotBlank()) {
-            Text(
-                text = currentLine,
-                color = foreground.copy(alpha = 0.95f),
-                style = MaterialTheme.typography.bodyMedium,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            if (nextLine.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = nextLine,
-                    color = foreground.copy(alpha = 0.42f),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
+        AnimatedVisibility(
+            visible = currentLine.isNotBlank(),
+            enter = fadeIn(tween(250)),
+            exit = fadeOut(tween(200)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AnimatedContent(
+                targetState = currentLine to nextLine,
+                transitionSpec = {
+                    val enter = slideInVertically(animationSpec = tween(250)) { it / 3 } + fadeIn(animationSpec = tween(250))
+                    val exit = slideOutVertically(animationSpec = tween(250)) { -it / 3 } + fadeOut(animationSpec = tween(200))
+                    enter togetherWith exit
+                },
+                label = "waveLyricsTransition",
+            ) { (curr, next) ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = curr,
+                        color = foreground.copy(alpha = 0.95f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (next.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = next,
+                            color = foreground.copy(alpha = 0.42f),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }
@@ -657,14 +635,15 @@ private fun WaveProgressBlock(
 private fun WaveTransportRow(
     isPlaying: Boolean,
     shuffleModeEnabled: Boolean,
-    repeatMode: Int,
+    isLiked: Boolean,
+    syncLikesToSpotify: Boolean,
     foreground: Color,
     accentColor: Color,
     onShuffleClick: () -> Unit,
     onPreviousClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
-    onRepeatClick: () -> Unit,
+    onLikeClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -710,17 +689,16 @@ private fun WaveTransportRow(
             )
         }
 
-        IconButton(onClick = onRepeatClick) {
-            val repeatIcon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> R.drawable.repeat_one_on
-                Player.REPEAT_MODE_ALL -> R.drawable.repeat_on
-                else -> R.drawable.repeat
+        IconButton(onClick = onLikeClick, modifier = Modifier.size(38.dp)) {
+            val likeIcon = if (syncLikesToSpotify) {
+                if (isLiked) R.drawable.check else R.drawable.add
+            } else {
+                if (isLiked) R.drawable.favorite else R.drawable.favorite_border
             }
-            val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
             Icon(
-                painter = painterResource(repeatIcon),
+                painter = painterResource(likeIcon),
                 contentDescription = null,
-                tint = if (repeatActive) lerp(accentColor, Color.White, 0.35f) else foreground.copy(alpha = 0.72f),
+                tint = if (isLiked) lerp(accentColor, Color.White, 0.35f) else foreground.copy(alpha = 0.85f),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -729,12 +707,8 @@ private fun WaveTransportRow(
 
 @Composable
 private fun WaveBottomBar(
-    isLiked: Boolean,
-    syncLikesToSpotify: Boolean,
     foreground: Color,
-    accentColor: Color,
     onOpenQueue: () -> Unit,
-    onLikeClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -742,7 +716,7 @@ private fun WaveBottomBar(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onOpenQueue, modifier = Modifier.size(38.dp)) {
@@ -750,20 +724,6 @@ private fun WaveBottomBar(
                     painter = painterResource(R.drawable.queue_music),
                     contentDescription = stringResource(R.string.flagship_queue),
                     tint = foreground.copy(alpha = 0.85f),
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            IconButton(onClick = onLikeClick, modifier = Modifier.size(38.dp)) {
-                val likeIcon = if (syncLikesToSpotify) {
-                    if (isLiked) R.drawable.check else R.drawable.add
-                } else {
-                    if (isLiked) R.drawable.favorite else R.drawable.favorite_border
-                }
-                Icon(
-                    painter = painterResource(likeIcon),
-                    contentDescription = null,
-                    tint = if (isLiked) lerp(accentColor, Color.White, 0.35f) else foreground.copy(alpha = 0.85f),
                     modifier = Modifier.size(22.dp),
                 )
             }
