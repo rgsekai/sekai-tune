@@ -237,10 +237,6 @@ fun WavePlayerContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    WaveHeader(
-                        onMenuClick = onMenuClick,
-                    )
-                    Spacer(Modifier.height(10.dp))
                     WaveArtworkCard(
                         data = data,
                         isRadio = isRadio,
@@ -285,12 +281,11 @@ fun WavePlayerContent(
                         )
                         WaveTransportRow(
                             isPlaying = data.isPlaying,
-                            shuffleModeEnabled = shuffleModeEnabled,
                             isLiked = data.isLiked,
                             syncLikesToSpotify = syncLikesToSpotify,
                             foreground = foreground,
                             accentColor = waveAccent,
-                            onShuffleClick = onShuffleClick,
+                            onMenuClick = onMenuClick,
                             onPreviousClick = onPreviousClick,
                             onPlayPauseClick = onPlayPauseClick,
                             onNextClick = onNextClick,
@@ -310,14 +305,7 @@ fun WavePlayerContent(
                     .padding(top = statusTop + 6.dp, bottom = navBottom + 6.dp, start = 22.dp, end = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 1. Header
-                WaveHeader(
-                    onMenuClick = onMenuClick,
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                // 2. Tinted rounded card with artwork + title + artist
+                // 1. Tinted rounded card with artwork + title + artist
                 WaveArtworkCard(
                     data = data,
                     isRadio = isRadio,
@@ -365,12 +353,11 @@ fun WavePlayerContent(
                     // 5. Controls row
                     WaveTransportRow(
                         isPlaying = data.isPlaying,
-                        shuffleModeEnabled = shuffleModeEnabled,
                         isLiked = data.isLiked,
                         syncLikesToSpotify = syncLikesToSpotify,
                         foreground = foreground,
                         accentColor = waveAccent,
-                        onShuffleClick = onShuffleClick,
+                        onMenuClick = onMenuClick,
                         onPreviousClick = onPreviousClick,
                         onPlayPauseClick = onPlayPauseClick,
                         onNextClick = onNextClick,
@@ -379,33 +366,13 @@ fun WavePlayerContent(
 
                     Spacer(Modifier.height(8.dp))
 
-                    // 6 & 7. Queue + swipe-up drag handle
+                    // 6. Swipe-up drag handle
                     WaveBottomBar(
                         foreground = foreground,
                         onOpenQueue = onOpenQueue,
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun WaveHeader(
-    onMenuClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onMenuClick, modifier = Modifier.size(40.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.more_vert),
-                contentDescription = stringResource(R.string.more_options),
-                tint = Color.White,
-                modifier = Modifier.size(22.dp),
-            )
         }
     }
 }
@@ -634,12 +601,11 @@ private fun WaveProgressBlock(
 @Composable
 private fun WaveTransportRow(
     isPlaying: Boolean,
-    shuffleModeEnabled: Boolean,
     isLiked: Boolean,
     syncLikesToSpotify: Boolean,
     foreground: Color,
     accentColor: Color,
-    onShuffleClick: () -> Unit,
+    onMenuClick: () -> Unit,
     onPreviousClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
@@ -650,11 +616,11 @@ private fun WaveTransportRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onShuffleClick) {
+        IconButton(onClick = onMenuClick) {
             Icon(
-                painter = painterResource(if (shuffleModeEnabled) R.drawable.shuffle_on else R.drawable.shuffle),
-                contentDescription = null,
-                tint = if (shuffleModeEnabled) lerp(accentColor, Color.White, 0.35f) else foreground.copy(alpha = 0.72f),
+                painter = painterResource(R.drawable.more_vert),
+                contentDescription = stringResource(R.string.more_options),
+                tint = foreground.copy(alpha = 0.85f),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -710,27 +676,10 @@ private fun WaveBottomBar(
     foreground: Color,
     onOpenQueue: () -> Unit,
 ) {
-    Column(
+    Box(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onOpenQueue, modifier = Modifier.size(38.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.queue_music),
-                    contentDescription = stringResource(R.string.flagship_queue),
-                    tint = foreground.copy(alpha = 0.85f),
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(6.dp))
-
         Box(
             modifier = Modifier
                 .clip(CircleShape)
