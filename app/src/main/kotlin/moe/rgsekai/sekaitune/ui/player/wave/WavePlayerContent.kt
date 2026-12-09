@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -307,7 +308,7 @@ fun WavePlayerContent(
     ) {
         val isLandscape = maxWidth > maxHeight
 
-        // Background layer 1 (z-order): full-width wave anchored to the very bottom edge
+        // Wave layer (zIndex 1f so it renders above the lyrics layer)
         AudioWaveVisualizer(
             waveColor = waveAccent,
             isPlaying = data.isPlaying,
@@ -316,7 +317,8 @@ fun WavePlayerContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(if (isLandscape) 0.58f else 0.41f)
-                .align(Alignment.BottomCenter),
+                .align(Alignment.BottomCenter)
+                .zIndex(1f),
         )
 
         if (isLandscape) {
@@ -405,7 +407,7 @@ fun WavePlayerContent(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = statusTop + 6.dp, bottom = navBottom + 6.dp, start = 22.dp, end = 22.dp),
+                    .padding(top = statusTop + 6.dp, bottom = navBottom + 6.dp, start = 16.dp, end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -428,14 +430,16 @@ fun WavePlayerContent(
                         .fillMaxWidth(),
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(22.dp))
 
                 // 3. Two lyric lines
-                WaveLyricsBlock(
-                    currentLine = currentLyric,
-                    nextLine = nextLyric,
-                    foreground = foreground,
-                )
+                Box(modifier = Modifier.padding(horizontal = 6.dp)) {
+                    WaveLyricsBlock(
+                        currentLine = currentLyric,
+                        nextLine = nextLyric,
+                        foreground = foreground,
+                    )
+                }
 
                 Spacer(Modifier.height(6.dp))
 
@@ -443,6 +447,7 @@ fun WavePlayerContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 6.dp)
                         .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -474,6 +479,8 @@ fun WavePlayerContent(
                         onLikeClick = onLikeClick,
                     )
                 }
+
+                Spacer(Modifier.height(20.dp))
             }
 
             // 6. Swipe-up drag handle anchored near bottom edge
@@ -525,7 +532,7 @@ private fun WaveArtworkCard(
             .clip(cardShape)
             .background(cardFillBrush)
             .border(1.dp, cardBorderBrush, cardShape)
-            .padding(16.dp),
+            .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
