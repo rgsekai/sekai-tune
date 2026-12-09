@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
@@ -75,9 +76,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -118,6 +119,7 @@ import moe.rgsekai.sekaitune.utils.makeTimeString
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import moe.rgsekai.sekaitune.utils.rememberPreference
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -308,20 +310,18 @@ fun WavePlayerContent(
     ) {
         val isLandscape = maxWidth > maxHeight
 
-        // Wave layer (zIndex 1f so it renders above the lyrics layer)
-        AudioWaveVisualizer(
-            waveColor = waveAccent,
-            isPlaying = data.isPlaying,
-            isPlayerExpanded = isPlayerExpanded,
-            isPreview = isPreview,
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(if (isLandscape) 0.58f else 0.41f)
-                .align(Alignment.BottomCenter)
-                .zIndex(1f),
-        )
-
         if (isLandscape) {
+            AudioWaveVisualizer(
+                waveColor = waveAccent,
+                isPlaying = data.isPlaying,
+                isPlayerExpanded = isPlayerExpanded,
+                isPreview = isPreview,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.58f)
+                    .align(Alignment.BottomCenter),
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -404,94 +404,151 @@ fun WavePlayerContent(
                 }
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = statusTop + 6.dp, bottom = navBottom + 6.dp, start = 16.dp, end = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                // 1. Tinted rounded card with artwork + title + artist
-                WaveArtworkCard(
-                    data = data,
-                    isRadio = isRadio,
-                    cardColor = cardColor,
-                    borderColor = cardBorderColor,
-                    foreground = foreground,
-                    secondaryForeground = secondaryForeground,
-                    songVideo = songVideo,
-                    canvasRenderMode = canvasRenderMode,
-                    hasLiveContent = hasLiveContent,
-                    shouldPlayLive = shouldPlayLive,
-                    liveAlpha = liveAlpha,
-                    onLiveReadyChange = { isLiveReady = it },
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth(),
+            // Portrait z-order:
+            //   0f: Album card + lyrics (behind wave)
+            //   1f: AudioWaveVisualizer (in front of lyrics, non-interactive)
+            //   2f: Progress bar, timestamps, controls, and bottom drag handle (on top of wave)
+            Layout(
+                modifier = Modifier.fillMaxSize(),
+                content = {
+                    // Child 0: Card + lyrics
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        WaveArtworkCard(
+                            data = data,
+                            isRadio = isRadio,
+                            cardColor = cardColor,
+                            borderColor = cardBorderColor,
+                            foreground = foreground,
+                            secondaryForeground = secondaryForeground,
+                            songVideo = songVideo,
+                            canvasRenderMode = canvasRenderMode,
+                            hasLiveContent = hasLiveContent,
+                            shouldPlayLive = shouldPlayLive,
+                            liveAlpha = liveAlpha,
+                            onLiveReadyChange = { isLiveReady = it },
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .fillMaxWidth(),
+                        )
+
+                        Spacer(Modifier.height(22.dp))
+
+                        Box(modifier = Modifier.padding(horizontal = 6.dp)) {
+                            WaveLyricsBlock(
+                                currentLine = currentLyric,
+                                nextLine = nextLyric,
+                                foreground = foreground,
+                            )
+                        }
+                    }
+
+                    // Child 1: Wave layer (non-interactive, drawn over lyrics and under controls)
+                    AudioWaveVisualizer(
+                        waveColor = waveAccent,
+                        isPlaying = data.isPlaying,
+                        isPlayerExpanded = isPlayerExpanded,
+                        isPreview = isPreview,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    // Child 2: Progress bar + timestamps + controls
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp)
+                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        WaveProgressBlock(
+                            data = data,
+                            isRadio = isRadio,
+                            waveColor = waveAccent,
+                            foreground = foreground,
+                            secondaryForeground = secondaryForeground,
+                            isPreview = isPreview,
+                            onSliderValueChange = onSliderValueChange,
+                            onSliderValueChangeFinished = onSliderValueChangeFinished,
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+
+                        WaveTransportRow(
+                            isPlaying = data.isPlaying,
+                            isLiked = data.isLiked,
+                            syncLikesToSpotify = syncLikesToSpotify,
+                            foreground = foreground,
+                            accentColor = waveAccent,
+                            onMenuClick = onMenuClick,
+                            onPreviousClick = onPreviousClick,
+                            onPlayPauseClick = onPlayPauseClick,
+                            onNextClick = onNextClick,
+                            onLikeClick = onLikeClick,
+                        )
+                    }
+
+                    // Child 3: Swipe-up drag handle anchored near bottom edge
+                    WaveBottomBar(
+                        foreground = foreground,
+                        onOpenQueue = onOpenQueue,
+                        modifier = Modifier
+                            .padding(bottom = 4.dp)
+                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                    )
+                },
+            ) { measurables, constraints ->
+                val topPadPx = (statusTop + 6.dp).roundToPx()
+                val bottomPadPx = (navBottom + 6.dp).roundToPx()
+                val horizPadPx = 16.dp.roundToPx()
+                val spacer6Px = 6.dp.roundToPx()
+                val spacer20Px = 20.dp.roundToPx()
+
+                val availW = (constraints.maxWidth - horizPadPx * 2).coerceAtLeast(0)
+                val availH = (constraints.maxHeight - topPadPx - bottomPadPx).coerceAtLeast(0)
+
+                val bottomControlsPlaceable = measurables[2].measure(
+                    Constraints(maxWidth = availW, maxHeight = availH),
+                )
+                val maxTopH = (availH - bottomControlsPlaceable.height - spacer6Px - spacer20Px).coerceAtLeast(0)
+                val topContentPlaceable = measurables[0].measure(
+                    Constraints(maxWidth = availW, maxHeight = maxTopH),
                 )
 
-                Spacer(Modifier.height(22.dp))
+                val waveH = (constraints.maxHeight * 0.41f).roundToInt().coerceAtLeast(0)
+                val wavePlaceable = measurables[1].measure(
+                    Constraints.fixed(width = constraints.maxWidth, height = waveH),
+                )
+                val bottomBarPlaceable = measurables[3].measure(
+                    Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight),
+                )
 
-                // 3. Two lyric lines
-                Box(modifier = Modifier.padding(horizontal = 6.dp)) {
-                    WaveLyricsBlock(
-                        currentLine = currentLyric,
-                        nextLine = nextLyric,
-                        foreground = foreground,
+                val totalContentH = topContentPlaceable.height + spacer6Px + bottomControlsPlaceable.height + spacer20Px
+                val startY = topPadPx + ((availH - totalContentH) / 2).coerceAtLeast(0)
+
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    topContentPlaceable.placeRelative(
+                        x = horizPadPx,
+                        y = startY,
+                        zIndex = 0f,
+                    )
+                    wavePlaceable.placeRelative(
+                        x = 0,
+                        y = constraints.maxHeight - waveH,
+                        zIndex = 1f,
+                    )
+                    bottomControlsPlaceable.placeRelative(
+                        x = horizPadPx,
+                        y = startY + topContentPlaceable.height + spacer6Px,
+                        zIndex = 2f,
+                    )
+                    bottomBarPlaceable.placeRelative(
+                        x = 0,
+                        y = constraints.maxHeight - bottomBarPlaceable.height,
+                        zIndex = 2f,
                     )
                 }
-
-                Spacer(Modifier.height(6.dp))
-
-                // Lower section: wave + progress bar + controls + queue handle (swipe up opens queue)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp)
-                        .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    // 4. Thin progress bar + timestamps over the background wave
-                    WaveProgressBlock(
-                        data = data,
-                        isRadio = isRadio,
-                        waveColor = waveAccent,
-                        foreground = foreground,
-                        secondaryForeground = secondaryForeground,
-                        isPreview = isPreview,
-                        onSliderValueChange = onSliderValueChange,
-                        onSliderValueChangeFinished = onSliderValueChangeFinished,
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    // 5. Controls row
-                    WaveTransportRow(
-                        isPlaying = data.isPlaying,
-                        isLiked = data.isLiked,
-                        syncLikesToSpotify = syncLikesToSpotify,
-                        foreground = foreground,
-                        accentColor = waveAccent,
-                        onMenuClick = onMenuClick,
-                        onPreviousClick = onPreviousClick,
-                        onPlayPauseClick = onPlayPauseClick,
-                        onNextClick = onNextClick,
-                        onLikeClick = onLikeClick,
-                    )
-                }
-
-                Spacer(Modifier.height(20.dp))
             }
-
-            // 6. Swipe-up drag handle anchored near bottom edge
-            WaveBottomBar(
-                foreground = foreground,
-                onOpenQueue = onOpenQueue,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 4.dp)
-                    .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
-            )
         }
     }
 }
