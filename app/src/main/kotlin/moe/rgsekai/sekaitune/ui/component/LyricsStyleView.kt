@@ -350,7 +350,7 @@ fun LyricsStyleView(
     }
 
     // Auto-scroll logic with cascade spring stagger
-    LaunchedEffect(followPlayback, lines, motionStyle, lyricsScroll) {
+    LaunchedEffect(followPlayback, lines, motionStyle, lyricsScroll, compactMode) {
         if (!followPlayback || !lyricsScroll) return@LaunchedEffect
         snapshotFlow { anchorIndex }.collectLatest { target ->
             if (target !in lines.indices) return@collectLatest
@@ -360,7 +360,12 @@ fun LyricsStyleView(
                 .first { it > 0 }
 
             val minOffsetPx = with(density) { MinPastLineVisibleHeight.toPx() }
-            val restingOffset = maxOf(viewportHeight * ActiveLineViewportFraction, minOffsetPx).roundToInt()
+            val restingOffset =
+                if (compactMode) {
+                    with(density) { 2.dp.roundToPx() }
+                } else {
+                    maxOf(viewportHeight * ActiveLineViewportFraction, minOffsetPx).roundToInt()
+                }
 
             try {
                 isAutoScrolling = true

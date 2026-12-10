@@ -497,7 +497,8 @@ fun LyricsEnhanced(
                     index = index,
                     animateToNearbyItem = !forceNextScroll,
                     force = forceNextScroll,
-                    alignByItemCenter = isTtmlFormat,
+                    alignByItemCenter = isTtmlFormat && !compactMode,
+                    compactMode = compactMode,
                 )
                 forceNextScroll = false
             }
@@ -1138,6 +1139,7 @@ private suspend fun LazyListState.scrollLyricIntoFocus(
     animateToNearbyItem: Boolean,
     force: Boolean,
     alignByItemCenter: Boolean,
+    compactMode: Boolean = false,
 ) {
     val itemCount = layoutInfo.totalItemsCount
     if (itemCount == 0) return
@@ -1170,15 +1172,20 @@ private suspend fun LazyListState.scrollLyricIntoFocus(
         }
     val topGuard = viewportStart + (viewportHeight * LYRIC_FOCUS_TOP_GUARD_RATIO).roundToInt()
     val bottomGuard = viewportEnd - (viewportHeight * LYRIC_FOCUS_BOTTOM_GUARD_RATIO).roundToInt()
-    if (!force && itemFocusPoint in topGuard..bottomGuard) return
+    if (!compactMode && !force && itemFocusPoint in topGuard..bottomGuard) return
 
-    val anchorRatio =
-        if (alignByItemCenter) {
-            LYRIC_FOCUS_ANCHOR_RATIO
+    val targetFocusPoint =
+        if (compactMode) {
+            viewportStart
         } else {
-            LYRIC_LINE_SYNC_TOP_ANCHOR_RATIO
+            val anchorRatio =
+                if (alignByItemCenter) {
+                    LYRIC_FOCUS_ANCHOR_RATIO
+                } else {
+                    LYRIC_LINE_SYNC_TOP_ANCHOR_RATIO
+                }
+            viewportStart + (viewportHeight * anchorRatio).roundToInt()
         }
-    val targetFocusPoint = viewportStart + (viewportHeight * anchorRatio).roundToInt()
     val scrollDelta = itemFocusPoint - targetFocusPoint
     if (abs(scrollDelta) > LYRIC_FOCUS_MIN_SCROLL_PX) {
         animateScrollBy(

@@ -564,7 +564,8 @@ fun WavePlayerContent(
 
                 val totalContentH = topContentPlaceable.height + spacer6Px + bottomControlsPlaceable.height + spacer20Px
                 val startY = topPadPx + ((availH - totalContentH) / 2).coerceAtLeast(0)
-                val lyricsTopY = startY + topContentPlaceable.height - lyricsPlaceholderPx
+                val cardY = (startY - 24.dp.roundToPx()).coerceAtLeast(topPadPx + 8.dp.roundToPx())
+                val lyricsTopY = cardY + topContentPlaceable.height - lyricsPlaceholderPx
                 val lyricsW = (availW - lyricsHorizPadPx * 2).coerceAtLeast(0)
                 val lyricsH = (constraints.maxHeight - lyricsTopY - bottomPadPx).coerceAtLeast(lyricsPlaceholderPx)
                 val lyricsPlaceable = measurables[4].measure(
@@ -574,7 +575,7 @@ fun WavePlayerContent(
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     topContentPlaceable.placeRelative(
                         x = horizPadPx,
-                        y = startY,
+                        y = cardY,
                         zIndex = 0f,
                     )
                     lyricsPlaceable.placeRelative(
