@@ -89,11 +89,14 @@ private const val NoInterlude = -2
 private class LyricsListPadding : PaddingValues {
     var heightPx = 0
     var density = 1f
+    var compactMode = false
 
     private fun listHeight() = (heightPx / density).dp
 
-    override fun calculateTopPadding() = maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
-    override fun calculateBottomPadding() = listHeight() * 0.55f
+    override fun calculateTopPadding() =
+        if (compactMode) 2.dp else maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
+    override fun calculateBottomPadding() =
+        if (compactMode) 72.dp else listHeight() * 0.55f
     override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
     override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
 }
@@ -233,6 +236,7 @@ fun LyricsStyleView(
     lyricsSyncOffset: Int,
     modifier: Modifier = Modifier,
     textColorOverride: Color? = null,
+    compactMode: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
@@ -249,8 +253,10 @@ fun LyricsStyleView(
     val (lyricsBoldness) = rememberEnumPreference(LyricsBoldnessKey, defaultValue = LyricsBoldness.BOLD)
     val lyricsFontFamily = rememberLyricsFontFamily()
 
-    val lyricsFontSize = lyricsTextSize.sp
-    val lyricsLineHeight = (lyricsTextSize * lyricsLineSpacing).sp
+    val effectiveTextSize = if (compactMode) 15f else lyricsTextSize
+    val effectiveLineSpacing = if (compactMode) 1.35f else lyricsLineSpacing
+    val lyricsFontSize = effectiveTextSize.sp
+    val lyricsLineHeight = (effectiveTextSize * effectiveLineSpacing).sp
     val lyricsFontWeight = lyricsBoldness.toFontWeight()
 
     val parsedLyrics = remember(rawLyrics) {
@@ -402,7 +408,7 @@ fun LyricsStyleView(
     val mirrored = rememberLyricsMirrored(lines)
 
     val accent = textColorOverride ?: MaterialTheme.colorScheme.primary
-    val listPadding = remember { LyricsListPadding() }
+    val listPadding = remember(compactMode) { LyricsListPadding().also { it.compactMode = compactMode } }
 
     Box(
         modifier = modifier
@@ -415,26 +421,28 @@ fun LyricsStyleView(
             }
     ) {
         if (lines.isEmpty()) {
-            if (currentLyrics == null) {
-                ShimmerHost(modifier = Modifier.align(Alignment.Center)) {
-                    TextPlaceholder()
+            if (!compactMode) {
+                if (currentLyrics == null) {
+                    ShimmerHost(modifier = Modifier.align(Alignment.Center)) {
+                        TextPlaceholder()
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.lyrics_not_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White.copy(alpha = 0.5f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = LyricsHeaderArtX)
+                    )
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.5f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = LyricsHeaderArtX)
-                )
             }
         } else {
             LazyColumn(
                 state = listState,
                 contentPadding = listPadding,
-                userScrollEnabled = true,
+                userScrollEnabled = !compactMode,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -486,7 +494,7 @@ fun LyricsStyleView(
                             }
                             val state = look.state
                             val blurStage = if (suppressEffects || !lyricsLineBlurPreference) 0 else look.blurStage
-                            val lineAlignment = alignmentFor(entry, useAgentAlignment, mirrored)
+                            val lineAlignment = if (compactMode) LyricsAlignment.CENTER else alignmentFor(entry, useAgentAlignment, mirrored)
                             val translation = remember(entry.providerTranslationText, entry.text) {
                                 LyricsUtils.providedTranslationTextForEntry(entry)
                             }
@@ -514,7 +522,7 @@ fun LyricsStyleView(
                                 activeWeight = lyricsFontWeight,
                                 highBloom = true,
                                 onClick = {
-                                    if (lyricsClick && !unsynced && entry.time >= 0) {
+                                    if (!compactMode && lyricsClick && !unsynced && entry.time >= 0) {
                                         player.seekTo(entry.time)
                                         followPlayback = true
                                     }

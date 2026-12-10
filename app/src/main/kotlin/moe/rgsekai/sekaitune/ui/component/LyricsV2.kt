@@ -194,6 +194,7 @@ fun LyricsV2(
     modifier: Modifier = Modifier,
     textColorOverride: Color? = null,
     lyricsLineBlurOverride: Boolean? = null,
+    compactMode: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
@@ -207,8 +208,10 @@ fun LyricsV2(
     val isTv = LocalIsTv.current
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsScroll) = rememberPreference(LyricsScrollKey, defaultValue = true)
-    val (lyricsTextSize) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
-    val (lyricsLineSpacing) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
+    val (lyricsTextSizePref) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
+    val lyricsTextSize = if (compactMode) 15f else lyricsTextSizePref
+    val (lyricsLineSpacingPref) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
+    val lyricsLineSpacing = if (compactMode) 1.35f else lyricsLineSpacingPref
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
     val (bounceFactor) = rememberPreference(LyricsV2BounceFactorKey, defaultValue = 1f)
     val (glowFactor) = rememberPreference(LyricsV2GlowFactorKey, defaultValue = 1f)
@@ -402,7 +405,7 @@ fun LyricsV2(
 
         val visibleInfo = listState.layoutInfo
         val viewportHeight = visibleInfo.viewportSize.height
-        val targetOffset = (viewportHeight * 0.35f).toInt() // Center bias at 35% from top
+        val targetOffset = if (compactMode) 0 else (viewportHeight * 0.35f).toInt() // Center bias at 35% from top
 
         val distance = abs(currentLineIndex - (listState.firstVisibleItemIndex))
         if (distance > 15) {
@@ -437,10 +440,14 @@ fun LyricsV2(
 
     // ── Keep screen alive ──
     val activity = context as? android.app.Activity
-    DisposableEffect(Unit) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    DisposableEffect(compactMode) {
+        if (!compactMode) {
+            activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         onDispose {
-            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (!compactMode) {
+                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         }
     }
 
@@ -453,51 +460,58 @@ fun LyricsV2(
                 .padding(bottom = 12.dp),
     ) {
         if (lyrics == LYRICS_NOT_FOUND) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = textColor.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                )
+            if (!compactMode) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.lyrics_not_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = textColor.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             return@BoxWithConstraints
         }
 
         if (lyrics == null) {
-            ShimmerHost {
-                repeat(6) {
-                    TextPlaceholder()
+            if (!compactMode) {
+                ShimmerHost {
+                    repeat(6) {
+                        TextPlaceholder()
+                    }
                 }
             }
             return@BoxWithConstraints
         }
 
         if (entriesWithWords.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = textColor.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                )
+            if (!compactMode) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.lyrics_not_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = textColor.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             return@BoxWithConstraints
         }
 
         LazyColumn(
             state = listState,
+            userScrollEnabled = !compactMode,
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .nestedScroll(nestedScrollConnection)
-                    .smoothFadingEdge(vertical = 80.dp)
+                    .then(if (compactMode) Modifier else Modifier.nestedScroll(nestedScrollConnection))
+                    .smoothFadingEdge(vertical = if (compactMode) 12.dp else 80.dp)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -514,7 +528,7 @@ fun LyricsV2(
                 },
             ) { index, item ->
                 if (item == HEAD_LYRICS_ENTRY) {
-                    Spacer(modifier = Modifier.height(120.dp))
+                    Spacer(modifier = Modifier.height(if (compactMode) 0.dp else 120.dp))
                     return@itemsIndexed
                 }
 
@@ -639,16 +653,24 @@ fun LyricsV2(
                 // ── Agent-based positioning ──
                 // v1 or null -> Start, v2 -> End, others -> Center
                 val textAlign =
-                    when (item.agent?.lowercase()) {
-                        "v1", null -> TextAlign.Start
-                        "v2" -> TextAlign.End
-                        else -> TextAlign.Center
+                    if (compactMode) {
+                        TextAlign.Center
+                    } else {
+                        when (item.agent?.lowercase()) {
+                            "v1", null -> TextAlign.Start
+                            "v2" -> TextAlign.End
+                            else -> TextAlign.Center
+                        }
                     }
                 val horizontalAlignment =
-                    when (item.agent?.lowercase()) {
-                        "v1", null -> Alignment.Start
-                        "v2" -> Alignment.End
-                        else -> Alignment.CenterHorizontally
+                    if (compactMode) {
+                        Alignment.CenterHorizontally
+                    } else {
+                        when (item.agent?.lowercase()) {
+                            "v1", null -> Alignment.Start
+                            "v2" -> Alignment.End
+                            else -> Alignment.CenterHorizontally
+                        }
                     }
 
                 val isActive = isSynced && index == currentLineIndex
@@ -804,35 +826,41 @@ fun LyricsV2(
                                     scaleY = animatedLineScale
                                     alpha = animatedLineAlpha
                                     transformOrigin = lineTransformOrigin
-                                }.combinedClickable(
-                                    enabled = true,
-                                    onClick = {
-                                        if (isSelectionModeActive) {
-                                            if (isSelected) {
-                                                selectedIndices.remove(index)
-                                                if (selectedIndices.isEmpty()) {
-                                                    isSelectionModeActive = false
+                                }.then(
+                                    if (compactMode) {
+                                        Modifier
+                                    } else {
+                                        Modifier.combinedClickable(
+                                            enabled = true,
+                                            onClick = {
+                                                if (isSelectionModeActive) {
+                                                    if (isSelected) {
+                                                        selectedIndices.remove(index)
+                                                        if (selectedIndices.isEmpty()) {
+                                                            isSelectionModeActive = false
+                                                        }
+                                                    } else {
+                                                        if (selectedIndices.size < maxSelectionLimit) {
+                                                            selectedIndices.add(index)
+                                                        } else {
+                                                            showMaxSelectionToast = true
+                                                        }
+                                                    }
+                                                } else if (lyricsClick && isSynced && item.time > 0) {
+                                                    player.seekTo(item.time)
                                                 }
-                                            } else {
-                                                if (selectedIndices.size < maxSelectionLimit) {
+                                            },
+                                            onLongClick = {
+                                                if (!isSelectionModeActive) {
+                                                    isSelectionModeActive = true
                                                     selectedIndices.add(index)
-                                                } else {
+                                                } else if (!isSelected && selectedIndices.size < maxSelectionLimit) {
+                                                    selectedIndices.add(index)
+                                                } else if (!isSelected) {
                                                     showMaxSelectionToast = true
                                                 }
-                                            }
-                                        } else if (lyricsClick && isSynced && item.time > 0) {
-                                            player.seekTo(item.time)
-                                        }
-                                    },
-                                    onLongClick = {
-                                        if (!isSelectionModeActive) {
-                                            isSelectionModeActive = true
-                                            selectedIndices.add(index)
-                                        } else if (!isSelected && selectedIndices.size < maxSelectionLimit) {
-                                            selectedIndices.add(index)
-                                        } else if (!isSelected) {
-                                            showMaxSelectionToast = true
-                                        }
+                                            },
+                                        )
                                     },
                                 ),
                         horizontalAlignment = horizontalAlignment,

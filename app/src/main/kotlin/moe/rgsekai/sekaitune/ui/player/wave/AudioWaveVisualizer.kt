@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -61,6 +62,7 @@ fun AudioWaveVisualizer(
     isPlaying: Boolean,
     isPlayerExpanded: Boolean,
     isPreview: Boolean = false,
+    bottomFadeColor: Color = Color(0xFF0A0A0D),
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -143,9 +145,11 @@ fun AudioWaveVisualizer(
         }
     }
 
-    val topColor = waveColor.copy(alpha = 0.84f)
-    val midColor = waveColor.copy(alpha = 0.50f)
-    val bottomColor = waveColor.copy(alpha = 0.14f)
+    val opaqueWave = waveColor.copy(alpha = 1f)
+    val opaqueFade = bottomFadeColor.copy(alpha = 1f)
+    val topColor = lerp(opaqueFade, opaqueWave, 0.84f)
+    val midColor = lerp(opaqueFade, opaqueWave, 0.50f)
+    val bottomColor = lerp(opaqueFade, opaqueWave, 0.14f)
 
     Canvas(modifier = modifier) {
         // Read frameTick so Compose invalidates the draw pass without recomposing

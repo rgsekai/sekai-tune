@@ -97,6 +97,8 @@ import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
 import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
+import moe.rgsekai.sekaitune.constants.LyricsMode
+import moe.rgsekai.sekaitune.constants.LyricsModeKey
 import moe.rgsekai.sekaitune.constants.SekaiTuneCanvasKey
 import moe.rgsekai.sekaitune.constants.SyncLikesToSpotifyKey
 import moe.rgsekai.sekaitune.db.entities.LyricsEntity
@@ -106,6 +108,7 @@ import moe.rgsekai.sekaitune.playback.PlayerConnection
 import moe.rgsekai.sekaitune.ui.component.PlayerSliderTrack
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
+import moe.rgsekai.sekaitune.ui.player.LyricsContent
 import moe.rgsekai.sekaitune.ui.player.SongVideo
 import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
 import moe.rgsekai.sekaitune.ui.player.resolveProceduralRenderMode
@@ -151,6 +154,7 @@ fun WavePlayerContent(
 ) {
     val context = LocalContext.current
     val syncLikesToSpotify by rememberPreference(SyncLikesToSpotifyKey, false)
+    val lyricsMode by rememberEnumPreference(LyricsModeKey, LyricsMode.ENHANCED)
     val sekaTuneCanvasEnabled by rememberPreference(SekaiTuneCanvasKey, true)
     val canvasProceduralFallback by rememberPreference(CanvasProceduralFallbackKey, false)
     val canvasProceduralStyle by rememberEnumPreference(CanvasProceduralStyleKey, ProceduralCanvasStyle.KAWARP)
@@ -316,6 +320,7 @@ fun WavePlayerContent(
                 isPlaying = data.isPlaying,
                 isPlayerExpanded = isPlayerExpanded,
                 isPreview = isPreview,
+                bottomFadeColor = bgBottom,
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.58f)
@@ -362,11 +367,28 @@ fun WavePlayerContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    WaveLyricsBlock(
-                        currentLine = currentLyric,
-                        nextLine = nextLyric,
-                        foreground = foreground,
-                    )
+                    if (!isPreview && playerConnection != null && !isRadio) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp),
+                        ) {
+                            LyricsContent(
+                                lyricsMode = lyricsMode,
+                                sliderPositionProvider = { if (isPlayerExpanded) null else data.progressMs },
+                                lyricsSyncOffset = lyricsSyncOffset,
+                                textColor = foreground,
+                                compactMode = true,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    } else {
+                        WaveLyricsBlock(
+                            currentLine = currentLyric,
+                            nextLine = nextLyric,
+                            foreground = foreground,
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -411,7 +433,7 @@ fun WavePlayerContent(
             Layout(
                 modifier = Modifier.fillMaxSize(),
                 content = {
-                    // Child 0: Card + lyrics
+                    // Child 0: Card + layout placeholder for lyrics top position
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -435,13 +457,7 @@ fun WavePlayerContent(
 
                         Spacer(Modifier.height(22.dp))
 
-                        Box(modifier = Modifier.padding(horizontal = 6.dp)) {
-                            WaveLyricsBlock(
-                                currentLine = currentLyric,
-                                nextLine = nextLyric,
-                                foreground = foreground,
-                            )
-                        }
+                        Spacer(Modifier.height(48.dp))
                     }
 
                     // Child 1: Wave layer (non-interactive, drawn over lyrics and under controls)
@@ -450,6 +466,7 @@ fun WavePlayerContent(
                         isPlaying = data.isPlaying,
                         isPlayerExpanded = isPlayerExpanded,
                         isPreview = isPreview,
+                        bottomFadeColor = bgBottom,
                         modifier = Modifier.fillMaxSize(),
                     )
 
@@ -496,11 +513,33 @@ fun WavePlayerContent(
                             .padding(bottom = 4.dp)
                             .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
                     )
+
+                    // Child 4: Synced lyrics area extending downward under the wave (zIndex 0f, display-only)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (!isPreview && playerConnection != null && !isRadio) {
+                            LyricsContent(
+                                lyricsMode = lyricsMode,
+                                sliderPositionProvider = { if (isPlayerExpanded) null else data.progressMs },
+                                lyricsSyncOffset = lyricsSyncOffset,
+                                textColor = foreground,
+                                compactMode = true,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            WaveLyricsBlock(
+                                currentLine = currentLyric,
+                                nextLine = nextLyric,
+                                foreground = foreground,
+                            )
+                        }
+                    }
                 },
             ) { measurables, constraints ->
                 val topPadPx = (statusTop + 6.dp).roundToPx()
                 val bottomPadPx = (navBottom + 6.dp).roundToPx()
                 val horizPadPx = 16.dp.roundToPx()
+                val lyricsHorizPadPx = 6.dp.roundToPx()
+                val lyricsPlaceholderPx = 48.dp.roundToPx()
                 val spacer6Px = 6.dp.roundToPx()
                 val spacer20Px = 20.dp.roundToPx()
 
@@ -525,11 +564,22 @@ fun WavePlayerContent(
 
                 val totalContentH = topContentPlaceable.height + spacer6Px + bottomControlsPlaceable.height + spacer20Px
                 val startY = topPadPx + ((availH - totalContentH) / 2).coerceAtLeast(0)
+                val lyricsTopY = startY + topContentPlaceable.height - lyricsPlaceholderPx
+                val lyricsW = (availW - lyricsHorizPadPx * 2).coerceAtLeast(0)
+                val lyricsH = (constraints.maxHeight - lyricsTopY - bottomPadPx).coerceAtLeast(lyricsPlaceholderPx)
+                val lyricsPlaceable = measurables[4].measure(
+                    Constraints.fixed(width = lyricsW, height = lyricsH),
+                )
 
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     topContentPlaceable.placeRelative(
                         x = horizPadPx,
                         y = startY,
+                        zIndex = 0f,
+                    )
+                    lyricsPlaceable.placeRelative(
+                        x = horizPadPx + lyricsHorizPadPx,
+                        y = lyricsTopY,
                         zIndex = 0f,
                     )
                     wavePlaceable.placeRelative(
