@@ -143,9 +143,9 @@ fun AudioWaveVisualizer(
         }
     }
 
-    val topColor = waveColor.copy(alpha = 0.48f)
-    val midColor = waveColor.copy(alpha = 0.25f)
-    val bottomColor = waveColor.copy(alpha = 0.04f)
+    val topColor = waveColor.copy(alpha = 0.84f)
+    val midColor = waveColor.copy(alpha = 0.50f)
+    val bottomColor = waveColor.copy(alpha = 0.14f)
 
     Canvas(modifier = modifier) {
         // Read frameTick so Compose invalidates the draw pass without recomposing
