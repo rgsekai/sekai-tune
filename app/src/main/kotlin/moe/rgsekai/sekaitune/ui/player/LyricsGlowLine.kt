@@ -176,7 +176,10 @@ internal class LyricsLineInsets(
  * is applied before the scale, so a line that fills the width would otherwise grow past the edge).
  * Both give back the tap highlight's own inset.
  */
-internal fun lyricsLineInsets(alignment: LyricsAlignment): LyricsLineInsets {
+internal fun lyricsLineInsets(alignment: LyricsAlignment, compactMode: Boolean = false): LyricsLineInsets {
+    if (compactMode) {
+        return LyricsLineInsets(start = 8.dp, end = 8.dp, top = 2.dp, padH = 4.dp, padV = 1.dp)
+    }
     val anchored = 20.dp - LyricsTapPadH
     val zoom = LyricsLineHorizontalPadding - LyricsTapPadH
     val (start, end) = when (alignment) {
@@ -209,7 +212,14 @@ fun LyricsGlowLine(
     /** Which voice this line belongs to. See [LyricsAlignment]. */
     alignment: LyricsAlignment = LyricsAlignment.START,
 
-    /** Per-word readings drawn against the line, furigana style. */
+    /**
+     * Enables compact display-only mode (tighter insets, no click/long-click handling).
+     */
+    compactMode: Boolean = false,
+
+    /**
+     * Per-word readings drawn against the line, furigana style.
+     */
     ruby: List<moe.rgsekai.sekaitune.lyrics.RubyToken>? = null,
 
     /**
@@ -297,7 +307,7 @@ fun LyricsGlowLine(
         LyricsAlignment.END -> androidx.compose.ui.Alignment.End
     }
 
-    val insets = lyricsLineInsets(alignment)
+    val insets = lyricsLineInsets(alignment, compactMode)
 
     // the pieces as the source timed them: this style sweeps along the line's own text,
     // syllable by syllable, so it never shows the gaps other styles put between them
@@ -382,16 +392,18 @@ fun LyricsGlowLine(
             Modifier
         },
     ) {
-    Spacer(
-        modifier = Modifier
-            .matchParentSize()
-            .clip(LyricsTapShape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    )
+    if (!compactMode) {
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(LyricsTapShape)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        )
+    }
     Column(
         horizontalAlignment = columnAlign,
         modifier = Modifier
-            .padding(horizontal = LyricsTapPadH, vertical = LyricsTapPadV)
+            .padding(horizontal = insets.padH, vertical = insets.padV)
             .then(steadyWrap.modifier),
     ) {
 

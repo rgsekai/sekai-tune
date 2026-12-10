@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -253,8 +254,8 @@ fun LyricsStyleView(
     val (lyricsBoldness) = rememberEnumPreference(LyricsBoldnessKey, defaultValue = LyricsBoldness.BOLD)
     val lyricsFontFamily = rememberLyricsFontFamily()
 
-    val effectiveTextSize = if (compactMode) 15f else lyricsTextSize
-    val effectiveLineSpacing = if (compactMode) 1.35f else lyricsLineSpacing
+    val effectiveTextSize = if (compactMode) 14f else lyricsTextSize
+    val effectiveLineSpacing = if (compactMode) 1.25f else lyricsLineSpacing
     val lyricsFontSize = effectiveTextSize.sp
     val lyricsLineHeight = (effectiveTextSize * effectiveLineSpacing).sp
     val lyricsFontWeight = lyricsBoldness.toFontWeight()
@@ -283,11 +284,12 @@ fun LyricsStyleView(
     val lines = parsedLyrics.first
     val unsynced = parsedLyrics.second
 
+    val latestSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
     var playbackPositionMs by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(player, unsynced, lyricsSyncOffset) {
         while (isActive) {
-            val sliderPos = sliderPositionProvider()
+            val sliderPos = latestSliderPositionProvider()
             val pos = sliderPos ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
             playbackPositionMs = pos
             delay(16L)
@@ -295,7 +297,7 @@ fun LyricsStyleView(
     }
 
     val positionProvider: () -> Long = {
-        sliderPositionProvider() ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
+        latestSliderPositionProvider() ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
     }
 
     val currentIndex by remember(lines, unsynced) {
@@ -526,6 +528,7 @@ fun LyricsStyleView(
                                 fontFamily = lyricsFontFamily,
                                 activeWeight = lyricsFontWeight,
                                 highBloom = true,
+                                compactMode = compactMode,
                                 onClick = {
                                     if (!compactMode && lyricsClick && !unsynced && entry.time >= 0) {
                                         player.seekTo(entry.time)

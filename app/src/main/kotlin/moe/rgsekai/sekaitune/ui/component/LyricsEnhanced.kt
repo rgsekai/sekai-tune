@@ -183,7 +183,7 @@ fun LyricsEnhanced(
     val isTv = LocalIsTv.current
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsTextSizePref) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
-    val lyricsTextSize = if (compactMode) 15f else lyricsTextSizePref
+    val lyricsTextSize = if (compactMode) 14f else lyricsTextSizePref
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
     val (romanizeChinese) = rememberPreference(LyricsRomanizeChineseKey, defaultValue = true)
     val (romanizeHindi) = rememberPreference(LyricsRomanizeHindiKey, defaultValue = true)
@@ -536,6 +536,7 @@ fun LyricsEnhanced(
     val normalTextStyle =
         MaterialTheme.typography.headlineMedium.copy(
             fontSize = lyricsTextSize.sp,
+            lineHeight = if (compactMode) 18.sp else MaterialTheme.typography.headlineMedium.lineHeight,
             fontWeight = FontWeight.Bold,
             fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
             textAlign = if (compactMode) TextAlign.Center else TextAlign.Unspecified,

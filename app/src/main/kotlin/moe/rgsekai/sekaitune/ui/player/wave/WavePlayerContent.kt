@@ -375,7 +375,7 @@ fun WavePlayerContent(
                         ) {
                             LyricsContent(
                                 lyricsMode = lyricsMode,
-                                sliderPositionProvider = { if (isPlayerExpanded) null else data.progressMs },
+                                sliderPositionProvider = { null },
                                 lyricsSyncOffset = lyricsSyncOffset,
                                 textColor = foreground,
                                 compactMode = true,
@@ -519,7 +519,7 @@ fun WavePlayerContent(
                         if (!isPreview && playerConnection != null && !isRadio) {
                             LyricsContent(
                                 lyricsMode = lyricsMode,
-                                sliderPositionProvider = { if (isPlayerExpanded) null else data.progressMs },
+                                sliderPositionProvider = { null },
                                 lyricsSyncOffset = lyricsSyncOffset,
                                 textColor = foreground,
                                 compactMode = true,
@@ -565,7 +565,7 @@ fun WavePlayerContent(
                 val totalContentH = topContentPlaceable.height + spacer6Px + bottomControlsPlaceable.height + spacer20Px
                 val startY = topPadPx + ((availH - totalContentH) / 2).coerceAtLeast(0)
                 val cardY = (startY - 24.dp.roundToPx()).coerceAtLeast(topPadPx + 8.dp.roundToPx())
-                val lyricsTopY = cardY + topContentPlaceable.height - lyricsPlaceholderPx
+                val lyricsTopY = cardY + topContentPlaceable.height - lyricsPlaceholderPx - 10.dp.roundToPx()
                 val lyricsW = (availW - lyricsHorizPadPx * 2).coerceAtLeast(0)
                 val lyricsH = (constraints.maxHeight - lyricsTopY - bottomPadPx).coerceAtLeast(lyricsPlaceholderPx)
                 val lyricsPlaceable = measurables[4].measure(

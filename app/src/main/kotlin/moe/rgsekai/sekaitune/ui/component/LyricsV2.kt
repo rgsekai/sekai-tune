@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -209,9 +210,9 @@ fun LyricsV2(
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsScroll) = rememberPreference(LyricsScrollKey, defaultValue = true)
     val (lyricsTextSizePref) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
-    val lyricsTextSize = if (compactMode) 15f else lyricsTextSizePref
+    val lyricsTextSize = if (compactMode) 14f else lyricsTextSizePref
     val (lyricsLineSpacingPref) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
-    val lyricsLineSpacing = if (compactMode) 1.35f else lyricsLineSpacingPref
+    val lyricsLineSpacing = if (compactMode) 1.25f else lyricsLineSpacingPref
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
     val (bounceFactor) = rememberPreference(LyricsV2BounceFactorKey, defaultValue = 1f)
     val (glowFactor) = rememberPreference(LyricsV2GlowFactorKey, defaultValue = 1f)
@@ -353,11 +354,13 @@ fun LyricsV2(
     var playbackPositionMs by remember { mutableLongStateOf(0L) }
     var currentLineIndex by remember { mutableIntStateOf(0) }
 
+    val latestSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
+
     LaunchedEffect(entriesWithWords, isSynced, leadMs, lyricsSyncOffset) {
         if (!isSynced || entriesWithWords.isEmpty()) return@LaunchedEffect
         val pollIntervalMs = if (isTtmlFormat) 16L else 50L
         while (isActive) {
-            val sliderPos = sliderPositionProvider()
+            val sliderPos = latestSliderPositionProvider()
             val pos = sliderPos ?: player.currentPosition
 
             playbackPositionMs = (pos + lyricsSyncOffset.toLong()).coerceAtLeast(0L)
@@ -803,14 +806,16 @@ fun LyricsV2(
                                     start = if (isAllBackground) 24.dp else 12.dp,
                                     end = 12.dp,
                                     top =
-                                        if (index == 0 ||
+                                        if (compactMode) {
+                                            2.dp
+                                        } else if (index == 0 ||
                                             (index == 1 && entriesWithWords[0] == HEAD_LYRICS_ENTRY)
                                         ) {
                                             0.dp
                                         } else {
                                             (lyricsLineSpacing * 8).dp
                                         },
-                                    bottom = (lyricsLineSpacing * 8).dp,
+                                    bottom = if (compactMode) 2.dp else (lyricsLineSpacing * 8).dp,
                                 ).then(
                                     if (lyricsLineBlur) {
                                         Modifier.blur(
