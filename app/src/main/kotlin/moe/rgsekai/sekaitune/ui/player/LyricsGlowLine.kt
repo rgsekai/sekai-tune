@@ -196,7 +196,7 @@ internal class LyricsLineInsets(
  */
 internal fun lyricsLineInsets(alignment: LyricsAlignment, compactMode: Boolean = false): LyricsLineInsets {
     if (compactMode) {
-        return LyricsLineInsets(start = 52.dp, end = 52.dp, top = 5.dp, padH = 4.dp, padV = 2.dp)
+        return LyricsLineInsets(start = 52.dp, end = 52.dp, top = 12.dp, padH = 4.dp, padV = 2.dp)
     }
     val anchored = 20.dp - LyricsTapPadH
     val zoom = LyricsLineHorizontalPadding - LyricsTapPadH

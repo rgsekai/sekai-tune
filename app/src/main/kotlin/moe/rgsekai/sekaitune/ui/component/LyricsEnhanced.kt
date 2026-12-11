@@ -916,7 +916,7 @@ private fun PlainLyricsView(
         userScrollEnabled = !compactMode,
         modifier = modifier,
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compactMode) 14.dp else 4.dp),
     ) {
         items(
             items = lines.items,

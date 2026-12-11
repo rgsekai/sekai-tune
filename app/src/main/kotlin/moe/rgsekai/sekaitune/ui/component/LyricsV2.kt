@@ -408,7 +408,7 @@ fun LyricsV2(
 
         val visibleInfo = listState.layoutInfo
         val viewportHeight = visibleInfo.viewportSize.height
-        val targetOffset = if (compactMode) 0 else (viewportHeight * 0.35f).toInt() // Center bias at 35% from top
+        val targetOffset = if (compactMode) with(density) { 8.dp.roundToPx() } else (viewportHeight * 0.35f).toInt() // Center bias at 35% from top
 
         val distance = abs(currentLineIndex - (listState.firstVisibleItemIndex))
         if (distance > 15) {
@@ -514,7 +514,7 @@ fun LyricsV2(
                 Modifier
                     .fillMaxSize()
                     .then(if (compactMode) Modifier else Modifier.nestedScroll(nestedScrollConnection))
-                    .smoothFadingEdge(vertical = if (compactMode) 12.dp else 80.dp)
+                    .smoothFadingEdge(vertical = if (compactMode) 8.dp else 80.dp)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -833,7 +833,7 @@ fun LyricsV2(
                                     end = 12.dp,
                                     top =
                                         if (compactMode) {
-                                            2.dp
+                                            8.dp
                                         } else if (index == 0 ||
                                             (index == 1 && entriesWithWords[0] == HEAD_LYRICS_ENTRY)
                                         ) {
@@ -841,7 +841,7 @@ fun LyricsV2(
                                         } else {
                                             (lyricsLineSpacing * 8).dp
                                         },
-                                    bottom = if (compactMode) 2.dp else (lyricsLineSpacing * 8).dp,
+                                    bottom = if (compactMode) 8.dp else (lyricsLineSpacing * 8).dp,
                                 ).then(
                                     if (lyricsLineBlur) {
                                         Modifier.blur(

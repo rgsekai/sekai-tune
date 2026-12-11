@@ -95,7 +95,7 @@ private class LyricsListPadding : PaddingValues {
     private fun listHeight() = (heightPx / density).dp
 
     override fun calculateTopPadding() =
-        if (compactMode) 2.dp else maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
+        if (compactMode) 8.dp else maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
     override fun calculateBottomPadding() =
         if (compactMode) 72.dp else listHeight() * 0.55f
     override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
@@ -376,7 +376,7 @@ fun LyricsStyleView(
             val minOffsetPx = with(density) { MinPastLineVisibleHeight.toPx() }
             val restingOffset =
                 if (compactMode) {
-                    with(density) { 2.dp.roundToPx() }
+                    with(density) { 8.dp.roundToPx() }
                 } else {
                     maxOf(viewportHeight * ActiveLineViewportFraction, minOffsetPx).roundToInt()
                 }
@@ -466,9 +466,10 @@ fun LyricsStyleView(
                     .fillMaxSize()
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithCache {
+                        val topFade = if (compactMode) (10.dp.toPx() / size.height).coerceIn(0f, 0.05f) else TopFadeFraction
                         val fade = Brush.verticalGradient(
                             0f to Color.Transparent,
-                            TopFadeFraction to Color.Black,
+                            topFade to Color.Black,
                             BottomFadeStart to Color.Black,
                             1f to Color.Transparent,
                         )
