@@ -394,9 +394,7 @@ fun WavePlayerContent(
                         )
                     }
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -410,22 +408,30 @@ fun WavePlayerContent(
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
                         )
-                        WaveTransportRow(
-                            isPlaying = data.isPlaying,
-                            isLiked = data.isLiked,
-                            syncLikesToSpotify = syncLikesToSpotify,
-                            foreground = foreground,
-                            accentColor = waveAccent,
-                            onMenuClick = onMenuClick,
-                            onPreviousClick = onPreviousClick,
-                            onPlayPauseClick = onPlayPauseClick,
-                            onNextClick = onNextClick,
-                            onLikeClick = onLikeClick,
-                        )
-                        WaveBottomBar(
-                            foreground = foreground,
-                            onOpenQueue = onOpenQueue,
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            WaveTransportRow(
+                                isPlaying = data.isPlaying,
+                                isLiked = data.isLiked,
+                                syncLikesToSpotify = syncLikesToSpotify,
+                                foreground = foreground,
+                                accentColor = waveAccent,
+                                onMenuClick = onMenuClick,
+                                onPreviousClick = onPreviousClick,
+                                onPlayPauseClick = onPlayPauseClick,
+                                onNextClick = onNextClick,
+                                onLikeClick = onLikeClick,
+                            )
+                            WaveBottomBar(
+                                foreground = foreground,
+                                onOpenQueue = onOpenQueue,
+                            )
+                        }
                     }
                 }
             }
@@ -478,8 +484,7 @@ fun WavePlayerContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp)
-                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                            .padding(horizontal = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         WaveProgressBlock(
@@ -495,26 +500,32 @@ fun WavePlayerContent(
 
                         Spacer(Modifier.height(10.dp))
 
-                        WaveTransportRow(
-                            isPlaying = data.isPlaying,
-                            isLiked = data.isLiked,
-                            syncLikesToSpotify = syncLikesToSpotify,
-                            foreground = foreground,
-                            accentColor = waveAccent,
-                            onMenuClick = onMenuClick,
-                            onPreviousClick = onPreviousClick,
-                            onPlayPauseClick = onPlayPauseClick,
-                            onNextClick = onNextClick,
-                            onLikeClick = onLikeClick,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                        ) {
+                            WaveTransportRow(
+                                isPlaying = data.isPlaying,
+                                isLiked = data.isLiked,
+                                syncLikesToSpotify = syncLikesToSpotify,
+                                foreground = foreground,
+                                accentColor = waveAccent,
+                                onMenuClick = onMenuClick,
+                                onPreviousClick = onPreviousClick,
+                                onPlayPauseClick = onPlayPauseClick,
+                                onNextClick = onNextClick,
+                                onLikeClick = onLikeClick,
+                            )
+                        }
                     }
 
-                    // Child 3: Swipe-up drag handle anchored near bottom edge
+                    // Child 3: Swipe-up drag handle raised above bottom navigation area
                     WaveBottomBar(
                         foreground = foreground,
                         onOpenQueue = onOpenQueue,
                         modifier = Modifier
-                            .padding(bottom = 4.dp)
+                            .padding(bottom = 38.dp)
                             .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
                     )
 
@@ -541,6 +552,13 @@ fun WavePlayerContent(
                             )
                         }
                     }
+
+                    // Child 5: Swipe-up catch zone covering all empty space below the progress bar down to the bottom edge
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                    )
                 },
             ) { measurables, constraints ->
                 val topPadPx = (statusTop + 6.dp).roundToPx()
@@ -579,6 +597,12 @@ fun WavePlayerContent(
                 val lyricsPlaceable = measurables[4].measure(
                     Constraints.fixed(width = lyricsW, height = lyricsH),
                 )
+                val bottomSwipeTopY = (startY + topContentPlaceable.height + spacer6Px + 92.dp.roundToPx())
+                    .coerceAtMost(constraints.maxHeight)
+                val bottomSwipeH = (constraints.maxHeight - bottomSwipeTopY).coerceAtLeast(0)
+                val bottomSwipePlaceable = measurables[5].measure(
+                    Constraints.fixed(width = constraints.maxWidth, height = bottomSwipeH),
+                )
 
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     topContentPlaceable.placeRelative(
@@ -595,6 +619,11 @@ fun WavePlayerContent(
                         x = 0,
                         y = constraints.maxHeight - waveH,
                         zIndex = 1f,
+                    )
+                    bottomSwipePlaceable.placeRelative(
+                        x = 0,
+                        y = bottomSwipeTopY,
+                        zIndex = 1.5f,
                     )
                     bottomControlsPlaceable.placeRelative(
                         x = horizPadPx,
