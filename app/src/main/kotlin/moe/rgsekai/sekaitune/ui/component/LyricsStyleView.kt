@@ -120,7 +120,7 @@ internal fun lineLook(
         else -> 0
     }
     val state = when {
-        current >= 0 && index in anchor..current ->
+        current >= 0 && (if (compactMode) index == current else index in anchor..current) ->
             if (interlude) LyricsLineState.PAST else LyricsLineState.ACTIVE
         index == current + 1 -> LyricsLineState.UPCOMING
         index < current -> LyricsLineState.PAST
@@ -312,15 +312,27 @@ fun LyricsStyleView(
         latestSliderPositionProvider() ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
     }
 
-    val currentIndex by remember(lines, unsynced) {
+    val currentIndex by remember(lines, unsynced, compactMode) {
         derivedStateOf {
-            if (unsynced) -1 else LyricsUtils.findCurrentLineIndex(lines, playbackPositionMs)
+            if (unsynced) {
+                -1
+            } else if (compactMode) {
+                LyricsUtils.findCurrentLineIndex(lines, playbackPositionMs, 0L)
+            } else {
+                LyricsUtils.findCurrentLineIndex(lines, playbackPositionMs)
+            }
         }
     }
 
-    val anchorIndex by remember(lines, unsynced) {
+    val anchorIndex by remember(lines, unsynced, compactMode) {
         derivedStateOf {
-            if (unsynced) -1 else lyricAnchorIndex(lines, playbackPositionMs)
+            if (unsynced) {
+                -1
+            } else if (compactMode) {
+                currentIndex
+            } else {
+                lyricAnchorIndex(lines, playbackPositionMs)
+            }
         }
     }
 
@@ -335,7 +347,15 @@ fun LyricsStyleView(
     val cascade = motionStyle == LyricsMotionStyle.MOTION
 
     val initialRow = androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
-        val currentAnchor = if (unsynced) -1 else lyricAnchorIndex(lines, (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L))
+        val pos = (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
+        val currentAnchor =
+            if (unsynced) {
+                -1
+            } else if (compactMode) {
+                LyricsUtils.findCurrentLineIndex(lines, pos, 0L)
+            } else {
+                lyricAnchorIndex(lines, pos)
+            }
         rowOfLine.getOrNull(currentAnchor.coerceIn(0, (lines.size - 1).coerceAtLeast(0))) ?: 0
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialRow)

@@ -1474,6 +1474,7 @@ fun BottomSheetPlayer(
                                         playerConnection.player.toggleRepeatMode()
                                     },
                                     onOpenQueue = openQueue,
+                                    onOpenLyrics = { isLyricsScreenVisible = true },
                                     albumName = activeMeta?.album?.title,
                                     artistId = activeMeta?.artists?.firstOrNull()?.id,
                                     isRadio = false,

@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
@@ -137,6 +138,7 @@ fun WavePlayerContent(
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit = {},
     modifier: Modifier = Modifier,
     albumName: String? = null,
     artistId: String? = null,
@@ -269,6 +271,7 @@ fun WavePlayerContent(
     val lyricsText = remember(currentLyricsEntity, currentTrackId) {
         currentLyricsEntity?.takeIf { currentTrackId == null || it.id == currentTrackId }?.lyrics
     }
+    val hasLyrics = !lyricsText.isNullOrBlank() && lyricsText != LyricsEntity.LYRICS_NOT_FOUND
 
     val parsedLyrics = remember(lyricsText, data.durationMs) {
         if (!lyricsText.isNullOrBlank() && lyricsText != LyricsEntity.LYRICS_NOT_FOUND) {
@@ -371,7 +374,8 @@ fun WavePlayerContent(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(110.dp),
+                                .height(110.dp)
+                                .tapToOpenLyrics(enabled = hasLyrics, onOpenLyrics = onOpenLyrics),
                         ) {
                             LyricsContent(
                                 lyricsMode = lyricsMode,
@@ -515,7 +519,11 @@ fun WavePlayerContent(
                     )
 
                     // Child 4: Synced lyrics area extending downward under the wave (zIndex 0f, display-only)
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .tapToOpenLyrics(enabled = !isPreview && !isRadio && hasLyrics, onOpenLyrics = onOpenLyrics),
+                    ) {
                         if (!isPreview && playerConnection != null && !isRadio) {
                             LyricsContent(
                                 lyricsMode = lyricsMode,
@@ -952,6 +960,7 @@ private fun WaveTransportRow(
 private fun WaveBottomBar(
     foreground: Color,
     onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -972,6 +981,41 @@ private fun WaveBottomBar(
                     .clip(CircleShape)
                     .background(foreground.copy(alpha = 0.35f)),
             )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.tapToOpenLyrics(
+    enabled: Boolean,
+    onOpenLyrics: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    return pointerInput(onOpenLyrics, touchSlop) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var totalDx = 0f
+            var totalDy = 0f
+            var movedPastSlop = false
+
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                val delta = change.positionChange()
+                totalDx += delta.x
+                totalDy += delta.y
+                if (abs(totalDx) > touchSlop || abs(totalDy) > touchSlop) {
+                    movedPastSlop = true
+                    break
+                }
+                if (!change.pressed) {
+                    if (!movedPastSlop) {
+                        onOpenLyrics()
+                    }
+                    break
+                }
+            }
         }
     }
 }
