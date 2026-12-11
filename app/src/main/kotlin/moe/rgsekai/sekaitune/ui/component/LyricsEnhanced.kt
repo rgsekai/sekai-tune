@@ -183,7 +183,7 @@ fun LyricsEnhanced(
     val isTv = LocalIsTv.current
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsTextSizePref) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
-    val lyricsTextSize = if (compactMode) 14f else lyricsTextSizePref
+    val lyricsTextSize = if (compactMode) 21f else lyricsTextSizePref
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
     val (romanizeChinese) = rememberPreference(LyricsRomanizeChineseKey, defaultValue = true)
     val (romanizeHindi) = rememberPreference(LyricsRomanizeHindiKey, defaultValue = true)
@@ -536,14 +536,14 @@ fun LyricsEnhanced(
     val normalTextStyle =
         MaterialTheme.typography.headlineMedium.copy(
             fontSize = lyricsTextSize.sp,
-            lineHeight = if (compactMode) 18.sp else MaterialTheme.typography.headlineMedium.lineHeight,
+            lineHeight = if (compactMode) 26.sp else MaterialTheme.typography.headlineMedium.lineHeight,
             fontWeight = FontWeight.Bold,
             fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
             textAlign = if (compactMode) TextAlign.Center else TextAlign.Unspecified,
         )
     val accompanimentTextStyle =
         MaterialTheme.typography.titleLarge.copy(
-            fontSize = (lyricsTextSize * 0.82f).sp,
+            fontSize = if (compactMode) 14.sp else (lyricsTextSize * 0.82f).sp,
             fontFamily = lyricsFontFamily ?: MaterialTheme.typography.titleLarge.fontFamily,
         )
     val phoneticTextStyle =
@@ -759,7 +759,7 @@ fun LyricsEnhanced(
                             accompanimentLineTextStyle = accompanimentTextStyle,
                             phoneticTextStyle = phoneticTextStyle,
                             blendMode = BlendMode.SrcOver,
-                            useBlurEffect = lyricsLineBlur,
+                            useBlurEffect = if (compactMode) false else lyricsLineBlur,
                             showTranslation = showTranslations,
                             showPhonetic = romanizationPreferences.isEnabled,
                             offset = lyricsViewportOffset,

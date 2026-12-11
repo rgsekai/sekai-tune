@@ -104,7 +104,14 @@ private class LyricsListPadding : PaddingValues {
 
 internal data class LineLook(val state: LyricsLineState, val blurStage: Int)
 
-internal fun lineLook(index: Int, current: Int, anchor: Int, unsynced: Boolean, interlude: Boolean): LineLook {
+internal fun lineLook(
+    index: Int,
+    current: Int,
+    anchor: Int,
+    unsynced: Boolean,
+    interlude: Boolean,
+    compactMode: Boolean = false,
+): LineLook {
     if (unsynced) return LineLook(LyricsLineState.ACTIVE, 0)
     val distance = when {
         current < 0 -> index - current
@@ -119,11 +126,16 @@ internal fun lineLook(index: Int, current: Int, anchor: Int, unsynced: Boolean, 
         index < current -> LyricsLineState.PAST
         else -> LyricsLineState.DEFAULT
     }
-    val blurStage = when (abs(distance)) {
-        0 -> 0
-        1 -> 1
-        else -> 2
-    }
+    val blurStage =
+        if (compactMode) {
+            if (distance >= 3) 1 else 0
+        } else {
+            when (abs(distance)) {
+                0 -> 0
+                1 -> 1
+                else -> 2
+            }
+        }
     return LineLook(state, blurStage)
 }
 
@@ -494,9 +506,9 @@ fun LyricsStyleView(
                             val index = row.index
                             val entry = row.entry
 
-                            val look by remember(index, lines, unsynced) {
+                            val look by remember(index, lines, unsynced, compactMode) {
                                 derivedStateOf {
-                                    lineLook(index, currentIndex, anchorIndex, unsynced, activeInterlude != NoInterlude)
+                                    lineLook(index, currentIndex, anchorIndex, unsynced, activeInterlude != NoInterlude, compactMode)
                                 }
                             }
                             val state = look.state

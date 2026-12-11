@@ -210,7 +210,7 @@ fun LyricsV2(
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsScroll) = rememberPreference(LyricsScrollKey, defaultValue = true)
     val (lyricsTextSizePref) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
-    val lyricsTextSize = if (compactMode) 14f else lyricsTextSizePref
+    val lyricsTextSize = if (compactMode) 21f else lyricsTextSizePref
     val (lyricsLineSpacingPref) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
     val lyricsLineSpacing = if (compactMode) 1.25f else lyricsLineSpacingPref
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
@@ -702,6 +702,15 @@ fun LyricsV2(
                             }
                         }
 
+                        compactMode -> {
+                            when {
+                                distanceFromActive == 1 -> 0.65f
+                                distanceFromActive == 2 -> 0.42f
+                                distanceFromActive == 3 -> 0.25f
+                                else -> 0.14f
+                            }
+                        }
+
                         distanceFromActive == 1 -> {
                             0.52f
                         }
@@ -719,11 +728,18 @@ fun LyricsV2(
                         }
                     }
                 val targetBlur =
-                    when {
-                        !isSynced || isActive || (isSelectionModeActive && isSelected) || isManualScrolling -> 0f
-                        distanceFromActive == 1 -> 2f
-                        distanceFromActive == 2 -> 5f
-                        else -> 12f
+                    if (compactMode) {
+                        when {
+                            !isSynced || isActive || isPast || distanceFromActive <= 2 -> 0f
+                            else -> 2.5f
+                        }
+                    } else {
+                        when {
+                            !isSynced || isActive || (isSelectionModeActive && isSelected) || isManualScrolling -> 0f
+                            distanceFromActive == 1 -> 2f
+                            distanceFromActive == 2 -> 5f
+                            else -> 12f
+                        }
                     }
                 val animatedBlur by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = targetBlur,
@@ -735,10 +751,15 @@ fun LyricsV2(
                     label = "v2LyricBlur",
                 )
                 val animatedLineScale by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (isActive) 1f else 0.95f,
+                    targetValue =
+                        if (compactMode) {
+                            if (isActive) 1f else 0.65f
+                        } else {
+                            if (isActive) 1f else 0.95f
+                        },
                     animationSpec =
                         androidx.compose.animation.core.tween(
-                            durationMillis = 166,
+                            durationMillis = if (compactMode) 300 else 166,
                             easing = androidx.compose.animation.core.FastOutSlowInEasing,
                         ),
                     label = "v2LineScale",
@@ -753,8 +774,12 @@ fun LyricsV2(
                     label = "v2LineAlpha",
                 )
                 val lineTransformOrigin =
-                    remember(item.agent) {
-                        when (item.agent?.lowercase()) {
+                    remember(item.agent, compactMode) {
+                        if (compactMode) {
+                            androidx.compose.ui.graphics
+                                .TransformOrigin(0.5f, 0.5f)
+                        } else {
+                            when (item.agent?.lowercase()) {
                             "v2" -> {
                                 androidx.compose.ui.graphics
                                     .TransformOrigin(1f, 0.5f)
@@ -769,6 +794,7 @@ fun LyricsV2(
                                 androidx.compose.ui.graphics
                                     .TransformOrigin(0.5f, 0.5f)
                             }
+                        }
                         }
                     }
 
