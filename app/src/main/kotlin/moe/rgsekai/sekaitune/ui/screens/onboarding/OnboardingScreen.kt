@@ -70,8 +70,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.google.common.collect.ImmutableList
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.about.GitHubProfile
 import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.onboarding.OnboardingEvent
 import moe.rgsekai.sekaitune.onboarding.OnboardingScreenState
@@ -131,6 +133,7 @@ fun OnboardingRoute(
         onGiveStar = { viewModel.onOpenUri(GITHUB_REPO_URL) },
         onSupport = viewModel::onSupportClick,
         onSocialClick = { link -> viewModel.onOpenUri(link.url) },
+        onProfileClick = { profile -> viewModel.onOpenUri(profile.profileUrl) },
         onLoginWithGoogle = viewModel::onLoginClick,
         modifier = modifier,
     )
@@ -143,6 +146,7 @@ fun OnboardingScreen(
     onGiveStar: () -> Unit,
     onSupport: () -> Unit,
     onSocialClick: (OnboardingSocialLinkUiModel) -> Unit,
+    onProfileClick: (GitHubProfile) -> Unit = {},
     onLoginWithGoogle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -214,6 +218,7 @@ fun OnboardingScreen(
                         onGiveStar = onGiveStar,
                         onSupport = onSupport,
                         onSocialClick = onSocialClick,
+                        onProfileClick = onProfileClick,
                         onLoginWithGoogle = onLoginWithGoogle,
                         contentPadding = padding,
                     )
@@ -230,6 +235,7 @@ private fun WelcomeScreenContent(
     onGiveStar: () -> Unit,
     onSupport: () -> Unit,
     onSocialClick: (OnboardingSocialLinkUiModel) -> Unit,
+    onProfileClick: (GitHubProfile) -> Unit,
     onLoginWithGoogle: () -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -295,9 +301,11 @@ private fun WelcomeScreenContent(
             // 5. Card Container (Rounded Glass Surface)
             ActionCardContainer(
                 socialLinks = uiState.socialLinks,
+                gitHubProfile = uiState.gitHubProfile,
                 onGiveStar = onGiveStar,
                 onSupport = onSupport,
                 onSocialClick = onSocialClick,
+                onProfileClick = onProfileClick,
                 onStartListening = onStartListening,
             )
 
@@ -376,9 +384,11 @@ private fun BadgePill(text: String) {
 @Composable
 private fun ActionCardContainer(
     socialLinks: ImmutableList<OnboardingSocialLinkUiModel>,
+    gitHubProfile: GitHubProfile?,
     onGiveStar: () -> Unit,
     onSupport: () -> Unit,
     onSocialClick: (OnboardingSocialLinkUiModel) -> Unit,
+    onProfileClick: (GitHubProfile) -> Unit,
     onStartListening: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -476,6 +486,14 @@ private fun ActionCardContainer(
                 }
             }
 
+            if (gitHubProfile != null) {
+                OnboardingGitHubProfilePillCard(
+                    profile = gitHubProfile,
+                    onClick = { onProfileClick(gitHubProfile) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             // 5d. Start Listening Now (Primary Solid White Pill CTA)
             Button(
                 onClick = onStartListening,
@@ -501,6 +519,92 @@ private fun ActionCardContainer(
                     ),
                     color = Color(0xFF0F081D),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingGitHubProfilePillCard(
+    profile: GitHubProfile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = CircleShape,
+        color = Color(0x302A1A48),
+        border =
+            androidx.compose.foundation.BorderStroke(
+                1.dp,
+                Color(0xFF473766).copy(alpha = 0.7f),
+            ),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AsyncImage(
+                model = profile.avatarUrl,
+                contentDescription = profile.name,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape),
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = profile.name,
+                    style =
+                        MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "@${profile.login}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFB5ADC8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = Color(0x454D3878),
+                contentColor = Color.White,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.github),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.arrow_forward),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
     }

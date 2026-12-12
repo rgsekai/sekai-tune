@@ -11,6 +11,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.google.common.collect.ImmutableList
+import moe.rgsekai.sekaitune.about.GitHubProfile
 
 sealed interface OnboardingScreenState {
     data object Loading : OnboardingScreenState
@@ -32,6 +33,7 @@ data class OnboardingUiState(
     @StringRes val variantLabelResId: Int,
     val versionName: String,
     val socialLinks: ImmutableList<OnboardingSocialLinkUiModel>,
+    val gitHubProfile: GitHubProfile? = null,
 )
 
 @Immutable

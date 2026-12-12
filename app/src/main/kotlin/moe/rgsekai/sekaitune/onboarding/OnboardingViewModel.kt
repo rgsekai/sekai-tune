@@ -12,14 +12,17 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.about.GitHubProfile
+import moe.rgsekai.sekaitune.about.GitHubStatsRepository
 import javax.inject.Inject
 
 @HiltViewModel
@@ -29,18 +32,33 @@ class OnboardingViewModel
         observeOnboardingDataUseCase: ObserveOnboardingDataUseCase,
         private val buildOnboardingUiStateUseCase: BuildOnboardingUiStateUseCase,
         private val completeOnboardingUseCase: CompleteOnboardingUseCase,
+        private val gitHubStatsRepository: GitHubStatsRepository,
     ) : ViewModel() {
         private val mutableEvents = MutableSharedFlow<OnboardingEvent>(extraBufferCapacity = 1)
+        private val gitHubProfileFlow = MutableStateFlow<GitHubProfile?>(null)
         private var completionJob: Job? = null
 
         val events = mutableEvents.asSharedFlow()
 
+        init {
+            viewModelScope.launch {
+                gitHubStatsRepository.getCachedProfile()?.let { cached ->
+                    gitHubProfileFlow.value = cached
+                }
+                gitHubStatsRepository.fetchProfile()?.let { fresh ->
+                    gitHubProfileFlow.value = fresh
+                }
+            }
+        }
+
         val screenState: StateFlow<OnboardingScreenState> =
-            observeOnboardingDataUseCase()
-                .map<OnboardingData, OnboardingScreenState> { data ->
-                    val uiState = buildOnboardingUiStateUseCase(data)
-                    OnboardingScreenState.Success(uiState)
-                }.catch { emit(OnboardingScreenState.Error(R.string.onboarding_error_generic)) }
+            combine(
+                observeOnboardingDataUseCase(),
+                gitHubProfileFlow,
+            ) { data, profile ->
+                val uiState = buildOnboardingUiStateUseCase(data).copy(gitHubProfile = profile)
+                OnboardingScreenState.Success(uiState) as OnboardingScreenState
+            }.catch { emit(OnboardingScreenState.Error(R.string.onboarding_error_generic)) }
                 .stateIn(
                     scope = viewModelScope,
                     started = SharingStarted.WhileSubscribed(5_000),

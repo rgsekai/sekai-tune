@@ -21,6 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import moe.rgsekai.sekaitune.constants.GitHubProfileJsonKey
 import moe.rgsekai.sekaitune.constants.GitHubStarsCountKey
 import moe.rgsekai.sekaitune.constants.GitHubTotalDownloadsKey
 import moe.rgsekai.sekaitune.utils.dataStore
@@ -37,6 +38,14 @@ data class GitHubStats(
     val totalDownloadsFormatted: String? = null,
     val stargazersCount: Int? = null,
     val stargazersFormatted: String? = null,
+)
+
+@Immutable
+data class GitHubProfile(
+    val login: String,
+    val name: String,
+    val avatarUrl: String,
+    val profileUrl: String,
 )
 
 @Singleton
@@ -66,6 +75,56 @@ class GitHubStatsRepository
             withContext(Dispatchers.IO) {
                 context.dataStore.data.first()[GitHubStarsCountKey]
             }
+
+        suspend fun getCachedProfile(): GitHubProfile? =
+            withContext(Dispatchers.IO) {
+                context.dataStore.data.first()[GitHubProfileJsonKey]?.let(::parseProfile)
+            }
+
+        suspend fun fetchProfile(): GitHubProfile? =
+            withContext(Dispatchers.IO) {
+                val cached = context.dataStore.data.first()[GitHubProfileJsonKey]?.let(::parseProfile)
+
+                try {
+                    val response =
+                        client.get("https://api.github.com/users/$GitHubOwner") {
+                            headers {
+                                append("Accept", "application/vnd.github+json")
+                                append("User-Agent", "SekaiTune")
+                            }
+                        }
+
+                    if (response.status.isSuccess()) {
+                        val body = response.bodyAsText()
+                        val profile = parseProfile(body)
+                        if (profile != null) {
+                            context.dataStore.edit { preferences ->
+                                preferences[GitHubProfileJsonKey] = body
+                            }
+                            return@withContext profile
+                        }
+                    }
+                } catch (e: Throwable) {
+                    if (e is CancellationException) throw e
+                }
+
+                cached
+            }
+
+        private fun parseProfile(rawJson: String): GitHubProfile? =
+            runCatching {
+                val json = JSONObject(rawJson)
+                val login = json.optString("login").takeIf { it.isNotBlank() } ?: return@runCatching null
+                val name = json.optString("name").takeIf { it.isNotBlank() } ?: login
+                val avatarUrl = json.optString("avatar_url").takeIf { it.isNotBlank() } ?: return@runCatching null
+                val profileUrl = json.optString("html_url").takeIf { it.isNotBlank() } ?: return@runCatching null
+                GitHubProfile(
+                    login = login,
+                    name = name,
+                    avatarUrl = avatarUrl,
+                    profileUrl = profileUrl,
+                )
+            }.getOrNull()
 
         suspend fun fetchTotalDownloads(): Int? =
             withContext(Dispatchers.IO) {

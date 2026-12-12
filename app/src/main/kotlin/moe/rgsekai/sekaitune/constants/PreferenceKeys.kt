@@ -869,6 +869,7 @@ val GitHubReleasesLastCheckedAtKey = longPreferencesKey("github_releases_last_ch
 val GitHubReleasesFingerprintKey = stringPreferencesKey("github_releases_fingerprint")
 val GitHubTotalDownloadsKey = intPreferencesKey("github_total_downloads")
 val GitHubStarsCountKey = intPreferencesKey("github_stars_count")
+val GitHubProfileJsonKey = stringPreferencesKey("github_profile_json")
 
 val CleanedUserSettingsUidsKey = stringSetPreferencesKey("cleaned_user_settings_uids")
 

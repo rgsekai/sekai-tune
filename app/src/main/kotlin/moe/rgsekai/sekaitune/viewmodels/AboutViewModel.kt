@@ -33,6 +33,7 @@ import moe.rgsekai.sekaitune.about.AboutTranslationContributorCollection
 import moe.rgsekai.sekaitune.about.FetchAboutContributorsUseCase
 import moe.rgsekai.sekaitune.about.FetchAboutDependencyLicensesUseCase
 import moe.rgsekai.sekaitune.about.FetchAboutTranslationContributorsUseCase
+import moe.rgsekai.sekaitune.about.GitHubProfile
 import moe.rgsekai.sekaitune.about.GitHubStatsRepository
 import moe.rgsekai.sekaitune.currentBuildHash
 import javax.inject.Inject
@@ -69,6 +70,7 @@ data class AboutUiModel(
     val dependencyLicensesState: AboutDependencyLicensesUiState,
     val totalDownloadsFormatted: String? = null,
     val totalDownloadsCount: Int? = null,
+    val gitHubProfile: GitHubProfile? = null,
 )
 
 @Immutable
@@ -263,6 +265,7 @@ class AboutViewModel
         private var translationContributorsJob: Job? = null
         private var dependencyLicensesJob: Job? = null
         private var downloadsJob: Job? = null
+        private var profileJob: Job? = null
         private var contributorsState: AboutContributorsUiState = AboutContributorsUiState.Loading
         private var translationContributorsState: AboutTranslationContributorsUiState =
             AboutTranslationContributorsUiState.Loading
@@ -271,10 +274,12 @@ class AboutViewModel
         private var activeDialog = AboutDialog.NONE
         private var totalDownloadsFormatted: String? = null
         private var totalDownloadsCount: Int? = null
+        private var gitHubProfile: GitHubProfile? = null
 
         init {
             loadContributors()
             loadDownloads()
+            loadProfile()
         }
 
         fun retryContributors() {
@@ -439,6 +444,22 @@ class AboutViewModel
                 }
         }
 
+        private fun loadProfile() {
+            profileJob?.cancel()
+            profileJob =
+                viewModelScope.launch {
+                    gitHubStatsRepository.getCachedProfile()?.let { cached ->
+                        gitHubProfile = cached
+                        updateState()
+                    }
+                    val fresh = gitHubStatsRepository.fetchProfile()
+                    if (fresh != null) {
+                        gitHubProfile = fresh
+                        updateState()
+                    }
+                }
+        }
+
         private fun updateState() {
             _state.value = AboutScreenState.Success(buildUiModel())
         }
@@ -456,30 +477,6 @@ class AboutViewModel
                             iconResId = R.drawable.github,
                             labelResId = R.string.about_content_desc_github,
                             url = "https://github.com/rgsekai/sekai-tune",
-                        ),
-                        AboutLinkUiModel(
-                            id = "website",
-                            iconResId = R.drawable.language,
-                            labelResId = R.string.visit_website,
-                            url = "https://sekaitune.vercel.app/",
-                        ),
-                        AboutLinkUiModel(
-                            id = "reddit",
-                            iconResId = R.drawable.reddit,
-                            labelResId = R.string.about_reddit,
-                            url = "https://www.reddit.com/r/SekaiTune/s/uGzuuwpCzR",
-                        ),
-                        AboutLinkUiModel(
-                            id = "telegram",
-                            iconResId = R.drawable.telegram,
-                            labelResId = R.string.about_telegram,
-                            url = "https://t.me/+-mT3ps-V32g3ZWFl",
-                        ),
-                        AboutLinkUiModel(
-                            id = "discord",
-                            iconResId = R.drawable.discord,
-                            labelResId = R.string.about_discord,
-                            url = "https://discord.gg/HCeBT9yqQZ",
                         ),
                     ),
                 leadDeveloper =
@@ -500,6 +497,7 @@ class AboutViewModel
                 dependencyLicensesState = dependencyLicensesState,
                 totalDownloadsFormatted = totalDownloadsFormatted,
                 totalDownloadsCount = totalDownloadsCount,
+                gitHubProfile = gitHubProfile,
             )
 
         private fun AboutContributorCollection.toUiCollection(): AboutContributorUiCollection {

@@ -58,30 +58,6 @@ class BuildOnboardingUiStateUseCase
                         url = "https://github.com/rgsekai/sekai-tune",
                         contentDescription = "GitHub",
                     ),
-                    OnboardingSocialLinkUiModel(
-                        id = "website",
-                        iconResId = R.drawable.ic_website_color,
-                        url = "https://sekaitune.vercel.app/",
-                        contentDescription = "Website",
-                    ),
-                    OnboardingSocialLinkUiModel(
-                        id = "reddit",
-                        iconResId = R.drawable.ic_reddit_color,
-                        url = "https://www.reddit.com/r/SekaiTune/s/uGzuuwpCzR",
-                        contentDescription = "Reddit",
-                    ),
-                    OnboardingSocialLinkUiModel(
-                        id = "telegram",
-                        iconResId = R.drawable.ic_telegram_color,
-                        url = "https://t.me/+-mT3ps-V32g3ZWFl",
-                        contentDescription = "Telegram",
-                    ),
-                    OnboardingSocialLinkUiModel(
-                        id = "discord",
-                        iconResId = R.drawable.discord,
-                        url = "https://discord.gg/HCeBT9yqQZ",
-                        contentDescription = "Discord",
-                    ),
                 )
         }
     }
