@@ -1327,6 +1327,7 @@ fun YouTubeListItem(
     isActive: Boolean = false,
     isPlaying: Boolean = false,
     isSwipeable: Boolean = true,
+    swipeContentBackgroundColor: Color? = null,
     trailingContent: @Composable RowScope.() -> Unit = {},
     badges: @Composable RowScope.() -> Unit = {
         val database = LocalDatabase.current
@@ -1398,6 +1399,7 @@ fun YouTubeListItem(
         SwipeToSongBox(
             mediaItem = item.copy(thumbnail = item.thumbnail.resize(1080, 1080)).toMediaItem(),
             modifier = Modifier.fillMaxWidth(),
+            contentBackgroundColor = swipeContentBackgroundColor,
         ) {
             content()
         }
@@ -2102,7 +2104,13 @@ fun SwipeToSongBox(
                 Modifier
                     .offset { IntOffset(offset.value.roundToInt(), 0) }
                     .fillMaxWidth()
-                    .background(resolvedContentBackgroundColor),
+                    .then(
+                        if (offset.value != 0f) {
+                            Modifier.background(resolvedContentBackgroundColor)
+                        } else {
+                            Modifier
+                        },
+                    ),
             content = content,
         )
     }

@@ -866,6 +866,7 @@ fun AutoPlaylistScreen(
                             isActive = songWrapper.item.song.id == mediaMetadata?.id,
                             isPlaying = isPlaying,
                             showInLibraryIcon = true,
+                            swipeContentBackgroundColor = animatedBackgroundColor,
                             trailingContent = {
                                 androidx.compose.material3.IconButton(
                                     onClick = {

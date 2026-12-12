@@ -941,6 +941,7 @@ fun OnlinePlaylistScreen(
                             isActive = mediaMetadata?.id == song.item.second.id,
                             isPlaying = isPlaying,
                             isSelected = song.isSelected && selection,
+                            swipeContentBackgroundColor = animatedBackgroundColor,
                             trailingContent = {
                                 IconButton(
                                     onClick = {

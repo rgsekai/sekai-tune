@@ -1135,6 +1135,7 @@ fun LocalPlaylistScreen(
                                 isActive = song.song.id == mediaMetadata?.id,
                                 isPlaying = isPlaying,
                                 showInLibraryIcon = true,
+                                swipeContentBackgroundColor = animatedBackgroundColor,
                                 trailingContent = {
                                     IconButton(
                                         onClick = {
@@ -1268,6 +1269,7 @@ fun LocalPlaylistScreen(
                                 isActive = song.song.id == mediaMetadata?.id,
                                 isPlaying = isPlaying,
                                 showInLibraryIcon = true,
+                                swipeContentBackgroundColor = animatedBackgroundColor,
                                 trailingContent = {
                                     IconButton(
                                         onClick = {

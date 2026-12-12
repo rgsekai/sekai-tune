@@ -524,6 +524,7 @@ fun CachePlaylistScreen(
                         isPlaying = isPlaying,
                         isSelected = songWrapper.isSelected && selection,
                         showInLibraryIcon = true,
+                        swipeContentBackgroundColor = animatedBackgroundColor,
                         trailingContent = {
                             androidx.compose.material3.IconButton(onClick = {
                                 menuState.show {
