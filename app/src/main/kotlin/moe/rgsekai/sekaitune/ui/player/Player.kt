@@ -1487,6 +1487,7 @@ fun BottomSheetPlayer(
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
                                     isPlayerExpanded = state.isExpanded,
+                                    queueSheetState = queueSheetState,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(bottom = queueSheetState.collapsedBound),

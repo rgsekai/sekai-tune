@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -106,6 +107,7 @@ import moe.rgsekai.sekaitune.db.entities.LyricsEntity
 import moe.rgsekai.sekaitune.lyrics.LyricsEntry
 import moe.rgsekai.sekaitune.lyrics.LyricsUtils
 import moe.rgsekai.sekaitune.playback.PlayerConnection
+import moe.rgsekai.sekaitune.ui.component.BottomSheetState
 import moe.rgsekai.sekaitune.ui.component.PlayerSliderTrack
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
@@ -152,6 +154,7 @@ fun WavePlayerContent(
     songVideo: SongVideo? = null,
     canvasArtwork: CanvasArtwork? = null,
     isPlayerExpanded: Boolean = true,
+    queueSheetState: BottomSheetState? = null,
     isPreview: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -411,7 +414,11 @@ fun WavePlayerContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                                .swipeUpToOpenQueue(
+                                    enabled = !isPreview,
+                                    queueSheetState = queueSheetState,
+                                    onOpenQueue = onOpenQueue,
+                                ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -503,7 +510,11 @@ fun WavePlayerContent(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                                .swipeUpToOpenQueue(
+                                    enabled = !isPreview,
+                                    queueSheetState = queueSheetState,
+                                    onOpenQueue = onOpenQueue,
+                                ),
                         ) {
                             WaveTransportRow(
                                 isPlaying = data.isPlaying,
@@ -526,7 +537,16 @@ fun WavePlayerContent(
                         onOpenQueue = onOpenQueue,
                         modifier = Modifier
                             .padding(bottom = 38.dp)
-                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                            .graphicsLayer {
+                                val progress = (queueSheetState?.progress ?: 0f).coerceIn(0f, 1f)
+                                alpha = (1f - progress * 4f).coerceIn(0f, 1f)
+                                translationY = -progress * 48.dp.toPx()
+                            }
+                            .swipeUpToOpenQueue(
+                                enabled = !isPreview,
+                                queueSheetState = queueSheetState,
+                                onOpenQueue = onOpenQueue,
+                            ),
                     )
 
                     // Child 4: Synced lyrics area extending downward under the wave (zIndex 0f, display-only)
@@ -557,7 +577,11 @@ fun WavePlayerContent(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .swipeUpToOpenQueue(enabled = !isPreview, onOpenQueue = onOpenQueue),
+                            .swipeUpToOpenQueue(
+                                enabled = !isPreview,
+                                queueSheetState = queueSheetState,
+                                onOpenQueue = onOpenQueue,
+                            ),
                     )
                 },
             ) { measurables, constraints ->
@@ -1052,38 +1076,66 @@ private fun Modifier.tapToOpenLyrics(
 @Composable
 private fun Modifier.swipeUpToOpenQueue(
     enabled: Boolean,
+    queueSheetState: BottomSheetState?,
     onOpenQueue: () -> Unit,
 ): Modifier {
     if (!enabled) return this
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    return pointerInput(onOpenQueue, touchSlop) {
+    return pointerInput(queueSheetState, onOpenQueue, touchSlop) {
+        val velocityTracker = VelocityTracker()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            velocityTracker.resetTracking()
+            velocityTracker.addPointerInputChange(down)
             var totalDx = 0f
             var totalDy = 0f
-            var triggered = false
             var lockedHorizontal = false
+            var lockedVertical = false
+            var triggeredFallback = false
 
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
+                if (!change.pressed) {
+                    if (lockedVertical && queueSheetState != null) {
+                        val velocity = -velocityTracker.calculateVelocity().y
+                        velocityTracker.resetTracking()
+                        queueSheetState.performFling(velocity, null)
+                    } else {
+                        velocityTracker.resetTracking()
+                    }
+                    break
+                }
 
                 val delta = change.positionChange()
                 totalDx += delta.x
                 totalDy += delta.y
 
-                if (!lockedHorizontal && abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy)) {
-                    lockedHorizontal = true
-                }
-
-                if (!lockedHorizontal && !triggered && totalDy < -touchSlop && abs(totalDy) > abs(totalDx) * 1.25f) {
-                    change.consume()
-                    triggered = true
-                    onOpenQueue()
-                    break
-                } else if (!lockedHorizontal && delta.y < 0f && abs(totalDy) > abs(totalDx)) {
-                    change.consume()
+                if (!lockedVertical && !lockedHorizontal) {
+                    if (abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy)) {
+                        lockedHorizontal = true
+                    } else if (totalDy > touchSlop && abs(totalDy) > abs(totalDx)) {
+                        // Downward drag while queue is closed belongs to player collapse
+                        break
+                    } else if (totalDy < -touchSlop && abs(totalDy) > abs(totalDx) * 1.25f) {
+                        lockedVertical = true
+                        if (queueSheetState != null) {
+                            velocityTracker.addPointerInputChange(change)
+                            change.consume()
+                            queueSheetState.dispatchRawDelta(delta.y)
+                        } else if (!triggeredFallback) {
+                            triggeredFallback = true
+                            change.consume()
+                            onOpenQueue()
+                            break
+                        }
+                    }
+                } else if (lockedVertical) {
+                    if (queueSheetState != null) {
+                        velocityTracker.addPointerInputChange(change)
+                        change.consume()
+                        queueSheetState.dispatchRawDelta(delta.y)
+                    }
                 }
             }
         }
