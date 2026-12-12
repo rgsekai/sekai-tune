@@ -435,10 +435,6 @@ fun WavePlayerContent(
                                 onNextClick = onNextClick,
                                 onLikeClick = onLikeClick,
                             )
-                            WaveBottomBar(
-                                foreground = foreground,
-                                onOpenQueue = onOpenQueue,
-                            )
                         }
                     }
                 }
@@ -532,25 +528,7 @@ fun WavePlayerContent(
                         }
                     }
 
-                    // Child 3: Swipe-up drag handle raised above bottom navigation area
-                    WaveBottomBar(
-                        foreground = foreground,
-                        onOpenQueue = onOpenQueue,
-                        modifier = Modifier
-                            .padding(bottom = 38.dp)
-                            .graphicsLayer {
-                                val progress = (queueSheetState?.progress ?: 0f).coerceIn(0f, 1f)
-                                alpha = (1f - progress * 4f).coerceIn(0f, 1f)
-                                translationY = -progress * 48.dp.toPx()
-                            }
-                            .swipeUpToOpenQueue(
-                                enabled = !isPreview,
-                                queueSheetState = queueSheetState,
-                                onOpenQueue = onOpenQueue,
-                            ),
-                    )
-
-                    // Child 4: Synced lyrics area extending downward under the wave (zIndex 0f, display-only)
+                    // Child 3: Synced lyrics area extending downward under the wave (zIndex 0f, display-only)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -574,7 +552,7 @@ fun WavePlayerContent(
                         }
                     }
 
-                    // Child 5: Swipe-up catch zone covering all empty space below the progress bar down to the bottom edge
+                    // Child 4: Swipe-up catch zone covering all empty space below the progress bar down to the bottom edge
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -609,9 +587,6 @@ fun WavePlayerContent(
                 val wavePlaceable = measurables[1].measure(
                     Constraints.fixed(width = constraints.maxWidth, height = waveH),
                 )
-                val bottomBarPlaceable = measurables[3].measure(
-                    Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight),
-                )
 
                 val totalContentH = topContentPlaceable.height + spacer6Px + bottomControlsPlaceable.height + spacer20Px
                 val startY = topPadPx + ((availH - totalContentH) / 2).coerceAtLeast(0)
@@ -619,13 +594,13 @@ fun WavePlayerContent(
                 val lyricsTopY = cardY + topContentPlaceable.height - lyricsPlaceholderPx - 10.dp.roundToPx()
                 val lyricsW = (availW - lyricsHorizPadPx * 2).coerceAtLeast(0)
                 val lyricsH = (constraints.maxHeight - lyricsTopY - bottomPadPx).coerceAtLeast(lyricsPlaceholderPx)
-                val lyricsPlaceable = measurables[4].measure(
+                val lyricsPlaceable = measurables[3].measure(
                     Constraints.fixed(width = lyricsW, height = lyricsH),
                 )
                 val bottomSwipeTopY = (startY + topContentPlaceable.height + spacer6Px + 92.dp.roundToPx())
                     .coerceAtMost(constraints.maxHeight)
                 val bottomSwipeH = (constraints.maxHeight - bottomSwipeTopY).coerceAtLeast(0)
-                val bottomSwipePlaceable = measurables[5].measure(
+                val bottomSwipePlaceable = measurables[4].measure(
                     Constraints.fixed(width = constraints.maxWidth, height = bottomSwipeH),
                 )
 
@@ -653,11 +628,6 @@ fun WavePlayerContent(
                     bottomControlsPlaceable.placeRelative(
                         x = horizPadPx,
                         y = startY + topContentPlaceable.height + spacer6Px,
-                        zIndex = 2f,
-                    )
-                    bottomBarPlaceable.placeRelative(
-                        x = 0,
-                        y = constraints.maxHeight - bottomBarPlaceable.height,
                         zIndex = 2f,
                     )
                 }
@@ -1005,35 +975,6 @@ private fun WaveTransportRow(
                 contentDescription = null,
                 tint = if (isLiked) lerp(accentColor, Color.White, 0.35f) else foreground.copy(alpha = 0.85f),
                 modifier = Modifier.size(22.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun WaveBottomBar(
-    foreground: Color,
-    onOpenQueue: () -> Unit,
-    onOpenLyrics: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onOpenQueue)
-                .padding(horizontal = 24.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(foreground.copy(alpha = 0.35f)),
             )
         }
     }

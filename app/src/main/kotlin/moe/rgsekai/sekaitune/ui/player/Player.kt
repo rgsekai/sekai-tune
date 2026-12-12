@@ -732,12 +732,11 @@ fun BottomSheetPlayer(
     }
 
     val dynamicQueuePeekHeight =
-        if (activePlayerStyle != PlayerStyle.IMMERSIVE) {
-            0.dp
-        } else if (showCodecOnPlayer) {
-            88.dp
-        } else {
-            QueuePeekHeight
+        when {
+            activePlayerStyle == PlayerStyle.WAVE -> 46.dp
+            activePlayerStyle != PlayerStyle.IMMERSIVE -> 0.dp
+            showCodecOnPlayer -> 88.dp
+            else -> QueuePeekHeight
         }
 
     val dismissedBound = dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
@@ -1490,7 +1489,7 @@ fun BottomSheetPlayer(
                                     queueSheetState = queueSheetState,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(bottom = queueSheetState.collapsedBound),
+                                        .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
                                 )
                             }
 

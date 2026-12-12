@@ -32,22 +32,22 @@ jobs:
             distributionName: Gms
             deviceName: Mobile
             abi: arm64
-          - device: mobile
-            distribution: gms
-            distributionName: Gms
-            deviceName: Mobile
-            abi: universal
+          # - device: mobile
+          #   distribution: gms
+          #   distributionName: Gms
+          #   deviceName: Mobile
+          #   abi: universal
           # HOLD: TV variant on hold. Uncomment to re-enable building and releasing.
           # - device: tv
           #   distribution: gms
           #   distributionName: Gms
           #   deviceName: Tv
           #   abi: universal
-          - device: mobile
-            distribution: foss
-            distributionName: Foss
-            deviceName: Mobile
-            abi: universal
+          # - device: mobile
+          #   distribution: foss
+          #   distributionName: Foss
+          #   deviceName: Mobile
+          #   abi: universal
 
     steps:
       - uses: actions/checkout@v7
@@ -318,7 +318,7 @@ jobs:
           fi
 
       - name: Build Debug APK
-        run: ./gradlew assembleGmsMobileUniversalDebug
+        run: ./gradlew assembleGmsMobileArm64Debug
         env:
           PULL_REQUEST: 'false'
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -334,12 +334,12 @@ jobs:
       - name: Upload Debug APK
         uses: actions/upload-artifact@v7
         with:
-          name: app-gms-mobile-universal-debug
+          name: app-gms-mobile-arm64-debug
           path: |
-            app/build/outputs/apk/mobile/universal/debug/*.apk
-            app/build/outputs/apk/gmsMobileUniversal/debug/*.apk
-            app/build/outputs/apk/gms/mobile/universal/debug/*.apk
-            app/build/outputs/apk/mobileUniversal/debug/*.apk
+            app/build/outputs/apk/mobile/arm64/debug/*.apk
+            app/build/outputs/apk/gmsMobileArm64/debug/*.apk
+            app/build/outputs/apk/gms/mobile/arm64/debug/*.apk
+            app/build/outputs/apk/mobileArm64/debug/*.apk
 
   notifyUser:
     name: Notify referenced issues

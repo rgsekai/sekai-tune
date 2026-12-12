@@ -582,6 +582,23 @@ fun Queue(
                     },
                     device = audioDevice,
                 )
+            } else if (activePlayerStyle == PlayerStyle.WAVE) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(top = 8.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(48.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(2.5.dp))
+                                .background(TextBackgroundColor.copy(alpha = 0.4f)),
+                    )
+                }
             }
 
             if (showSleepTimerDialog) {
