@@ -10,6 +10,8 @@
 package moe.rgsekai.sekaitune.ui.screens.settings
 
 import androidx.compose.foundation.Image
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +39,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -69,15 +79,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -118,6 +135,7 @@ fun AboutScreen(
     viewModel: AboutViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scrollBehavior = appBarScrollBehavior()
 
@@ -139,6 +157,17 @@ fun AboutScreen(
         onNavigateUp = navController::navigateUp,
         onNavigateHome = navController::backToMain,
         onOpenUri = viewModel::openUri,
+        onShareApp = {
+            val shareIntent =
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, ABOUT_GITHUB_REPO_URL)
+                }
+            runCatching {
+                context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share)))
+            }
+        },
+        onOpenLogs = { navController.navigate("settings/logcat") },
         onRetryContributors = viewModel::retryContributors,
         onShowOverflowMenu = viewModel::showOverflowMenu,
         onDismissOverflowMenu = viewModel::dismissOverflowMenu,
@@ -158,6 +187,8 @@ private fun AboutScreenContent(
     onNavigateUp: () -> Unit,
     onNavigateHome: () -> Unit,
     onOpenUri: (String) -> Unit,
+    onShareApp: () -> Unit,
+    onOpenLogs: () -> Unit,
     onRetryContributors: () -> Unit,
     onShowOverflowMenu: () -> Unit,
     onDismissOverflowMenu: () -> Unit,
@@ -252,6 +283,8 @@ private fun AboutScreenContent(
                 AboutSuccessContent(
                     model = state.model,
                     onOpenUri = onOpenUri,
+                    onShareApp = onShareApp,
+                    onOpenLogs = onOpenLogs,
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -782,6 +815,8 @@ private fun segmentedListItemShape(
 private fun AboutSuccessContent(
     model: AboutUiModel,
     onOpenUri: (String) -> Unit,
+    onShareApp: () -> Unit,
+    onOpenLogs: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
     listState: LazyListState,
@@ -793,11 +828,14 @@ private fun AboutSuccessContent(
         contentPadding = if (isTv) PaddingValues(top = 16.dp, bottom = 48.dp) else contentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "identity", contentType = "about_identity") {
+        item(key = "creator", contentType = "about_creator") {
             AboutContentContainer {
-                AboutIdentityCard(
+                AboutCreatorSection(
                     model = model,
+                    profile = model.gitHubProfile,
                     onOpenUri = onOpenUri,
+                    onShareApp = onShareApp,
+                    onOpenLogs = onOpenLogs,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -810,17 +848,6 @@ private fun AboutSuccessContent(
                     onOpenUri = onOpenUri,
                     modifier = Modifier.fillMaxWidth(),
                 )
-            }
-        }
-        model.gitHubProfile?.let { profile ->
-            item(key = "github_profile", contentType = "about_github_profile") {
-                AboutContentContainer {
-                    AboutGitHubProfilePillCard(
-                        profile = profile,
-                        onOpenUri = onOpenUri,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
             }
         }
     }
@@ -910,84 +937,271 @@ private fun AboutIdentityCard(
     }
 }
 
+private const val ABOUT_GITHUB_REPO_URL = "https://github.com/rgsekai/sekai-tune"
+private const val ABOUT_BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/rgsekai"
+
 @Composable
-private fun AboutGitHubProfilePillCard(
-    profile: GitHubProfile,
+private fun AboutCreatorSection(
+    model: AboutUiModel,
+    profile: GitHubProfile?,
     onOpenUri: (String) -> Unit,
+    onShareApp: () -> Unit,
+    onOpenLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        onClick = { onOpenUri(profile.profileUrl) },
-        modifier = modifier,
-        shape = CircleShape,
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+    val appName = stringResource(model.appNameResId)
+    val displayName = profile?.name ?: appName
+    val profileHandle = profile?.login ?: "rgsekai"
+    val profileUrl = profile?.profileUrl ?: "https://github.com/rgsekai"
+
+    Column(modifier = modifier) {
+        Text(
+            text = "Creator",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
-            AsyncImage(
-                model = profile.avatarUrl,
-                contentDescription = profile.name,
-                contentScale = ContentScale.Crop,
+            Column(
                 modifier =
                     Modifier
-                        .size(44.dp)
-                        .clip(CircleShape),
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (profile != null) {
+                    AsyncImage(
+                        model = profile.avatarUrl,
+                        contentDescription = displayName,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .size(96.dp)
+                                .clip(CircleShape)
+                                .border(
+                                    width = 1.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = CircleShape,
+                                ),
+                    )
+                } else {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(96.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.github),
+                                contentDescription = displayName,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(44.dp),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Text(
-                    text = profile.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    text = displayName,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = "@${profile.login}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
 
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Surface(
+                    onClick = { onOpenUri(profileUrl) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.github),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                    Text(
+                        text = "github.com/$profileHandle",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
-                    Icon(
-                        painter = painterResource(R.drawable.arrow_forward),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFF0D1117),
+                    border = BorderStroke(1.dp, Color(0xFF21262D)),
+                ) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFF5F56)),
+                            )
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFFBD2E)),
+                            )
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF27C93F)),
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        val promptGreen = Color(0xFF3FB950)
+                        val terminalText = Color(0xFFE6EDF3)
+                        val terminalMuted = Color(0xFF8B949E)
+
+                        Text(
+                            text =
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(color = promptGreen)) { append("$ ") }
+                                    withStyle(SpanStyle(color = terminalText)) { append("sekaitune --info\n") }
+                                    withStyle(SpanStyle(color = terminalText)) {
+                                        append("  app: $appName | v${model.versionName} (${model.buildVariant})\n")
+                                    }
+                                    withStyle(SpanStyle(color = terminalText)) { append("  ads: 0 | sponsors: skipped\n") }
+                                    withStyle(SpanStyle(color = terminalMuted)) { append("// built at 3am on pure caffeine\n") }
+                                    withStyle(SpanStyle(color = terminalMuted)) { append("// refill? totally optional :)\n") }
+                                    withStyle(SpanStyle(color = promptGreen)) { append("$") }
+                                },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.5.sp,
+                            lineHeight = 19.sp,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Surface(
+                    onClick = { onOpenUri(ABOUT_BUY_ME_A_COFFEE_URL) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFFDD00)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.coffee),
+                                contentDescription = null,
+                                tint = Color(0xFF1A1A1A),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        Text(
+                            text = "sudo brew coffee",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AboutCreatorActionButton(
+                        icon = Icons.Outlined.StarOutline,
+                        label = "Star",
+                        onClick = { onOpenUri(ABOUT_GITHUB_REPO_URL) },
+                    )
+                    AboutCreatorActionButton(
+                        icon = Icons.Outlined.Share,
+                        label = stringResource(R.string.share),
+                        onClick = onShareApp,
+                    )
+                    AboutCreatorActionButton(
+                        icon = Icons.Outlined.BugReport,
+                        label = "Send log",
+                        onClick = onOpenLogs,
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AboutCreatorActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.size(52.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
