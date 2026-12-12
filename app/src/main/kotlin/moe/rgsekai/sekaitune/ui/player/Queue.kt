@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -582,6 +583,23 @@ fun Queue(
                     },
                     device = audioDevice,
                 )
+            } else if (activePlayerStyle == PlayerStyle.WAVE) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(top = 8.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(48.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(2.5.dp))
+                                .background(TextBackgroundColor.copy(alpha = 0.4f)),
+                    )
+                }
             }
 
             if (showSleepTimerDialog) {

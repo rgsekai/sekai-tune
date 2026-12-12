@@ -9222,6 +9222,7 @@ class MusicService :
                             spatialAudioProcessor,
                             reverbAudioProcessor,
                             loudnessAudioProcessor,
+                            moe.rgsekai.sekaitune.eq.audio.AudioTapProcessor(),
                         ),
                     ).build()
                 val clockSink = moe.rgsekai.sekaitune.playback.audio.AudioEffectsClockSink(

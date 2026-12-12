@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -89,18 +90,28 @@ private const val NoInterlude = -2
 private class LyricsListPadding : PaddingValues {
     var heightPx = 0
     var density = 1f
+    var compactMode = false
 
     private fun listHeight() = (heightPx / density).dp
 
-    override fun calculateTopPadding() = maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
-    override fun calculateBottomPadding() = listHeight() * 0.55f
+    override fun calculateTopPadding() =
+        if (compactMode) 8.dp else maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
+    override fun calculateBottomPadding() =
+        if (compactMode) 72.dp else listHeight() * 0.55f
     override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
     override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
 }
 
 internal data class LineLook(val state: LyricsLineState, val blurStage: Int)
 
-internal fun lineLook(index: Int, current: Int, anchor: Int, unsynced: Boolean, interlude: Boolean): LineLook {
+internal fun lineLook(
+    index: Int,
+    current: Int,
+    anchor: Int,
+    unsynced: Boolean,
+    interlude: Boolean,
+    compactMode: Boolean = false,
+): LineLook {
     if (unsynced) return LineLook(LyricsLineState.ACTIVE, 0)
     val distance = when {
         current < 0 -> index - current
@@ -109,17 +120,22 @@ internal fun lineLook(index: Int, current: Int, anchor: Int, unsynced: Boolean, 
         else -> 0
     }
     val state = when {
-        current >= 0 && index in anchor..current ->
+        current >= 0 && (if (compactMode) index == current else index in anchor..current) ->
             if (interlude) LyricsLineState.PAST else LyricsLineState.ACTIVE
         index == current + 1 -> LyricsLineState.UPCOMING
         index < current -> LyricsLineState.PAST
         else -> LyricsLineState.DEFAULT
     }
-    val blurStage = when (abs(distance)) {
-        0 -> 0
-        1 -> 1
-        else -> 2
-    }
+    val blurStage =
+        if (compactMode) {
+            if (distance >= 3) 1 else 0
+        } else {
+            when (abs(distance)) {
+                0 -> 0
+                1 -> 1
+                else -> 2
+            }
+        }
     return LineLook(state, blurStage)
 }
 
@@ -233,6 +249,7 @@ fun LyricsStyleView(
     lyricsSyncOffset: Int,
     modifier: Modifier = Modifier,
     textColorOverride: Color? = null,
+    compactMode: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
@@ -249,8 +266,10 @@ fun LyricsStyleView(
     val (lyricsBoldness) = rememberEnumPreference(LyricsBoldnessKey, defaultValue = LyricsBoldness.BOLD)
     val lyricsFontFamily = rememberLyricsFontFamily()
 
-    val lyricsFontSize = lyricsTextSize.sp
-    val lyricsLineHeight = (lyricsTextSize * lyricsLineSpacing).sp
+    val effectiveTextSize = if (compactMode) 14f else lyricsTextSize
+    val effectiveLineSpacing = if (compactMode) 1.25f else lyricsLineSpacing
+    val lyricsFontSize = effectiveTextSize.sp
+    val lyricsLineHeight = (effectiveTextSize * effectiveLineSpacing).sp
     val lyricsFontWeight = lyricsBoldness.toFontWeight()
 
     val parsedLyrics = remember(rawLyrics) {
@@ -277,11 +296,12 @@ fun LyricsStyleView(
     val lines = parsedLyrics.first
     val unsynced = parsedLyrics.second
 
+    val latestSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
     var playbackPositionMs by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(player, unsynced, lyricsSyncOffset) {
         while (isActive) {
-            val sliderPos = sliderPositionProvider()
+            val sliderPos = latestSliderPositionProvider()
             val pos = sliderPos ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
             playbackPositionMs = pos
             delay(16L)
@@ -289,18 +309,30 @@ fun LyricsStyleView(
     }
 
     val positionProvider: () -> Long = {
-        sliderPositionProvider() ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
+        latestSliderPositionProvider() ?: (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
     }
 
-    val currentIndex by remember(lines, unsynced) {
+    val currentIndex by remember(lines, unsynced, compactMode) {
         derivedStateOf {
-            if (unsynced) -1 else LyricsUtils.findCurrentLineIndex(lines, playbackPositionMs)
+            if (unsynced) {
+                -1
+            } else if (compactMode) {
+                LyricsUtils.findCurrentLineIndex(lines, playbackPositionMs, 0L)
+            } else {
+                LyricsUtils.findCurrentLineIndex(lines, playbackPositionMs)
+            }
         }
     }
 
-    val anchorIndex by remember(lines, unsynced) {
+    val anchorIndex by remember(lines, unsynced, compactMode) {
         derivedStateOf {
-            if (unsynced) -1 else lyricAnchorIndex(lines, playbackPositionMs)
+            if (unsynced) {
+                -1
+            } else if (compactMode) {
+                currentIndex
+            } else {
+                lyricAnchorIndex(lines, playbackPositionMs)
+            }
         }
     }
 
@@ -315,7 +347,15 @@ fun LyricsStyleView(
     val cascade = motionStyle == LyricsMotionStyle.MOTION
 
     val initialRow = androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
-        val currentAnchor = if (unsynced) -1 else lyricAnchorIndex(lines, (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L))
+        val pos = (player.currentPosition + lyricsSyncOffset).coerceAtLeast(0L)
+        val currentAnchor =
+            if (unsynced) {
+                -1
+            } else if (compactMode) {
+                LyricsUtils.findCurrentLineIndex(lines, pos, 0L)
+            } else {
+                lyricAnchorIndex(lines, pos)
+            }
         rowOfLine.getOrNull(currentAnchor.coerceIn(0, (lines.size - 1).coerceAtLeast(0))) ?: 0
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialRow)
@@ -344,7 +384,7 @@ fun LyricsStyleView(
     }
 
     // Auto-scroll logic with cascade spring stagger
-    LaunchedEffect(followPlayback, lines, motionStyle, lyricsScroll) {
+    LaunchedEffect(followPlayback, lines, motionStyle, lyricsScroll, compactMode) {
         if (!followPlayback || !lyricsScroll) return@LaunchedEffect
         snapshotFlow { anchorIndex }.collectLatest { target ->
             if (target !in lines.indices) return@collectLatest
@@ -354,7 +394,12 @@ fun LyricsStyleView(
                 .first { it > 0 }
 
             val minOffsetPx = with(density) { MinPastLineVisibleHeight.toPx() }
-            val restingOffset = maxOf(viewportHeight * ActiveLineViewportFraction, minOffsetPx).roundToInt()
+            val restingOffset =
+                if (compactMode) {
+                    with(density) { 8.dp.roundToPx() }
+                } else {
+                    maxOf(viewportHeight * ActiveLineViewportFraction, minOffsetPx).roundToInt()
+                }
 
             try {
                 isAutoScrolling = true
@@ -402,7 +447,7 @@ fun LyricsStyleView(
     val mirrored = rememberLyricsMirrored(lines)
 
     val accent = textColorOverride ?: MaterialTheme.colorScheme.primary
-    val listPadding = remember { LyricsListPadding() }
+    val listPadding = remember(compactMode) { LyricsListPadding().also { it.compactMode = compactMode } }
 
     Box(
         modifier = modifier
@@ -415,33 +460,36 @@ fun LyricsStyleView(
             }
     ) {
         if (lines.isEmpty()) {
-            if (currentLyrics == null) {
-                ShimmerHost(modifier = Modifier.align(Alignment.Center)) {
-                    TextPlaceholder()
+            if (!compactMode) {
+                if (currentLyrics == null) {
+                    ShimmerHost(modifier = Modifier.align(Alignment.Center)) {
+                        TextPlaceholder()
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.lyrics_not_found),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White.copy(alpha = 0.5f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = LyricsHeaderArtX)
+                    )
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.5f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = LyricsHeaderArtX)
-                )
             }
         } else {
             LazyColumn(
                 state = listState,
                 contentPadding = listPadding,
-                userScrollEnabled = true,
+                userScrollEnabled = !compactMode,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithCache {
+                        val topFade = if (compactMode) (10.dp.toPx() / size.height).coerceIn(0f, 0.05f) else TopFadeFraction
                         val fade = Brush.verticalGradient(
                             0f to Color.Transparent,
-                            TopFadeFraction to Color.Black,
+                            topFade to Color.Black,
                             BottomFadeStart to Color.Black,
                             1f to Color.Transparent,
                         )
@@ -479,14 +527,14 @@ fun LyricsStyleView(
                             val index = row.index
                             val entry = row.entry
 
-                            val look by remember(index, lines, unsynced) {
+                            val look by remember(index, lines, unsynced, compactMode) {
                                 derivedStateOf {
-                                    lineLook(index, currentIndex, anchorIndex, unsynced, activeInterlude != NoInterlude)
+                                    lineLook(index, currentIndex, anchorIndex, unsynced, activeInterlude != NoInterlude, compactMode)
                                 }
                             }
                             val state = look.state
                             val blurStage = if (suppressEffects || !lyricsLineBlurPreference) 0 else look.blurStage
-                            val lineAlignment = alignmentFor(entry, useAgentAlignment, mirrored)
+                            val lineAlignment = if (compactMode) LyricsAlignment.CENTER else alignmentFor(entry, useAgentAlignment, mirrored)
                             val translation = remember(entry.providerTranslationText, entry.text) {
                                 LyricsUtils.providedTranslationTextForEntry(entry)
                             }
@@ -513,8 +561,9 @@ fun LyricsStyleView(
                                 fontFamily = lyricsFontFamily,
                                 activeWeight = lyricsFontWeight,
                                 highBloom = true,
+                                compactMode = compactMode,
                                 onClick = {
-                                    if (lyricsClick && !unsynced && entry.time >= 0) {
+                                    if (!compactMode && lyricsClick && !unsynced && entry.time >= 0) {
                                         player.seekTo(entry.time)
                                         followPlayback = true
                                     }

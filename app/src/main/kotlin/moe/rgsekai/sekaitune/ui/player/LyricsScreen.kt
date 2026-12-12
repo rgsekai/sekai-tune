@@ -774,6 +774,7 @@ internal fun LyricsContent(
     lyricsSyncOffset: Int,
     textColor: Color,
     modifier: Modifier = Modifier,
+    compactMode: Boolean = false,
 ) {
     when (lyricsMode) {
         LyricsMode.STYLE_1 -> {
@@ -783,6 +784,7 @@ internal fun LyricsContent(
                 lyricsSyncOffset = lyricsSyncOffset,
                 modifier = modifier,
                 textColorOverride = textColor,
+                compactMode = compactMode,
             )
         }
 
@@ -793,6 +795,7 @@ internal fun LyricsContent(
                 lyricsSyncOffset = lyricsSyncOffset,
                 modifier = modifier,
                 textColorOverride = textColor,
+                compactMode = compactMode,
             )
         }
 
@@ -802,6 +805,7 @@ internal fun LyricsContent(
                 lyricsSyncOffset = lyricsSyncOffset,
                 modifier = modifier,
                 textColorOverride = textColor,
+                compactMode = compactMode,
             )
         }
 
@@ -811,6 +815,7 @@ internal fun LyricsContent(
                 lyricsSyncOffset = lyricsSyncOffset,
                 modifier = modifier,
                 textColorOverride = textColor,
+                compactMode = compactMode,
             )
         }
     }

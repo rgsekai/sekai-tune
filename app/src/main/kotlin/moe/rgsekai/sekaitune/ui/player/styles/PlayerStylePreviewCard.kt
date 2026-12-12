@@ -84,12 +84,14 @@ import moe.rgsekai.sekaitune.utils.rememberPreference
 
 import moe.rgsekai.sekaitune.ui.player.flagship.FlagshipPlayerContent
 import moe.rgsekai.sekaitune.ui.player.poster.PosterPlayerContent
+import moe.rgsekai.sekaitune.ui.player.wave.WavePlayerContent
 
 /**
  * Preview card representing Sekai Tune's Player styles:
  * - IMMERSIVE: Standard full-bleed player layout with dynamic background reflection
  * - FLAGSHIP: Ambient cover layout, format badge, real 3-dot menu, stacked bottom cards
  * - POSTER: Big circular artwork swing, rim progress arc, bold lyrics, 4-pill stack
+ * - WAVE: Tinted album card, 2-line synced lyrics, audio-synced area wave behind progress bar
  */
 @Composable
 fun PlayerStylePreviewCard(
@@ -121,6 +123,19 @@ fun PlayerStylePreviewCard(
                 onPlayPauseClick = {},
                 onNextClick = {},
                 onMenuClick = {},
+            )
+            PlayerStyle.WAVE -> WavePlayerContent(
+                data = data,
+                onBackClick = {},
+                onMenuClick = {},
+                onLikeClick = {},
+                onPreviousClick = {},
+                onPlayPauseClick = {},
+                onNextClick = {},
+                onShuffleClick = {},
+                onRepeatClick = {},
+                onOpenQueue = {},
+                isPreview = true,
             )
         }
     }

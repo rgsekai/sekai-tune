@@ -170,6 +170,7 @@ fun LyricsEnhanced(
     modifier: Modifier = Modifier,
     textColorOverride: Color? = null,
     lyricsLineBlurOverride: Boolean? = null,
+    compactMode: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
@@ -181,7 +182,8 @@ fun LyricsEnhanced(
 
     val isTv = LocalIsTv.current
     val (lyricsClick) = rememberPreference(LyricsClickKey, defaultValue = true)
-    val (lyricsTextSize) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
+    val (lyricsTextSizePref) = rememberPreference(LyricsTextSizeKey, defaultValue = 36f)
+    val lyricsTextSize = if (compactMode) 21f else lyricsTextSizePref
     val (lyricsLineBlurPreference) = rememberPreference(LyricsLineBlurKey, defaultValue = true)
     val (romanizeChinese) = rememberPreference(LyricsRomanizeChineseKey, defaultValue = true)
     val (romanizeHindi) = rememberPreference(LyricsRomanizeHindiKey, defaultValue = true)
@@ -495,7 +497,8 @@ fun LyricsEnhanced(
                     index = index,
                     animateToNearbyItem = !forceNextScroll,
                     force = forceNextScroll,
-                    alignByItemCenter = isTtmlFormat,
+                    alignByItemCenter = isTtmlFormat && !compactMode,
+                    compactMode = compactMode,
                 )
                 forceNextScroll = false
             }
@@ -519,22 +522,28 @@ fun LyricsEnhanced(
     }
 
     val activity = context as? Activity
-    DisposableEffect(Unit) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    DisposableEffect(compactMode) {
+        if (!compactMode) {
+            activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         onDispose {
-            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (!compactMode) {
+                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         }
     }
 
     val normalTextStyle =
         MaterialTheme.typography.headlineMedium.copy(
             fontSize = lyricsTextSize.sp,
+            lineHeight = if (compactMode) 26.sp else MaterialTheme.typography.headlineMedium.lineHeight,
             fontWeight = FontWeight.Bold,
             fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+            textAlign = if (compactMode) TextAlign.Center else TextAlign.Unspecified,
         )
     val accompanimentTextStyle =
         MaterialTheme.typography.titleLarge.copy(
-            fontSize = (lyricsTextSize * 0.82f).sp,
+            fontSize = if (compactMode) 14.sp else (lyricsTextSize * 0.82f).sp,
             fontFamily = lyricsFontFamily ?: MaterialTheme.typography.titleLarge.fontFamily,
         )
     val phoneticTextStyle =
@@ -636,41 +645,49 @@ fun LyricsEnhanced(
     ) {
         when {
             lyrics == LYRICS_NOT_FOUND -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.lyrics_not_found),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = textColor.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                    )
+                if (!compactMode) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.lyrics_not_found),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = textColor.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
 
             lyrics == null -> {
-                ShimmerHost {
-                    repeat(6) { TextPlaceholder() }
+                if (!compactMode) {
+                    ShimmerHost {
+                        repeat(6) { TextPlaceholder() }
+                    }
                 }
             }
 
             isSynced && syncedLyrics.lines.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.lyrics_not_found),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = textColor.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                    )
+                if (!compactMode) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.lyrics_not_found),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = textColor.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
 
             !isSynced && plainLyrics.items.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.lyrics_not_found),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = textColor.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                    )
+                if (!compactMode) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.lyrics_not_found),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = textColor.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
 
@@ -679,21 +696,24 @@ fun LyricsEnhanced(
                     lines = plainLyrics,
                     listState = listState,
                     selectedLineKeys = selectedLineKeySet,
-                    textColor = textColor,
+                    textColor = if (compactMode) textColor.copy(alpha = 0.6f) else textColor,
                     textStyle = normalTextStyle,
                     onLineClicked = { lineKey ->
-                        if (isSelectionModeActive) toggleSelectedLine(lineKey)
+                        if (!compactMode && isSelectionModeActive) toggleSelectedLine(lineKey)
                     },
                     onLinePressed = { lineKey ->
-                        if (!isSelectionModeActive) {
-                            isSelectionModeActive = true
-                            if (!selectedLineKeys.contains(lineKey)) {
-                                selectedLineKeys.add(lineKey)
+                        if (!compactMode) {
+                            if (!isSelectionModeActive) {
+                                isSelectionModeActive = true
+                                if (!selectedLineKeys.contains(lineKey)) {
+                                    selectedLineKeys.add(lineKey)
+                                }
+                            } else if (!selectedLineKeys.contains(lineKey)) {
+                                toggleSelectedLine(lineKey)
                             }
-                        } else if (!selectedLineKeys.contains(lineKey)) {
-                            toggleSelectedLine(lineKey)
                         }
                     },
+                    compactMode = compactMode,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -703,9 +723,9 @@ fun LyricsEnhanced(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .nestedScroll(nestedScrollConnection),
+                            .then(if (compactMode) Modifier else Modifier.nestedScroll(nestedScrollConnection)),
                 ) {
-                    val lyricsViewportOffset = remember(maxHeight) { maxHeight * 0.38f }
+                    val lyricsViewportOffset = if (compactMode) 0.dp else remember(maxHeight) { maxHeight * 0.38f }
 
                     key(lyricsSessionKey, syncedLyricsRenderVersion) {
                         KaraokeLyricsView(
@@ -713,21 +733,25 @@ fun LyricsEnhanced(
                             lyrics = syncedLyrics,
                             currentPosition = playbackSyncPosition,
                             onLineClicked = { line ->
-                                if (isSelectionModeActive) {
-                                    toggleSelectedLine(line.selectionKey())
-                                } else if (lyricsClick && isSynced && line.start > 0) {
-                                    player.seekTo(line.start.toLong())
+                                if (!compactMode) {
+                                    if (isSelectionModeActive) {
+                                        toggleSelectedLine(line.selectionKey())
+                                    } else if (lyricsClick && isSynced && line.start > 0) {
+                                        player.seekTo(line.start.toLong())
+                                    }
                                 }
                             },
                             onLinePressed = { line ->
-                                val lineKey = line.selectionKey()
-                                if (!isSelectionModeActive) {
-                                    isSelectionModeActive = true
-                                    if (!selectedLineKeys.contains(lineKey)) {
-                                        selectedLineKeys.add(lineKey)
+                                if (!compactMode) {
+                                    val lineKey = line.selectionKey()
+                                    if (!isSelectionModeActive) {
+                                        isSelectionModeActive = true
+                                        if (!selectedLineKeys.contains(lineKey)) {
+                                            selectedLineKeys.add(lineKey)
+                                        }
+                                    } else if (!selectedLineKeys.contains(lineKey)) {
+                                        toggleSelectedLine(lineKey)
                                     }
-                                } else if (!selectedLineKeys.contains(lineKey)) {
-                                    toggleSelectedLine(lineKey)
                                 }
                             },
                             textColor = textColor,
@@ -735,7 +759,7 @@ fun LyricsEnhanced(
                             accompanimentLineTextStyle = accompanimentTextStyle,
                             phoneticTextStyle = phoneticTextStyle,
                             blendMode = BlendMode.SrcOver,
-                            useBlurEffect = lyricsLineBlur,
+                            useBlurEffect = if (compactMode) false else lyricsLineBlur,
                             showTranslation = showTranslations,
                             showPhonetic = romanizationPreferences.isEnabled,
                             offset = lyricsViewportOffset,
@@ -874,23 +898,25 @@ private fun PlainLyricsView(
     textStyle: TextStyle,
     onLineClicked: (String) -> Unit,
     onLinePressed: (String) -> Unit,
+    compactMode: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val contentPadding =
-        remember {
+        remember(compactMode) {
             PaddingValues(
                 start = 12.dp,
-                top = 120.dp,
+                top = if (compactMode) 4.dp else 120.dp,
                 end = 12.dp,
-                bottom = 96.dp,
+                bottom = if (compactMode) 72.dp else 96.dp,
             )
         }
 
     LazyColumn(
         state = listState,
+        userScrollEnabled = !compactMode,
         modifier = modifier,
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compactMode) 14.dp else 4.dp),
     ) {
         items(
             items = lines.items,
@@ -902,6 +928,7 @@ private fun PlainLyricsView(
                 selected = line.selectionId in selectedLineKeys,
                 textColor = textColor,
                 textStyle = textStyle,
+                compactMode = compactMode,
                 onLineClicked = onLineClicked,
                 onLinePressed = onLinePressed,
             )
@@ -915,6 +942,7 @@ private fun PlainLyricLineItem(
     selected: Boolean,
     textColor: Color,
     textStyle: TextStyle,
+    compactMode: Boolean = false,
     onLineClicked: (String) -> Unit,
     onLinePressed: (String) -> Unit,
 ) {
@@ -932,11 +960,18 @@ private fun PlainLyricLineItem(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .combinedClickable(
-                    onClick = { onLineClicked(line.selectionId) },
-                    onLongClick = { onLinePressed(line.selectionId) },
-                ).padding(horizontal = 12.dp, vertical = 8.dp),
+                .then(
+                    if (compactMode) {
+                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    } else {
+                        Modifier
+                            .heightIn(min = 48.dp)
+                            .combinedClickable(
+                                onClick = { onLineClicked(line.selectionId) },
+                                onLongClick = { onLinePressed(line.selectionId) },
+                            ).padding(horizontal = 12.dp, vertical = 8.dp)
+                    },
+                ),
     )
 }
 
@@ -1105,6 +1140,7 @@ private suspend fun LazyListState.scrollLyricIntoFocus(
     animateToNearbyItem: Boolean,
     force: Boolean,
     alignByItemCenter: Boolean,
+    compactMode: Boolean = false,
 ) {
     val itemCount = layoutInfo.totalItemsCount
     if (itemCount == 0) return
@@ -1137,15 +1173,20 @@ private suspend fun LazyListState.scrollLyricIntoFocus(
         }
     val topGuard = viewportStart + (viewportHeight * LYRIC_FOCUS_TOP_GUARD_RATIO).roundToInt()
     val bottomGuard = viewportEnd - (viewportHeight * LYRIC_FOCUS_BOTTOM_GUARD_RATIO).roundToInt()
-    if (!force && itemFocusPoint in topGuard..bottomGuard) return
+    if (!compactMode && !force && itemFocusPoint in topGuard..bottomGuard) return
 
-    val anchorRatio =
-        if (alignByItemCenter) {
-            LYRIC_FOCUS_ANCHOR_RATIO
+    val targetFocusPoint =
+        if (compactMode) {
+            viewportStart
         } else {
-            LYRIC_LINE_SYNC_TOP_ANCHOR_RATIO
+            val anchorRatio =
+                if (alignByItemCenter) {
+                    LYRIC_FOCUS_ANCHOR_RATIO
+                } else {
+                    LYRIC_LINE_SYNC_TOP_ANCHOR_RATIO
+                }
+            viewportStart + (viewportHeight * anchorRatio).roundToInt()
         }
-    val targetFocusPoint = viewportStart + (viewportHeight * anchorRatio).roundToInt()
     val scrollDelta = itemFocusPoint - targetFocusPoint
     if (abs(scrollDelta) > LYRIC_FOCUS_MIN_SCROLL_PX) {
         animateScrollBy(

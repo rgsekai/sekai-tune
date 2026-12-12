@@ -136,20 +136,38 @@ private const val PastAlpha = 0.24f
 private const val DefaultAlpha = 0.38f
 
 /** How bright a line rests in [state]. The lyrics share starts its flying copy from here too. */
-internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
-    LyricsLineState.ACTIVE -> 1f
-    LyricsLineState.UPCOMING -> UpcomingAlpha
-    LyricsLineState.PAST -> PastAlpha
-    LyricsLineState.DEFAULT -> DefaultAlpha
-}
+internal fun restingAlphaOf(state: LyricsLineState, compactMode: Boolean = false): Float =
+    if (compactMode) {
+        when (state) {
+            LyricsLineState.ACTIVE -> 1f
+            LyricsLineState.UPCOMING -> 0.65f
+            LyricsLineState.PAST -> 0.22f
+            LyricsLineState.DEFAULT -> 0.36f
+        }
+    } else {
+        when (state) {
+            LyricsLineState.ACTIVE -> 1f
+            LyricsLineState.UPCOMING -> UpcomingAlpha
+            LyricsLineState.PAST -> PastAlpha
+            LyricsLineState.DEFAULT -> DefaultAlpha
+        }
+    }
 
 /** How big a line rests in [state]: the line being sung is zoomed in a little. */
-internal fun restingScaleOf(state: LyricsLineState): Float = when (state) {
-    LyricsLineState.ACTIVE -> 1.06f
-    LyricsLineState.UPCOMING -> 0.98f
-    LyricsLineState.PAST -> 0.93f
-    LyricsLineState.DEFAULT -> 0.95f
-}
+internal fun restingScaleOf(state: LyricsLineState, compactMode: Boolean = false): Float =
+    if (compactMode) {
+        when (state) {
+            LyricsLineState.ACTIVE -> 1.48f
+            else -> 1f
+        }
+    } else {
+        when (state) {
+            LyricsLineState.ACTIVE -> 1.06f
+            LyricsLineState.UPCOMING -> 0.98f
+            LyricsLineState.PAST -> 0.93f
+            LyricsLineState.DEFAULT -> 0.95f
+        }
+    }
 
 /** The text style of a line without its karaoke sweep, from the theme's [base]. */
 internal fun restingLineStyle(base: androidx.compose.ui.text.TextStyle, active: Boolean, letterMotion: Boolean) =
@@ -176,7 +194,10 @@ internal class LyricsLineInsets(
  * is applied before the scale, so a line that fills the width would otherwise grow past the edge).
  * Both give back the tap highlight's own inset.
  */
-internal fun lyricsLineInsets(alignment: LyricsAlignment): LyricsLineInsets {
+internal fun lyricsLineInsets(alignment: LyricsAlignment, compactMode: Boolean = false): LyricsLineInsets {
+    if (compactMode) {
+        return LyricsLineInsets(start = 52.dp, end = 52.dp, top = 12.dp, padH = 4.dp, padV = 2.dp)
+    }
     val anchored = 20.dp - LyricsTapPadH
     val zoom = LyricsLineHorizontalPadding - LyricsTapPadH
     val (start, end) = when (alignment) {
@@ -209,7 +230,14 @@ fun LyricsGlowLine(
     /** Which voice this line belongs to. See [LyricsAlignment]. */
     alignment: LyricsAlignment = LyricsAlignment.START,
 
-    /** Per-word readings drawn against the line, furigana style. */
+    /**
+     * Enables compact display-only mode (tighter insets, no click/long-click handling).
+     */
+    compactMode: Boolean = false,
+
+    /**
+     * Per-word readings drawn against the line, furigana style.
+     */
     ruby: List<moe.rgsekai.sekaitune.lyrics.RubyToken>? = null,
 
     /**
@@ -247,8 +275,8 @@ fun LyricsGlowLine(
     onTextStart: ((Float) -> Unit)? = null,
 ) {
     val wordMotion = motionStyle.risesWords
-    val targetAlpha = restingAlphaOf(state)
-    val targetScale = restingScaleOf(state)
+    val targetAlpha = restingAlphaOf(state, compactMode)
+    val targetScale = restingScaleOf(state, compactMode)
 
     val animSpec = tween<Float>(durationMillis = 600)
     val alpha by animateFloatAsState(targetAlpha, animSpec, label = "lyricsLineAlpha")
@@ -266,7 +294,12 @@ fun LyricsGlowLine(
     )
 
     val blurRadius by animateFloatAsState(
-        targetValue = BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)],
+        targetValue =
+            if (compactMode) {
+                if (blurStage > 0) 2.5f else 0f
+            } else {
+                BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)]
+            },
         animationSpec = tween(durationMillis = 350),
         label = "lyricsLineBlur",
     )
@@ -297,7 +330,7 @@ fun LyricsGlowLine(
         LyricsAlignment.END -> androidx.compose.ui.Alignment.End
     }
 
-    val insets = lyricsLineInsets(alignment)
+    val insets = lyricsLineInsets(alignment, compactMode)
 
     // the pieces as the source timed them: this style sweeps along the line's own text,
     // syllable by syllable, so it never shows the gaps other styles put between them
@@ -382,16 +415,18 @@ fun LyricsGlowLine(
             Modifier
         },
     ) {
-    Spacer(
-        modifier = Modifier
-            .matchParentSize()
-            .clip(LyricsTapShape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    )
+    if (!compactMode) {
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(LyricsTapShape)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        )
+    }
     Column(
         horizontalAlignment = columnAlign,
         modifier = Modifier
-            .padding(horizontal = LyricsTapPadH, vertical = LyricsTapPadV)
+            .padding(horizontal = insets.padH, vertical = insets.padV)
             .then(steadyWrap.modifier),
     ) {
 
