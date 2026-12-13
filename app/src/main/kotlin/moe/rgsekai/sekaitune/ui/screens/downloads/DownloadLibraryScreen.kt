@@ -23,13 +23,16 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +40,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -78,8 +83,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -269,45 +276,26 @@ private fun DownloadLibraryScreenContent(
                         content = {},
                     )
                 } else {
+                    val downloadedCount =
+                        (state as? DownloadLibraryScreenState.Success)
+                            ?.library
+                            ?.downloadedSections
+                            ?.sumOf { it.entries.size }
+                            ?: 0
+                    val progressCount =
+                        (state as? DownloadLibraryScreenState.Success)
+                            ?.library
+                            ?.progressSections
+                            ?.sumOf { it.entries.size }
+                            ?: 0
+
                     Column {
                         TopAppBar(
                             title = {
-                                SingleChoiceSegmentedButtonRow(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(end = 4.dp),
-                                ) {
-                                    SegmentedButton(
-                                        selected = selectedStorage == DownloadStorageType.IN_APP,
-                                        onClick = { onStorageSelected(DownloadStorageType.IN_APP) },
-                                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                        icon = {},
-                                        label = {
-                                            Text(
-                                                text = stringResource(R.string.in_app_downloads),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                                                fontWeight = if (selectedStorage == DownloadStorageType.IN_APP) FontWeight.SemiBold else FontWeight.Normal,
-                                            )
-                                        },
-                                    )
-                                    SegmentedButton(
-                                        selected = selectedStorage == DownloadStorageType.DEVICE,
-                                        onClick = { onStorageSelected(DownloadStorageType.DEVICE) },
-                                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                        icon = {},
-                                        label = {
-                                            Text(
-                                                text = stringResource(R.string.save_to_device_downloads),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                                                fontWeight = if (selectedStorage == DownloadStorageType.DEVICE) FontWeight.SemiBold else FontWeight.Normal,
-                                            )
-                                        },
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.offline_shortcut),
+                                    fontWeight = FontWeight.Bold,
+                                )
                             },
                             navigationIcon = {
                                 IconButton(
@@ -331,16 +319,29 @@ private fun DownloadLibraryScreenContent(
                                     )
                                 }
                             },
+                            colors =
+                                TopAppBarDefaults.topAppBarColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                ),
                             scrollBehavior = scrollBehavior,
                         )
-                        DownloadTabs(
+                        DownloadBentoManagementCard(
+                            selectedStorage = selectedStorage,
+                            onStorageSelected = onStorageSelected,
                             tabs = tabs,
-                            pagerState = pagerState,
-                            onSelect = { index ->
+                            selectedTabIndex = pagerState.currentPage,
+                            downloadedCount = downloadedCount,
+                            progressCount = progressCount,
+                            onSelectTab = { index ->
                                 scope.launch {
                                     pagerState.animateScrollToPage(index)
                                 }
                             },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -439,44 +440,133 @@ private fun DownloadLibraryScreenContent(
 }
 
 @Composable
-private fun DownloadTabs(
+private fun DownloadBentoManagementCard(
+    selectedStorage: DownloadStorageType,
+    onStorageSelected: (DownloadStorageType) -> Unit,
     tabs: List<DownloadLibraryTab>,
-    pagerState: PagerState,
-    onSelect: (Int) -> Unit,
+    selectedTabIndex: Int,
+    downloadedCount: Int,
+    progressCount: Int,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-        tabs.forEachIndexed { index, tab ->
-            Tab(
-                selected = pagerState.currentPage == index,
-                onClick = { onSelect(index) },
-                icon = {
-                    Icon(
-                        painter =
-                            painterResource(
-                                if (tab == DownloadLibraryTab.DOWNLOADED) {
-                                    R.drawable.offline
-                                } else {
-                                    R.drawable.download
-                                },
-                            ),
-                        contentDescription = null,
+    val haptic = LocalHapticFeedback.current
+    val darkInk = Color(0xFF111315)
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFFD5F2E1),
+        modifier = modifier,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val storageOptions =
+                    listOf(
+                        DownloadStorageType.IN_APP to stringResource(R.string.in_app_downloads),
+                        DownloadStorageType.DEVICE to stringResource(R.string.save_to_device_downloads),
                     )
-                },
-                text = {
-                    Text(
-                        text =
-                            stringResource(
-                                if (tab == DownloadLibraryTab.DOWNLOADED) {
-                                    R.string.filter_downloaded
-                                } else {
-                                    R.string.download_in_progress
-                                },
-                            ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+                storageOptions.forEach { (type, label) ->
+                    val selected = selectedStorage == type
+                    Surface(
+                        onClick = {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onStorageSelected(type)
+                            }
+                        },
+                        shape = CircleShape,
+                        color = if (selected) darkInk else darkInk.copy(alpha = 0.08f),
+                        contentColor = if (selected) Color.White else darkInk,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(38.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = selectedTabIndex == index
+                    val isDownloaded = tab == DownloadLibraryTab.DOWNLOADED
+                    val count = if (isDownloaded) downloadedCount else progressCount
+                    Surface(
+                        onClick = {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(index)
+                            }
+                        },
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (selected) darkInk else darkInk.copy(alpha = 0.08f),
+                        contentColor = if (selected) Color.White else darkInk,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Icon(
+                                painter =
+                                    painterResource(
+                                        if (isDownloaded) R.drawable.offline else R.drawable.download,
+                                    ),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text =
+                                    stringResource(
+                                        if (isDownloaded) R.string.filter_downloaded else R.string.download_in_progress,
+                                    ),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = count.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

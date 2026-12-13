@@ -98,9 +98,14 @@
 ## Queue Persistence Rules
 # Keep queue-related classes to prevent serialization issues in release builds
 -keep class moe.rgsekai.sekaitune.models.PersistQueue { *; }
+-keep class moe.rgsekai.sekaitune.models.PersistQueue$* { *; }
 -keep class moe.rgsekai.sekaitune.models.PersistPlayerState { *; }
 -keep class moe.rgsekai.sekaitune.models.QueueData { *; }
+-keep class moe.rgsekai.sekaitune.models.QueueData$* { *; }
 -keep class moe.rgsekai.sekaitune.models.QueueType { *; }
+-keep class moe.rgsekai.sekaitune.models.QueueType$* { *; }
+-keep class moe.rgsekai.sekaitune.models.MediaMetadata { *; }
+-keep class moe.rgsekai.sekaitune.models.MediaMetadata$* { *; }
 -keep class moe.rgsekai.sekaitune.playback.queues.** { *; }
 
 # Keep serialization methods for queue persistence
