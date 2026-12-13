@@ -46,6 +46,7 @@ data class GitHubProfile(
     val name: String,
     val avatarUrl: String,
     val profileUrl: String,
+    val lastActiveAt: String? = null,
 )
 
 @Singleton
@@ -96,10 +97,19 @@ class GitHubStatsRepository
 
                     if (response.status.isSuccess()) {
                         val body = response.bodyAsText()
-                        val profile = parseProfile(body)
+                        val json = JSONObject(body)
+                        val latestEventTime = fetchLatestPublicEventTime()
+                        val lastActiveAt =
+                            latestEventTime
+                                ?: json.optString("updated_at").takeIf { it.isNotBlank() }
+                        if (lastActiveAt != null) {
+                            json.put("last_active_at", lastActiveAt)
+                        }
+                        val enrichedJson = json.toString()
+                        val profile = parseProfile(enrichedJson)
                         if (profile != null) {
                             context.dataStore.edit { preferences ->
-                                preferences[GitHubProfileJsonKey] = body
+                                preferences[GitHubProfileJsonKey] = enrichedJson
                             }
                             return@withContext profile
                         }
@@ -111,6 +121,21 @@ class GitHubStatsRepository
                 cached
             }
 
+        private suspend fun fetchLatestPublicEventTime(): String? =
+            runCatching {
+                val response =
+                    client.get("https://api.github.com/users/$GitHubOwner/events/public?per_page=1") {
+                        headers {
+                            append("Accept", "application/vnd.github+json")
+                            append("User-Agent", "SekaiTune")
+                        }
+                    }
+                if (!response.status.isSuccess()) return@runCatching null
+                val events = JSONArray(response.bodyAsText())
+                if (events.length() == 0) return@runCatching null
+                events.getJSONObject(0).optString("created_at").takeIf { it.isNotBlank() }
+            }.getOrNull()
+
         private fun parseProfile(rawJson: String): GitHubProfile? =
             runCatching {
                 val json = JSONObject(rawJson)
@@ -118,11 +143,15 @@ class GitHubStatsRepository
                 val name = json.optString("name").takeIf { it.isNotBlank() } ?: login
                 val avatarUrl = json.optString("avatar_url").takeIf { it.isNotBlank() } ?: return@runCatching null
                 val profileUrl = json.optString("html_url").takeIf { it.isNotBlank() } ?: return@runCatching null
+                val lastActiveAt =
+                    json.optString("last_active_at").takeIf { it.isNotBlank() }
+                        ?: json.optString("updated_at").takeIf { it.isNotBlank() }
                 GitHubProfile(
                     login = login,
                     name = name,
                     avatarUrl = avatarUrl,
                     profileUrl = profileUrl,
+                    lastActiveAt = lastActiveAt,
                 )
             }.getOrNull()
 

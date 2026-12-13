@@ -214,7 +214,19 @@ fun FloatingNavigationToolbar(
                                     }
                                     .border(0.5.dp, glassBorderBrush, searchButtonShape)
                             } else {
-                                Modifier.background(searchContainerColor, searchButtonShape)
+                                Modifier
+                                    .background(searchContainerColor, searchButtonShape)
+                                    .then(
+                                        if (pureBlack) {
+                                            Modifier.border(
+                                                0.75.dp,
+                                                Color.White.copy(alpha = 0.08f),
+                                                searchButtonShape,
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
                             }
                         )
                         .combinedClickable(
@@ -272,7 +284,19 @@ fun FloatingNavigationToolbar(
                                 }
                                 .border(0.5.dp, glassBorderBrush, barShape)
                         } else {
-                            Modifier.background(floatingToolbarContainerColor(pureBlack), barShape)
+                            Modifier
+                                .background(floatingToolbarContainerColor(pureBlack), barShape)
+                                .then(
+                                    if (pureBlack) {
+                                        Modifier.border(
+                                            0.75.dp,
+                                            Color.White.copy(alpha = 0.08f),
+                                            barShape,
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                         }
                     )
                     .padding(vertical = 4.dp, horizontal = 5.dp),
@@ -611,7 +635,7 @@ private fun FloatingToolbarOverflowAction(
 
 @Composable
 private fun floatingToolbarContainerColor(pureBlack: Boolean): Color =
-    if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    if (pureBlack) Color(0xFF18181A) else MaterialTheme.colorScheme.surfaceContainer
 
 @Composable
 private fun floatingToolbarFabContainerColor(): Color = MaterialTheme.colorScheme.primary

@@ -65,19 +65,40 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.material3.TopAppBar
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -99,9 +120,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlin.math.sin
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.about.GitHubProfile
@@ -209,7 +241,7 @@ private fun AboutScreenContent(
         topBar = {
             val isTv = LocalIsTv.current
             val inSubScreen = LocalTvSettingsInSubScreen.current
-            LargeFlexibleTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.about),
@@ -229,7 +261,7 @@ private fun AboutScreenContent(
                     }
                 },
                 colors =
-                    TopAppBarDefaults.largeTopAppBarColors(
+                    TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
                         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
@@ -977,70 +1009,117 @@ private fun AboutCreatorSection(
                         .padding(horizontal = 20.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (profile != null) {
-                    AsyncImage(
-                        model = profile.avatarUrl,
-                        contentDescription = displayName,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                            Modifier
-                                .size(96.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    width = 1.5.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant,
-                                    shape = CircleShape,
-                                ),
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { onOpenUri(profileUrl) }
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    if (profile != null) {
+                        AsyncImage(
+                            model = profile.avatarUrl,
+                            contentDescription = displayName,
+                            contentScale = ContentScale.Crop,
+                            modifier =
+                                Modifier
+                                    .size(96.dp)
+                                    .clip(CircleShape)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                        shape = CircleShape,
+                                    ),
+                        )
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.size(96.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(R.drawable.github),
+                                    contentDescription = displayName,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(44.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                } else {
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.size(96.dp),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.github),
-                                contentDescription = displayName,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(44.dp),
-                            )
-                        }
+                        Text(
+                            text = "github.com/$profileHandle",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = displayName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Surface(
-                    onClick = { onOpenUri(profileUrl) },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ) {
-                    Text(
-                        text = "github.com/$profileHandle",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
 
+                val lifecycleOwner = LocalLifecycleOwner.current
+                var dotStep by remember { mutableIntStateOf(0) }
+
+                LaunchedEffect(lifecycleOwner) {
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        while (isActive) {
+                            dotStep = 0 // all 3 on
+                            delay(700L)
+                            dotStep = 1 // 1st off
+                            delay(240L)
+                            dotStep = 2 // 2nd off
+                            delay(240L)
+                            dotStep = 3 // all 3 off
+                            delay(450L)
+                            dotStep = 4 // 1st on
+                            delay(240L)
+                            dotStep = 5 // 2nd on
+                            delay(240L)
+                        }
+                    }
+                }
+
+                val dotColors =
+                    listOf(
+                        Color(0xFFFF5F56),
+                        Color(0xFFFFBD2E),
+                        Color(0xFF27C93F),
+                    )
+                val dotStates =
+                    when (dotStep) {
+                        1 -> listOf(false, true, true)
+                        2 -> listOf(false, false, true)
+                        3 -> listOf(false, false, false)
+                        4 -> listOf(true, false, false)
+                        5 -> listOf(true, true, false)
+                        else -> listOf(true, true, true)
+                    }
+
                 Surface(
+                    onClick = { onOpenUri(ABOUT_GITHUB_REPO_URL) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = Color(0xFF0D1117),
@@ -1056,27 +1135,21 @@ private fun AboutCreatorSection(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFFF5F56)),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFFFBD2E)),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF27C93F)),
-                            )
+                            dotColors.forEachIndexed { index, dotColor ->
+                                val dotAlpha by animateFloatAsState(
+                                    targetValue = if (dotStates[index]) 1f else 0.18f,
+                                    animationSpec = tween(durationMillis = 200),
+                                    label = "terminalDotAlpha_$index",
+                                )
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(8.dp)
+                                            .alpha(dotAlpha)
+                                            .clip(CircleShape)
+                                            .background(dotColor),
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -1084,6 +1157,12 @@ private fun AboutCreatorSection(
                         val promptGreen = Color(0xFF3FB950)
                         val terminalText = Color(0xFFE6EDF3)
                         val terminalMuted = Color(0xFF8B949E)
+                        val terminalLink = Color(0xFF58A6FF)
+
+                        val lastActiveText =
+                            remember(profile?.lastActiveAt) {
+                                profile?.lastActiveAt?.let(::formatGitHubLastActive) ?: "syncing..."
+                            }
 
                         Text(
                             text =
@@ -1093,9 +1172,10 @@ private fun AboutCreatorSection(
                                     withStyle(SpanStyle(color = terminalText)) {
                                         append("  app: $appName | v${model.versionName} (${model.buildVariant})\n")
                                     }
+                                    withStyle(SpanStyle(color = terminalText)) { append("  repo: ") }
+                                    withStyle(SpanStyle(color = terminalLink)) { append("github.com/rgsekai/sekai-tune\n") }
                                     withStyle(SpanStyle(color = terminalText)) { append("  ads: 0 | sponsors: skipped\n") }
-                                    withStyle(SpanStyle(color = terminalMuted)) { append("// built at 3am on pure caffeine\n") }
-                                    withStyle(SpanStyle(color = terminalMuted)) { append("// refill? totally optional :)\n") }
+                                    withStyle(SpanStyle(color = terminalMuted)) { append("// last active: $lastActiveText\n") }
                                     withStyle(SpanStyle(color = promptGreen)) { append("$") }
                                 },
                             fontFamily = FontFamily.Monospace,
@@ -1126,15 +1206,22 @@ private fun AboutCreatorSection(
                                     .background(Color(0xFFFFDD00)),
                             contentAlignment = Alignment.Center,
                         ) {
+                            CoffeeSteamAnimation(
+                                lifecycleOwner = lifecycleOwner,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                             Icon(
                                 painter = painterResource(R.drawable.coffee),
                                 contentDescription = null,
                                 tint = Color(0xFF1A1A1A),
-                                modifier = Modifier.size(16.dp),
+                                modifier =
+                                    Modifier
+                                        .size(15.dp)
+                                        .padding(top = 2.dp),
                             )
                         }
                         Text(
-                            text = "sudo brew coffee",
+                            text = stringResource(R.string.buy_me_a_coffee),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -1169,6 +1256,85 @@ private fun AboutCreatorSection(
         }
     }
 }
+
+@Composable
+private fun CoffeeSteamAnimation(
+    lifecycleOwner: androidx.lifecycle.LifecycleOwner,
+    modifier: Modifier = Modifier,
+) {
+    val steamProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                steamProgress.snapTo(0f)
+                steamProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 1800, easing = LinearEasing),
+                )
+            }
+        }
+    }
+
+    val p = steamProgress.value
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val baseY = h * 0.34f
+        val rise = h * 0.24f
+        val offsets = listOf(-w * 0.12f, 0f, w * 0.12f)
+        val phases = listOf(0f, 0.33f, 0.66f)
+
+        offsets.forEachIndexed { index, xOffset ->
+            val t = (p + phases[index]) % 1f
+            val alpha = sin(t * Math.PI).toFloat().coerceIn(0f, 1f) * 0.65f
+            val startX = w * 0.5f + xOffset
+            val yBottom = baseY - t * (rise * 0.4f)
+            val yTop = yBottom - rise * 0.65f
+            val sway = sin((t * 2f * Math.PI) + index).toFloat() * (w * 0.05f)
+
+            val path =
+                Path().apply {
+                    moveTo(startX, yBottom)
+                    quadraticTo(
+                        startX + sway,
+                        (yBottom + yTop) * 0.5f,
+                        startX - sway * 0.6f,
+                        yTop,
+                    )
+                }
+            drawPath(
+                path = path,
+                color = Color(0xFF1A1A1A).copy(alpha = alpha),
+                style =
+                    Stroke(
+                        width = 1.3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    ),
+            )
+        }
+    }
+}
+
+private fun formatGitHubLastActive(isoTimestamp: String): String =
+    runCatching {
+        val instant = Instant.parse(isoTimestamp)
+        val duration = Duration.between(instant, Instant.now())
+        val minutes = duration.toMinutes().coerceAtLeast(0L)
+        val hours = duration.toHours().coerceAtLeast(0L)
+        val days = duration.toDays().coerceAtLeast(0L)
+        when {
+            minutes < 1L -> "just now"
+            minutes < 60L -> "${minutes}m ago"
+            hours < 24L -> "${hours}h ago"
+            days < 30L -> "${days}d ago"
+            else ->
+                DateTimeFormatter
+                    .ofPattern("MMM d, yyyy", Locale.US)
+                    .withZone(ZoneId.systemDefault())
+                    .format(instant)
+        }
+    }.getOrDefault(isoTimestamp)
 
 @Composable
 private fun AboutCreatorActionButton(
