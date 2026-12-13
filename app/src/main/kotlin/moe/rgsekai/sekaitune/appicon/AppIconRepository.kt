@@ -170,6 +170,17 @@ class AppIconRepository
                         isDefault = false,
                     ),
                 )
+                add(
+                    AppIcon(
+                        id = "mono_dark",
+                        name = "Mono Dark",
+                        author = "Sekai Tune",
+                        githubAuthorUrl = null,
+                        previewDrawableResId = R.drawable.ic_mono_dark,
+                        aliasClassName = "${context.packageName}.launcher.MonoDarkAlias",
+                        isDefault = false,
+                    ),
+                )
                 addAll(generatedIcons)
             }
         }

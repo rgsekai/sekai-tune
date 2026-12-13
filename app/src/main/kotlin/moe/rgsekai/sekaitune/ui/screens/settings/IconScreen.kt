@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,8 +38,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -302,90 +303,85 @@ private fun AppIconList(
     onSortOrderChange: (AppIconSortOrder) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.selectableGroup(),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.TopCenter,
     ) {
-        item(
-            key = CurrentIconContentKey,
-            contentType = CurrentIconContentType,
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier =
+                Modifier
+                    .widthIn(max = IconListMaxWidth)
+                    .fillMaxSize()
+                    .selectableGroup(),
+            contentPadding = contentPadding,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            CurrentIconCard(
-                icon = model.selectedIcon,
-                modifier =
-                    Modifier
-                        .widthIn(max = IconListMaxWidth)
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-            )
-        }
-        item(
-            key = IconSearchContentKey,
-            contentType = IconSearchContentType,
-        ) {
-            AppIconSearchBar(
-                query = model.searchQuery,
-                sortOrder = model.sortOrder,
-                isSortMenuExpanded = model.isSortMenuExpanded,
-                onQueryChange = onSearchQueryChange,
-                onShowSortMenu = onShowSortMenu,
-                onDismissSortMenu = onDismissSortMenu,
-                onSortOrderChange = onSortOrderChange,
-                modifier =
-                    Modifier
-                        .widthIn(max = IconListMaxWidth)
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-            )
-        }
-        item(
-            key = IconSectionHeaderKey,
-            contentType = IconSectionHeaderContentType,
-        ) {
-            IconListHeader(
-                iconCount = model.icons.size,
-                modifier =
-                    Modifier
-                        .widthIn(max = IconListMaxWidth)
-                        .fillMaxWidth()
-                        .padding(
-                            start = 4.dp,
-                            top = 4.dp,
-                            end = 4.dp,
-                            bottom = 10.dp,
-                        ),
-            )
-        }
-        items(
-            count = model.icons.size,
-            key = { index -> model.icons[index].id },
-            contentType = { AppIconContentType },
-        ) { index ->
-            val icon = model.icons[index]
-            AppIconRow(
-                icon = icon,
-                index = index,
+            items(
                 count = model.icons.size,
-                enabled = model.selectionInProgressId == null,
-                isApplying = model.selectionInProgressId == icon.id,
-                onClick = onSelectIcon,
-                onOpenAuthorProfile = onOpenAuthorProfile,
-            )
+                key = { index -> model.icons[index].id },
+                contentType = { AppIconContentType },
+            ) { index ->
+                val icon = model.icons[index]
+                AppIconLogoTile(
+                    icon = icon,
+                    enabled = model.selectionInProgressId == null,
+                    isApplying = model.selectionInProgressId == icon.id,
+                    onClick = { onSelectIcon(icon.id) },
+                )
+            }
         }
-        if (model.hasCommunityIcons) {
-            item(
-                key = CommunityNoticeContentKey,
-                contentType = CommunityNoticeContentType,
-            ) {
-                CommunityIconNotice(
+    }
+}
+
+@Composable
+private fun AppIconLogoTile(
+    icon: AppIconUiModel,
+    enabled: Boolean,
+    isApplying: Boolean,
+    onClick: () -> Unit,
+) {
+    val tileShape = RoundedCornerShape(22.dp)
+    val borderColor =
+        if (icon.isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        }
+    val borderWidth = if (icon.isSelected) 2.5.dp else 1.dp
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = tileShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        border = BorderStroke(borderWidth, borderColor),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = icon.previewDrawableResId,
+                contentDescription = appIconName(icon),
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .clip(tileShape),
+            )
+            if (isApplying) {
+                Box(
                     modifier =
                         Modifier
-                            .widthIn(max = IconListMaxWidth)
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                )
+                            .fillMaxSize()
+                            .clip(tileShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator(modifier = Modifier.size(28.dp))
+                }
             }
         }
     }
