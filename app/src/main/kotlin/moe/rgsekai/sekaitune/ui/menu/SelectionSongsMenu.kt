@@ -641,45 +641,33 @@ fun SelectionSongMenu(
                             clearAction()
 
                             if (itemsToProcess.isNotEmpty()) {
-                                android.util.Log.e("MULTIDOWNLOAD_TRACKER", "=== SelectionSongMenu Save to Device triggered for ${itemsToProcess.size} songs ===")
                                 downloadUtil.applicationScope.launch {
-                                    val workManager = androidx.work.WorkManager.getInstance(context.applicationContext)
-                                    val updateRequest = androidx.work.OneTimeWorkRequestBuilder<moe.rgsekai.sekaitune.download.UpdateWorker>().build()
-
-                                    var continuation = workManager.beginWith(updateRequest)
-
                                     var skippedCount = 0
-                                    var enqueuedCount = 0
                                     var hasMediumConfidence = false
+                                    val batchItems = ArrayList<moe.rgsekai.sekaitune.download.QueuedDeviceDownload>(itemsToProcess.size)
                                     for (i in 0 until itemsToProcess.size) {
                                         val song = itemsToProcess[i]
                                         val artistName = song.toMediaItem().mediaMetadata.artist?.toString() ?: "Unknown Artist"
                                         var targetSongId = song.id
-                                        android.util.Log.e("MULTIDOWNLOAD_TRACKER", "Processing song [$i/${itemsToProcess.size}]: id=${song.id}, title='${song.song.title}', artist='$artistName', isUploaded=${song.song.isUploaded}")
                                         if (song.song.isUploaded) {
                                             when (val result = resolveUploadedCatalogMatchUseCase(song.song, song.artists)) {
                                                 is CatalogMatchResult.Success -> {
                                                     if (!result.isHighConfidence) hasMediumConfidence = true
                                                     targetSongId = result.catalogId
-                                                    android.util.Log.e("MULTIDOWNLOAD_TRACKER", "  -> Match Success: matchedCatalogId=$targetSongId (highConf=${result.isHighConfidence})")
                                                 }
                                                 is CatalogMatchResult.NoMatch -> {
                                                     skippedCount++
-                                                    android.util.Log.e("MULTIDOWNLOAD_TRACKER", "  -> No Match found! Skipping.")
                                                     continue
                                                 }
                                             }
                                         }
-                                        enqueuedCount++
-                                        val downloadRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
-                                            songId = targetSongId,
-                                            title = song.song.title,
-                                            artist = artistName,
-                                            currentSongNumber = enqueuedCount,
-                                            totalSongs = itemsToProcess.size - skippedCount,
+                                        batchItems.add(
+                                            moe.rgsekai.sekaitune.download.QueuedDeviceDownload(
+                                                songId = targetSongId,
+                                                title = song.song.title,
+                                                artist = artistName,
+                                            )
                                         )
-                                        android.util.Log.e("MULTIDOWNLOAD_TRACKER", "  -> Enqueueing WorkRequest: id=${downloadRequest.id}, songId=$targetSongId, title='${song.song.title}'")
-                                        continuation = continuation.then(downloadRequest)
                                     }
 
                                     if (hasMediumConfidence) {
@@ -687,8 +675,12 @@ fun SelectionSongMenu(
                                             Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.saving_matched_version), Toast.LENGTH_SHORT).show()
                                         }
                                     }
+                                    val enqueuedCount = batchItems.size
                                     if (enqueuedCount > 0) {
-                                        continuation.enqueue()
+                                        moe.rgsekai.sekaitune.download.enqueueSaveToDeviceBatch(
+                                            context = context.applicationContext,
+                                            songs = batchItems,
+                                        )
                                         withContext(Dispatchers.Main) {
                                             if (skippedCount > 0) {
                                                 Toast.makeText(
@@ -1389,14 +1381,9 @@ fun SelectionMediaMetadataMenu(
 
                             if (itemsToProcess.isNotEmpty()) {
                                 downloadUtil.applicationScope.launch {
-                                    val workManager = androidx.work.WorkManager.getInstance(context.applicationContext)
-                                    val updateRequest = androidx.work.OneTimeWorkRequestBuilder<moe.rgsekai.sekaitune.download.UpdateWorker>().build()
-
-                                    var continuation = workManager.beginWith(updateRequest)
-
                                     var skippedCount = 0
-                                    var enqueuedCount = 0
                                     var hasMediumConfidence = false
+                                    val batchItems = ArrayList<moe.rgsekai.sekaitune.download.QueuedDeviceDownload>(itemsToProcess.size)
 
                                     for (i in 0 until itemsToProcess.size) {
                                         val song = itemsToProcess[i]
@@ -1416,15 +1403,13 @@ fun SelectionMediaMetadataMenu(
                                                 }
                                             }
                                         }
-                                        enqueuedCount++
-                                        val downloadRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
-                                            songId = targetSongId,
-                                            title = song.title,
-                                            artist = artistName,
-                                            currentSongNumber = enqueuedCount,
-                                            totalSongs = itemsToProcess.size - skippedCount,
+                                        batchItems.add(
+                                            moe.rgsekai.sekaitune.download.QueuedDeviceDownload(
+                                                songId = targetSongId,
+                                                title = song.title,
+                                                artist = artistName,
+                                            )
                                         )
-                                        continuation = continuation.then(downloadRequest)
                                     }
 
                                     if (hasMediumConfidence) {
@@ -1433,8 +1418,12 @@ fun SelectionMediaMetadataMenu(
                                         }
                                     }
 
+                                    val enqueuedCount = batchItems.size
                                     if (enqueuedCount > 0) {
-                                        continuation.enqueue()
+                                        moe.rgsekai.sekaitune.download.enqueueSaveToDeviceBatch(
+                                            context = context.applicationContext,
+                                            songs = batchItems,
+                                        )
                                         withContext(Dispatchers.Main) {
                                             if (skippedCount > 0) {
                                                 Toast.makeText(

@@ -28,7 +28,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import moe.rgsekai.sekaitune.download.DeviceDownloadQueueStore
 import moe.rgsekai.sekaitune.download.PausedDeviceDownloadStore
+import moe.rgsekai.sekaitune.download.PlaylistDownloadCoordinatorWorker
+import moe.rgsekai.sekaitune.download.QueuedDeviceDownloadStatus
 import moe.rgsekai.sekaitune.download.SaveToDeviceActionReceiver
 import moe.rgsekai.sekaitune.download.TAG_SAVE_TO_DEVICE
 import moe.rgsekai.sekaitune.download.startDownload
@@ -47,6 +50,7 @@ class DeviceDownloadRepository
     constructor(
         @ApplicationContext private val context: Context,
         private val pausedStore: PausedDeviceDownloadStore,
+        private val queueStore: DeviceDownloadQueueStore,
     ) {
         private val workManager = WorkManager.getInstance(context)
         private val dismissedWorkIds = MutableStateFlow<Set<String>>(emptySet())
@@ -84,9 +88,10 @@ class DeviceDownloadRepository
         fun observeInProgress(): Flow<List<DownloadEntryUiModel>> =
             combine(
                 workManager.getWorkInfosByTagFlow(TAG_SAVE_TO_DEVICE),
+                queueStore.observeQueue(),
                 pausedStore.observePaused(),
                 dismissedWorkIds,
-            ) { workInfos, pausedList, dismissed ->
+            ) { workInfos, queuedList, pausedList, dismissed ->
                 val activeEntries = workInfos
                     .filter { info ->
                         val sId = info.tags.firstOrNull { it.startsWith("song_id:") }?.removePrefix("song_id:")
@@ -141,7 +146,43 @@ class DeviceDownloadRepository
                         )
                     }
 
-                val activeSongIds = activeEntries.flatMap { it.songIds }.toSet()
+                val activeSongIds = activeEntries.flatMap { it.songIds }.toMutableSet()
+
+                val queuedEntries = queuedList
+                    .filter { item ->
+                        !activeSongIds.contains(item.songId) &&
+                            item.songId !in dismissed &&
+                            "queue_${item.songId}" !in dismissed
+                    }
+                    .map { item ->
+                        activeSongIds.add(item.songId)
+                        val isFailed = item.status == QueuedDeviceDownloadStatus.FAILED
+                        val supportingText = when {
+                            isFailed -> "${item.artist} • Download failed"
+                            item.stage == "queued" -> "${item.artist} • Queued"
+                            item.stage == "resolving" -> "${item.artist} • Resolving stream..."
+                            item.stage == "downloading" -> "${item.artist} • Downloading... ${item.progress}%"
+                            item.stage == "artwork" -> "${item.artist} • Processing artwork..."
+                            item.stage == "tagging" -> "${item.artist} • Tagging and finalizing..."
+                            else -> "${item.artist} • In Progress"
+                        }
+                        DownloadEntryUiModel(
+                            id = "queue_${item.songId}",
+                            title = item.title,
+                            supportingText = supportingText,
+                            thumbnailUrl = null,
+                            destinationRoute = null,
+                            playbackMetadata = null,
+                            durationSeconds = null,
+                            songIds = listOf(item.songId),
+                            totalCount = 1,
+                            progress = (item.progress / 100f).coerceIn(0f, 1f),
+                            percent = item.progress,
+                            speedBytesPerSecond = 0L,
+                            paused = false,
+                            failed = isFailed,
+                        )
+                    }
 
                 val pausedEntries = pausedList
                     .filter { paused -> !activeSongIds.contains(paused.songId) && paused.songId !in dismissed && "paused_${paused.songId}" !in dismissed }
@@ -164,16 +205,22 @@ class DeviceDownloadRepository
                         )
                     }
 
-                activeEntries + pausedEntries
+                activeEntries + queuedEntries + pausedEntries
             }.flowOn(Dispatchers.IO)
 
         fun pause(entry: DownloadEntryUiModel) {
-            val songId = entry.songIds.firstOrNull() ?: entry.id.removePrefix("paused_")
+            val songId = entry.songIds.firstOrNull()
+                ?: entry.id.removePrefix("paused_").removePrefix("queue_")
             val paused = pausedStore.get(songId)
             val artist = paused?.artist
                 ?: entry.supportingText?.substringBefore(" •")
                 ?: "Unknown Artist"
             val title = paused?.title ?: entry.title
+
+            val runningInBatch = queueStore.getAll().any {
+                it.songId == songId && it.status == QueuedDeviceDownloadStatus.RUNNING
+            }
+            queueStore.remove(songId)
 
             pausedStore.savePaused(
                 songId = songId,
@@ -190,6 +237,9 @@ class DeviceDownloadRepository
                 artist = artist,
                 progress = entry.percent,
             )
+            if (runningInBatch) {
+                workManager.cancelUniqueWork(PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME)
+            }
             workManager.cancelAllWorkByTag("song_id:$songId")
             runCatching {
                 workManager.cancelWorkById(UUID.fromString(entry.id))
@@ -197,8 +247,9 @@ class DeviceDownloadRepository
         }
 
         fun resume(entry: DownloadEntryUiModel) {
-            val songId = entry.songIds.firstOrNull() ?: entry.id.removePrefix("paused_")
-            dismissedWorkIds.update { it - songId - entry.id - "paused_$songId" }
+            val songId = entry.songIds.firstOrNull()
+                ?: entry.id.removePrefix("paused_").removePrefix("queue_")
+            dismissedWorkIds.update { it - songId - entry.id - "paused_$songId" - "queue_$songId" }
             val paused = pausedStore.get(songId)
             val title = paused?.title ?: entry.title
             val artist = paused?.artist
@@ -209,6 +260,7 @@ class DeviceDownloadRepository
             notificationManager.cancel(SaveToDeviceActionReceiver.getPausedNotificationId(songId))
 
             pausedStore.remove(songId)
+            queueStore.remove(songId)
             startDownload(
                 context = context,
                 songId = songId,
@@ -223,6 +275,17 @@ class DeviceDownloadRepository
 
         fun cancel(workId: String) {
             dismissedWorkIds.update { it + workId }
+            if (workId.startsWith("queue_")) {
+                val songId = workId.removePrefix("queue_")
+                val runningInBatch = queueStore.getAll().any {
+                    it.songId == songId && it.status == QueuedDeviceDownloadStatus.RUNNING
+                }
+                queueStore.remove(songId)
+                if (runningInBatch) {
+                    workManager.cancelUniqueWork(PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME)
+                }
+                return
+            }
             runCatching {
                 workManager.cancelWorkById(UUID.fromString(workId))
                 workManager.pruneWork()
@@ -230,8 +293,16 @@ class DeviceDownloadRepository
         }
 
         fun delete(entry: DownloadEntryUiModel) {
-            val songId = entry.songIds.firstOrNull() ?: entry.id.removePrefix("paused_")
-            dismissedWorkIds.update { it + entry.id + songId + "paused_$songId" }
+            val songId = entry.songIds.firstOrNull()
+                ?: entry.id.removePrefix("paused_").removePrefix("queue_")
+            dismissedWorkIds.update { it + entry.id + songId + "paused_$songId" + "queue_$songId" }
+            val runningInBatch = queueStore.getAll().any {
+                it.songId == songId && it.status == QueuedDeviceDownloadStatus.RUNNING
+            }
+            queueStore.remove(songId)
+            if (runningInBatch) {
+                workManager.cancelUniqueWork(PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME)
+            }
             workManager.cancelAllWorkByTag("song_id:$songId")
             runCatching {
                 workManager.cancelWorkById(UUID.fromString(entry.id))

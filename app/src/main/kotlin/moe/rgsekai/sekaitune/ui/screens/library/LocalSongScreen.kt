@@ -61,7 +61,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import moe.rgsekai.sekaitune.ui.component.GlassComponent
@@ -154,7 +154,7 @@ fun LocalSongScreen(
     val scanSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showScanSheet by rememberSaveable { mutableStateOf(false) }
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var query by rememberSaveable { mutableStateOf("") }
     val (sortDescending, onSortDescendingChange) = rememberPreference(LocalSongsSortDescendingKey, true)
     val (sortTypeName, onSortTypeNameChange) = rememberPreference(LocalSongsSortTypeKey, LocalSongSortType.MODIFIED.name)
@@ -386,7 +386,7 @@ fun LocalSongScreen(
                                 .padding(top = 8.dp, bottom = 4.dp),
                     ) {}
                 } else {
-                    LargeFlexibleTopAppBar(
+                    TopAppBar(
                         title = {
                             Text(
                                 text = stringResource(R.string.local_history),
@@ -418,7 +418,7 @@ fun LocalSongScreen(
                             }
                         },
                         colors =
-                            TopAppBarDefaults.largeTopAppBarColors(
+                            TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                                 scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
                             ),

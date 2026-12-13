@@ -880,18 +880,9 @@ fun PlaylistMenu(
 
                             if (songs.isNotEmpty()) {
                                 downloadUtil.applicationScope.launch {
-                                    val workManager = androidx.work.WorkManager.getInstance(context.applicationContext)
-                                    val updateRequest = androidx.work.OneTimeWorkRequestBuilder<moe.rgsekai.sekaitune.download.UpdateWorker>().build()
-
-                                    var continuation = workManager.beginUniqueWork(
-                                        "Playlist_Sequential_Download",
-                                        androidx.work.ExistingWorkPolicy.APPEND_OR_REPLACE,
-                                        updateRequest
-                                    )
-
                                     var skippedCount = 0
-                                    var enqueuedCount = 0
                                     var hasMediumConfidence = false
+                                    val batchItems = ArrayList<moe.rgsekai.sekaitune.download.QueuedDeviceDownload>(songs.size)
 
                                     for (i in 0 until songs.size) {
                                         val song = songs[i]
@@ -909,15 +900,13 @@ fun PlaylistMenu(
                                                 }
                                             }
                                         }
-                                        enqueuedCount++
-                                        val downloadRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
-                                            songId = targetSongId,
-                                            title = song.song.title,
-                                            artist = artistName,
-                                            currentSongNumber = enqueuedCount,
-                                            totalSongs = songs.size - skippedCount,
+                                        batchItems.add(
+                                            moe.rgsekai.sekaitune.download.QueuedDeviceDownload(
+                                                songId = targetSongId,
+                                                title = song.song.title,
+                                                artist = artistName,
+                                            )
                                         )
-                                        continuation = continuation.then(downloadRequest)
                                     }
 
                                     if (hasMediumConfidence) {
@@ -926,8 +915,12 @@ fun PlaylistMenu(
                                         }
                                     }
 
+                                    val enqueuedCount = batchItems.size
                                     if (enqueuedCount > 0) {
-                                        continuation.enqueue()
+                                        moe.rgsekai.sekaitune.download.enqueueSaveToDeviceBatch(
+                                            context = context.applicationContext,
+                                            songs = batchItems,
+                                        )
                                         withContext(Dispatchers.Main) {
                                             if (skippedCount > 0) {
                                                 Toast.makeText(

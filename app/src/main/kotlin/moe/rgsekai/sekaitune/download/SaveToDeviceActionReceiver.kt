@@ -29,14 +29,22 @@ class SaveToDeviceActionReceiver : BroadcastReceiver() {
 
         val workManager = WorkManager.getInstance(context)
         val store = PausedDeviceDownloadStore(context)
+        val queueStore = DeviceDownloadQueueStore(context)
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         Timber.d("SaveToDeviceActionReceiver: action=$action, songId=$songId")
 
         when (action) {
             ACTION_PAUSE_DOWNLOAD -> {
-                // AudioDownloadWorker will persist state and post the Paused notification on isStopped
+                // AudioDownloadWorker / PlaylistDownloadCoordinatorWorker will persist state and post the Paused notification on isStopped
                 workManager.cancelAllWorkByTag("song_id:$songId")
+                val runningInBatch = queueStore.getAll().any {
+                    it.songId == songId && it.status == QueuedDeviceDownloadStatus.RUNNING
+                }
+                if (runningInBatch) {
+                    workManager.cancelUniqueWork(PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME)
+                }
+                queueStore.remove(songId)
             }
 
             ACTION_RESUME_DOWNLOAD -> {
@@ -48,6 +56,14 @@ class SaveToDeviceActionReceiver : BroadcastReceiver() {
 
             ACTION_CANCEL_DOWNLOAD -> {
                 workManager.cancelAllWorkByTag("song_id:$songId")
+                val runningInBatch = queueStore.getAll().any {
+                    it.songId == songId && it.status == QueuedDeviceDownloadStatus.RUNNING
+                }
+                queueStore.remove(songId)
+                if (runningInBatch) {
+                    workManager.cancelUniqueWork(PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME)
+                    notificationManager.cancel(PlaylistDownloadCoordinatorWorker.COORDINATOR_NOTIFICATION_ID)
+                }
                 store.remove(songId)
                 val partFile = PausedDeviceDownloadStore.getPartFile(context, songId)
                 if (partFile.exists()) {

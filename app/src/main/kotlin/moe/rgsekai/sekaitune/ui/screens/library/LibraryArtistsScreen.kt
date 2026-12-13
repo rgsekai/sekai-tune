@@ -7,7 +7,6 @@
 
 package moe.rgsekai.sekaitune.ui.screens.library
 
-import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +49,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,26 +80,16 @@ import moe.rgsekai.sekaitune.constants.ArtistSongSortType
 import moe.rgsekai.sekaitune.constants.ArtistSortDescendingKey
 import moe.rgsekai.sekaitune.constants.ArtistSortType
 import moe.rgsekai.sekaitune.constants.ArtistSortTypeKey
-import moe.rgsekai.sekaitune.constants.ShowSpotifyFollowArtistKey
 import moe.rgsekai.sekaitune.constants.YtmSyncKey
 import moe.rgsekai.sekaitune.extensions.toMediaItem
 import moe.rgsekai.sekaitune.playback.queues.ListQueue
-import moe.rgsekai.sekaitune.spotify.SpotifyArtistResolver
-import moe.rgsekai.sekaitune.spotify.SpotifyLibraryViewModel
-import moe.rgsekai.sekaitune.spotify.YtmArtistResolution
 import moe.rgsekai.sekaitune.ui.component.ExpressivePullToRefreshBox
 import moe.rgsekai.sekaitune.ui.component.GlassDropdownMenu
 import moe.rgsekai.sekaitune.ui.component.LocalMenuState
-import moe.rgsekai.sekaitune.ui.component.SpotifyLibraryArtistListItem
 import moe.rgsekai.sekaitune.ui.menu.ArtistMenu
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import moe.rgsekai.sekaitune.utils.rememberPreference
 import moe.rgsekai.sekaitune.viewmodels.LibraryArtistsViewModel
-
-private enum class ArtistSourceSection {
-    YT_MUSIC,
-    SPOTIFY,
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -109,7 +97,6 @@ fun LibraryArtistsScreen(
     navController: NavController,
     onDeselect: () -> Unit,
     viewModel: LibraryArtistsViewModel = hiltViewModel(),
-    spotifyLibraryViewModel: SpotifyLibraryViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val menuState = LocalMenuState.current
@@ -125,13 +112,8 @@ fun LibraryArtistsScreen(
         )
     val (sortDescending, onSortDescendingChange) = rememberPreference(ArtistSortDescendingKey, true)
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
-    val (showSpotifyFollowArtist) = rememberPreference(ShowSpotifyFollowArtistKey, defaultValue = true)
 
     var filter by rememberEnumPreference(ArtistFilterKey, ArtistFilter.LIKED)
-    var selectedSection by rememberSaveable { mutableStateOf(ArtistSourceSection.YT_MUSIC) }
-    var resolvingSpotifyArtistId by remember { mutableStateOf<String?>(null) }
-
-    val followedSpotifyArtists by spotifyLibraryViewModel.followedArtists.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         if (ytmSync) {
@@ -143,7 +125,6 @@ fun LibraryArtistsScreen(
 
     val artists by viewModel.allArtists.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
-    val isSpotifyRefreshing by spotifyLibraryViewModel.isRefreshing.collectAsStateWithLifecycle()
 
     val playerAwareBottomPadding =
         LocalPlayerAwareWindowInsets.current
@@ -151,97 +132,12 @@ fun LibraryArtistsScreen(
             .asPaddingValues()
             .calculateBottomPadding() + 12.dp
 
-    val activeSection = if (showSpotifyFollowArtist) selectedSection else ArtistSourceSection.YT_MUSIC
-
     ExpressivePullToRefreshBox(
-        isRefreshing = if (activeSection == ArtistSourceSection.SPOTIFY) isSpotifyRefreshing else isRefreshing,
-        onRefresh = {
-            if (activeSection == ArtistSourceSection.SPOTIFY) {
-                spotifyLibraryViewModel.refreshFollowedArtists()
-            } else {
-                viewModel.sync()
-            }
-        },
+        isRefreshing = isRefreshing,
+        onRefresh = { viewModel.sync() },
         modifier = Modifier.fillMaxSize(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Segmented connected pill toggle for YT Music and Spotify
-            if (showSpotifyFollowArtist) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val isYtSelected = activeSection == ArtistSourceSection.YT_MUSIC
-                    val isSpotifySelected = activeSection == ArtistSourceSection.SPOTIFY
-
-                    // Left segment: YT Music (rounded on left side, subtle gap on right)
-                    Box(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(topStart = 50.dp, bottomStart = 50.dp, topEnd = 6.dp, bottomEnd = 6.dp))
-                                .background(
-                                    if (isYtSelected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    },
-                                )
-                                .clickable { selectedSection = ArtistSourceSection.YT_MUSIC }
-                                .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "YT Music",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (isYtSelected) FontWeight.Bold else FontWeight.Medium,
-                            ),
-                            color =
-                                if (isYtSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
-                    }
-
-                    // Right segment: Spotify (subtle gap on left, rounded on right side)
-                    Box(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 50.dp, bottomEnd = 50.dp))
-                                .background(
-                                    if (isSpotifySelected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    },
-                                )
-                                .clickable { selectedSection = ArtistSourceSection.SPOTIFY }
-                                .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.spotify_filter),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (isSpotifySelected) FontWeight.Bold else FontWeight.Medium,
-                            ),
-                            color =
-                                if (isSpotifySelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
-                    }
-                }
-            }
-
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = playerAwareBottomPadding),
@@ -249,56 +145,6 @@ fun LibraryArtistsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (activeSection == ArtistSourceSection.SPOTIFY) {
-                    if (followedSpotifyArtists.isEmpty()) {
-                        item(span = { GridItemSpan(2) }, key = "spotify_artists_empty") {
-                            Text(
-                                text = stringResource(R.string.spotify_no_artists),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(vertical = 16.dp),
-                            )
-                        }
-                    }
-
-                    items(
-                        items = followedSpotifyArtists,
-                        key = { it.id },
-                        span = { GridItemSpan(2) },
-                    ) { artist ->
-                        SpotifyLibraryArtistListItem(
-                            artist = artist,
-                            isResolving = resolvingSpotifyArtistId == artist.id,
-                            onClick = {
-                                if (resolvingSpotifyArtistId != null) return@SpotifyLibraryArtistListItem
-                                resolvingSpotifyArtistId = artist.id
-                                coroutineScope.launch {
-                                    val resolution =
-                                        SpotifyArtistResolver.resolveSpotifyToYtmArtist(
-                                            spotifyArtistId = artist.id,
-                                            spotifyArtistName = artist.name,
-                                        )
-                                    resolvingSpotifyArtistId = null
-                                    when (resolution) {
-                                        is YtmArtistResolution.Matched -> {
-                                            navController.navigate("artist/${resolution.channelId}")
-                                        }
-                                        YtmArtistResolution.NoMatch -> {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.spotify_artist_not_found_on_ytm),
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                        }
-                                    }
-                                }
-                            },
-                            onUnfollow = {
-                                spotifyLibraryViewModel.unfollowArtist(artist.id)
-                            },
-                        )
-                    }
-                } else {
                     // Sub-Header Controls (Sort dropdown, sort direction, Subscribed / All filter)
                     item(span = { GridItemSpan(2) }, key = "sub_header") {
                         Row(
@@ -623,7 +469,6 @@ fun LibraryArtistsScreen(
                             }
                         }
                     }
-                }
             }
         }
     }

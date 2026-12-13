@@ -3,6 +3,7 @@ package moe.rgsekai.sekaitune.download
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
@@ -51,4 +52,34 @@ fun startDownload(
         artist = artist,
     )
     WorkManager.getInstance(context).enqueue(downloadRequest)
+}
+
+/**
+ * Enqueues a batch of songs into [DeviceDownloadQueueStore] and ensures a single
+ * [PlaylistDownloadCoordinatorWorker] is running to drain the queue sequentially.
+ */
+fun enqueueSaveToDeviceBatch(
+    context: Context,
+    songs: List<QueuedDeviceDownload>,
+): Int {
+    if (songs.isEmpty()) return 0
+    val appContext = context.applicationContext
+    val queueStore = DeviceDownloadQueueStore(appContext)
+    val addedCount = queueStore.enqueueAll(songs)
+
+    val constraints = Constraints.Builder()
+        .setRequiredNetworkType(NetworkType.CONNECTED)
+        .build()
+
+    val coordinatorRequest = OneTimeWorkRequestBuilder<PlaylistDownloadCoordinatorWorker>()
+        .setConstraints(constraints)
+        .addTag(PlaylistDownloadCoordinatorWorker.TAG_PLAYLIST_COORDINATOR)
+        .build()
+
+    WorkManager.getInstance(appContext).enqueueUniqueWork(
+        PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME,
+        ExistingWorkPolicy.KEEP,
+        coordinatorRequest,
+    )
+    return addedCount
 }
