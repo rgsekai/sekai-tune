@@ -1,0 +1,82 @@
+name: Community App Icon
+description: Submit a custom launcher icon for Sekai Tune
+labels: [COMMUNITY ICON]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for designing a launcher icon for **Sekai Tune**!
+        Please review [CONTRIBUTING_ICONS.md](../../blob/main/CONTRIBUTING_ICONS.md) for dimensions, safe-zone rules, and vector templates before submitting.
+
+  - type: checkboxes
+    id: pre-submission-checklist
+    attributes:
+      label: Pre-submission Checklist
+      description: Confirm your icon meets all requirements before submitting.
+      options:
+        - label: This icon is original artwork (or uses Sekai Tune's note logo) and does not use trademarked third-party brand logos (e.g., Spotify, YouTube Music, Apple Music).
+          required: true
+        - label: The main glyph fits inside the Android adaptive icon safe zone (center 66% / 72dp of a 108dp canvas) with an unmasked full-bleed background.
+          required: true
+        - label: I agree to license this icon under GPL-3.0 (or compatible open-source terms) for inclusion in Sekai Tune.
+          required: true
+
+  - type: input
+    id: icon-name
+    attributes:
+      label: Icon Name
+      description: Short display name for your icon.
+      placeholder: e.g., Mono Dark, Sunset Pulse
+    validations:
+      required: true
+
+  - type: input
+    id: author-name
+    attributes:
+      label: Author Name / Handle
+      description: How you would like to be credited.
+      placeholder: e.g., @yourhandle
+    validations:
+      required: true
+
+  - type: input
+    id: github-profile
+    attributes:
+      label: GitHub Profile URL
+      description: Optional link to your GitHub profile.
+      placeholder: https://github.com/yourhandle
+    validations:
+      required: false
+
+  - type: dropdown
+    id: icon-style
+    attributes:
+      label: Icon Style
+      options:
+        - Monochrome / Dark
+        - Colorful / Gradient
+        - Glass / Translucent
+        - Minimal
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: icon-files
+    attributes:
+      label: Icon Assets & Vector XML
+      description: >
+        Attach 1024x1024 PNGs (foreground with transparent background + full-bleed background + preview)
+        or paste/attach SVG / Android VectorDrawable XML files.
+      placeholder: Drag & drop your PNG/SVG files here, or paste your VectorDrawable XML...
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Notes
+      description: Any color hex codes, inspiration, or notes for maintainers.
+      placeholder: Optional notes...
+    validations:
+      required: false
