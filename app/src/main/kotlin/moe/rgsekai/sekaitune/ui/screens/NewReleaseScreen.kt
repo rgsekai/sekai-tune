@@ -68,7 +68,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -505,8 +504,7 @@ private fun NewReleaseSummaryCard(
                 modifier =
                     Modifier
                         .weight(1.12f)
-                        .fillMaxHeight()
-                        .alpha(if (allSelected) 1f else 0.72f),
+                        .fillMaxHeight(),
             ) {
                 Column(
                     verticalArrangement = Arrangement.SpaceBetween,
@@ -647,10 +645,7 @@ private fun NewReleaseSummaryCard(
                 } else {
                     null
                 },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .alpha(if (epSelected) 1f else 0.72f),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -734,7 +729,7 @@ private fun BentoCategoryTile(
             } else {
                 null
             },
-        modifier = modifier.alpha(if (selected) 1f else 0.72f),
+        modifier = modifier,
     ) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,

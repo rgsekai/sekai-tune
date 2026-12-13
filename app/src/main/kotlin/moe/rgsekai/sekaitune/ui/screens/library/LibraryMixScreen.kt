@@ -686,13 +686,12 @@ private fun LibraryBentoSection(
             LibraryRow(item = webDavItem)
         }
 
-        // 5. Spotify Banner (if connected)
+        // 5. Spotify Bento Card (if connected)
         if (isSpotifyConnected) {
             Surface(
                 onClick = { onNavigate("spotify_playlists") },
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF141517),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                shape = cardShape,
+                color = Color(0xFFCDEFD9),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -703,50 +702,54 @@ private fun LibraryBentoSection(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.spotify_icon),
-                        contentDescription = null,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(34.dp),
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = darkInk,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.spotify_icon),
+                                contentDescription = null,
+                                tint = Color(0xFF1ED760),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.spotify_filter),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = darkInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = stringResource(R.string.spotify_playlists),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.65f),
+                            color = mutedDarkInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xFF0E3A20),
-                        contentColor = Color(0xFF22C55E),
+                        color = darkInk,
+                        contentColor = Color.White,
+                        modifier = Modifier.size(36.dp),
                     ) {
-                        Text(
-                            text = "Connected",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.navigate_next),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
-                    Icon(
-                        painter = painterResource(R.drawable.navigate_next),
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.55f),
-                        modifier = Modifier.size(20.dp),
-                    )
                 }
             }
         }
