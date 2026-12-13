@@ -30,6 +30,7 @@ data class SettingsGroup(
 data class SettingsItem(
     val key: String,
     val icon: Painter,
+    val avatarUrl: String? = null,
     val title: String,
     val subtitle: String? = null,
     val badge: String? = null,

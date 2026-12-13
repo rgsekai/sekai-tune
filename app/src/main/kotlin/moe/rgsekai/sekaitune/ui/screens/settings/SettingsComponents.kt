@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -437,12 +438,24 @@ fun SettingsRow(
                         .background(effectiveAccent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = item.icon,
-                    contentDescription = null,
-                    tint = effectiveAccent,
-                    modifier = Modifier.size(SettingsDimensions.RowIconInnerSize),
-                )
+                if (!item.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = item.avatarUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                    )
+                } else {
+                    Icon(
+                        painter = item.icon,
+                        contentDescription = null,
+                        tint = effectiveAccent,
+                        modifier = Modifier.size(SettingsDimensions.RowIconInnerSize),
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -602,12 +615,24 @@ fun SettingsSegmentedItem(
                         .background(effectiveAccent),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = item.icon,
-                    contentDescription = null,
-                    tint = iconContentColor,
-                    modifier = Modifier.size(26.dp),
-                )
+                if (!item.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = item.avatarUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                    )
+                } else {
+                    Icon(
+                        painter = item.icon,
+                        contentDescription = null,
+                        tint = iconContentColor,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(18.dp))
@@ -743,12 +768,25 @@ fun SettingsFlatItem(
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = item.icon,
-                contentDescription = null,
-                tint = if (item.showUpdateIndicator) effectiveAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-            )
+            if (!item.avatarUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = item.avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier =
+                        Modifier
+                            .padding(start = 8.dp, end = 16.dp)
+                            .size(28.dp)
+                            .clip(CircleShape),
+                )
+            } else {
+                Icon(
+                    painter = item.icon,
+                    contentDescription = null,
+                    tint = if (item.showUpdateIndicator) effectiveAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
+                )
+            }
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
