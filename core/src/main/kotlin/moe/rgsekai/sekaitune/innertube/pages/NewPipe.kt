@@ -136,7 +136,8 @@ object NewPipeUtils {
             val cipherString = format.signatureCipher ?: format.cipher
                 ?: return Result.failure(ParsingException("Could not find format url"))
 
-            MoriCipherRuntime.resolveStreamUrl(videoId, cipherString).getOrNull()?.let { resolved ->
+            val moriResult = MoriCipherRuntime.resolveStreamUrl(videoId, cipherString)
+            moriResult.getOrNull()?.let { resolved ->
                 return Result.success(
                     YouTube.appendGvsPoToken(
                         url = resolved,
@@ -144,6 +145,9 @@ object NewPipeUtils {
                         authState = authState,
                     ),
                 )
+            }
+            moriResult.exceptionOrNull()?.let { err ->
+                System.err.println("NewPipe: MoriCipherRuntime failed for $videoId: ${err.message}")
             }
 
             val params = parseQueryString(cipherString)

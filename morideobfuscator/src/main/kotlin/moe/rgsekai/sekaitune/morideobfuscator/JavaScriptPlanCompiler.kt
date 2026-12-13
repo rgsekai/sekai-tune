@@ -9,7 +9,7 @@ package moe.rgsekai.sekaitune.morideobfuscator
 
 import java.security.MessageDigest
 
-internal const val JAVA_SCRIPT_PLAN_COMPILER_VERSION = 2
+internal const val JAVA_SCRIPT_PLAN_COMPILER_VERSION = 3
 
 internal class JavaScriptPlanCompiler {
     fun compile(
