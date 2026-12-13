@@ -580,7 +580,6 @@ private fun SuggestedSongsSection(
                 ) {
                     YouTubeListItem(
                         item = song,
-                        albumIndex = index + 1,
                         viewCountText = song.viewCountText,
                         isActive = song.id == mediaMetadata?.id,
                         isPlaying = isPlaying,

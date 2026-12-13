@@ -9,10 +9,13 @@ package moe.rgsekai.sekaitune.search
 
 import androidx.compose.runtime.Immutable
 import com.google.common.collect.ImmutableList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import moe.rgsekai.sekaitune.innertube.models.AlbumItem
 import moe.rgsekai.sekaitune.innertube.models.ArtistItem
 import moe.rgsekai.sekaitune.innertube.models.SongItem
 import moe.rgsekai.sekaitune.innertube.pages.MoodAndGenres
+import moe.rgsekai.sekaitune.repository.SearchDiscoveryData
 import moe.rgsekai.sekaitune.repository.SearchDiscoveryRepository
 import javax.inject.Inject
 
@@ -21,36 +24,43 @@ class LoadSearchDiscoveryUseCase
     constructor(
         private val repository: SearchDiscoveryRepository,
     ) {
-        suspend operator fun invoke(): Result<SearchDiscoveryUiModel> =
-            repository.loadDiscovery().map { data ->
-                val chartItems = data.chartSections.flatMap { section -> section.items }
-
-                SearchDiscoveryUiModel(
-                    moodAndGenres = ImmutableList.copyOf(data.moodAndGenres),
-                    suggestedSongs =
-                        ImmutableList.copyOf(
-                            data
-                                .suggestedSongs
-                                .distinctBy { item -> item.id }
-                                .take(MaxDiscoveryItems),
-                        ),
-                    trendingAlbums =
-                        ImmutableList.copyOf(
-                            (
-                                chartItems.filterIsInstance<AlbumItem>() +
-                                    data.newReleaseAlbums +
-                                    data.searchedAlbums
-                            ).distinctBy { item -> item.id }.take(MaxDiscoveryItems),
-                        ),
-                    suggestedArtists =
-                        ImmutableList.copyOf(
-                            data
-                                .suggestedArtists
-                                .distinctBy { item -> item.id }
-                                .take(MaxDiscoveryItems),
-                        ),
-                )
+        fun observe(): Flow<Result<SearchDiscoveryUiModel>> =
+            repository.observeDiscovery().map { result ->
+                result.map(::mapToUiModel)
             }
+
+        suspend operator fun invoke(): Result<SearchDiscoveryUiModel> =
+            repository.loadDiscovery().map(::mapToUiModel)
+
+        private fun mapToUiModel(data: SearchDiscoveryData): SearchDiscoveryUiModel {
+            val chartItems = data.chartSections.flatMap { section -> section.items }
+
+            return SearchDiscoveryUiModel(
+                moodAndGenres = ImmutableList.copyOf(data.moodAndGenres),
+                suggestedSongs =
+                    ImmutableList.copyOf(
+                        data
+                            .suggestedSongs
+                            .distinctBy { item -> item.id }
+                            .take(MaxDiscoveryItems),
+                    ),
+                trendingAlbums =
+                    ImmutableList.copyOf(
+                        (
+                            chartItems.filterIsInstance<AlbumItem>() +
+                                data.newReleaseAlbums +
+                                data.searchedAlbums
+                        ).distinctBy { item -> item.id }.take(MaxDiscoveryItems),
+                    ),
+                suggestedArtists =
+                    ImmutableList.copyOf(
+                        data
+                            .suggestedArtists
+                            .distinctBy { item -> item.id }
+                            .take(MaxDiscoveryItems),
+                    ),
+            )
+        }
 
         private companion object {
             const val MaxDiscoveryItems = 12

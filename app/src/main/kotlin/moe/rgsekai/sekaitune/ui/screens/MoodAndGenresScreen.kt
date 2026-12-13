@@ -257,9 +257,16 @@ fun MoodAndGenresButton(
 private fun rememberMoodAndGenresArtworkUrl(endpoint: BrowseEndpoint?): String? {
     endpoint ?: return null
 
+    val context = LocalContext.current
     val cacheKey = buildMoodAndGenresArtworkCacheKey(endpoint)
-    val cachedArtwork = moodAndGenresArtworkCache[cacheKey]
-    val artworkUrl by produceState(initialValue = cachedArtwork, key1 = cacheKey) {
+    val initialArtwork =
+        remember(cacheKey, context) {
+            moodAndGenresArtworkCache[cacheKey] ?: context
+                .getSharedPreferences(MOOD_ARTWORK_PREFS, android.content.Context.MODE_PRIVATE)
+                .getString(cacheKey, null)
+                ?.also { persisted -> moodAndGenresArtworkCache[cacheKey] = persisted }
+        }
+    val artworkUrl by produceState(initialValue = initialArtwork, key1 = cacheKey) {
         if (!value.isNullOrBlank()) return@produceState
 
         val resolvedArtwork =
@@ -269,6 +276,11 @@ private fun rememberMoodAndGenresArtworkUrl(endpoint: BrowseEndpoint?): String? 
 
         if (!resolvedArtwork.isNullOrBlank()) {
             moodAndGenresArtworkCache[cacheKey] = resolvedArtwork
+            context
+                .getSharedPreferences(MOOD_ARTWORK_PREFS, android.content.Context.MODE_PRIVATE)
+                .edit()
+                .putString(cacheKey, resolvedArtwork)
+                .apply()
             value = resolvedArtwork
         }
     }
@@ -304,6 +316,7 @@ private fun rememberMoodAndGenresArtworkModel(
 
 private fun buildMoodAndGenresArtworkCacheKey(endpoint: BrowseEndpoint): String = "${endpoint.browseId}:${endpoint.params.orEmpty()}"
 
+private const val MOOD_ARTWORK_PREFS = "mood_and_genres_artwork_cache"
 private val moodAndGenresArtworkCache = ConcurrentHashMap<String, String>()
 
 private val MoodAndGenresButtonShape = RoundedCornerShape(24.dp)

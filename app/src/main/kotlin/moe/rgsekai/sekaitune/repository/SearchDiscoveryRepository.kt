@@ -12,7 +12,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.rgsekai.sekaitune.db.MusicDatabase
 import moe.rgsekai.sekaitune.db.entities.Artist
@@ -42,6 +48,106 @@ class SearchDiscoveryRepository
     constructor(
         private val database: MusicDatabase,
     ) {
+        @Volatile
+        private var cachedDiscovery: SearchDiscoveryData? = null
+
+        /**
+         * Progressively emits discovery data so Mood & Genres appears as soon as
+         * [YouTube.explore] finishes, without blocking on slower Charts or Suggestions calls.
+         */
+        fun observeDiscovery(): Flow<Result<SearchDiscoveryData>> =
+            channelFlow {
+                cachedDiscovery?.let { cached ->
+                    send(Result.success(cached))
+                }
+
+                val stateMutex = Mutex()
+                var current =
+                    cachedDiscovery ?: SearchDiscoveryData(
+                        moodAndGenres = emptyList(),
+                        newReleaseAlbums = emptyList(),
+                        chartSections = emptyList(),
+                        suggestedSongs = emptyList(),
+                        searchedAlbums = emptyList(),
+                        suggestedArtists = emptyList(),
+                    )
+                var hasAnySuccess = cachedDiscovery != null
+                var firstFailure: Throwable? = null
+
+                suspend fun publishUpdate(transform: (SearchDiscoveryData) -> SearchDiscoveryData) {
+                    val snapshot =
+                        stateMutex.withLock {
+                            current = transform(current)
+                            cachedDiscovery = current
+                            hasAnySuccess = true
+                            current
+                        }
+                    send(Result.success(snapshot))
+                }
+
+                coroutineScope {
+                    launch {
+                        runCatching { YouTube.explore().getOrThrow() }
+                            .onSuccess { explorePage ->
+                                publishUpdate {
+                                    it.copy(
+                                        moodAndGenres = explorePage.moodAndGenres,
+                                        newReleaseAlbums = explorePage.newReleaseAlbums,
+                                    )
+                                }
+                            }.onFailure { throwable ->
+                                if (throwable is CancellationException) throw throwable
+                                stateMutex.withLock { if (firstFailure == null) firstFailure = throwable }
+                            }
+                    }
+
+                    launch {
+                        runCatching { YouTube.getChartsPage().getOrThrow() }
+                            .onSuccess { chartsPage ->
+                                publishUpdate { it.copy(chartSections = chartsPage.sections) }
+                            }.onFailure { throwable ->
+                                if (throwable is CancellationException) throw throwable
+                                stateMutex.withLock { if (firstFailure == null) firstFailure = throwable }
+                            }
+                    }
+
+                    launch {
+                        val albums =
+                            searchItems<AlbumItem>(
+                                query = TopAlbumsQuery,
+                                filter = YouTube.SearchFilter.FILTER_ALBUM,
+                            )
+                        if (albums.isNotEmpty()) {
+                            publishUpdate { it.copy(searchedAlbums = albums) }
+                        }
+                    }
+
+                    launch {
+                        val songs =
+                            runCatching { loadSuggestedSongs() }
+                                .onFailure { if (it is CancellationException) throw it }
+                                .getOrDefault(emptyList())
+                        if (songs.isNotEmpty()) {
+                            publishUpdate { it.copy(suggestedSongs = songs) }
+                        }
+                    }
+
+                    launch {
+                        val artists =
+                            runCatching { loadSuggestedArtists() }
+                                .onFailure { if (it is CancellationException) throw it }
+                                .getOrDefault(emptyList())
+                        if (artists.isNotEmpty()) {
+                            publishUpdate { it.copy(suggestedArtists = artists) }
+                        }
+                    }
+                }
+
+                if (!hasAnySuccess) {
+                    send(Result.failure(firstFailure ?: IllegalStateException("Failed to load discovery")))
+                }
+            }.flowOn(Dispatchers.IO)
+
         suspend fun loadDiscovery(): Result<SearchDiscoveryData> =
             withContext(Dispatchers.IO) {
                 try {

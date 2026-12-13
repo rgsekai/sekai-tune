@@ -70,28 +70,34 @@ class SearchDiscoveryViewModel
         private fun load(force: Boolean = false) {
             if (!force && loadJob?.isActive == true) return
             loadJob?.cancel()
-            _state.value = SearchDiscoveryScreenState.Loading
+            if (_state.value !is SearchDiscoveryScreenState.Success || force) {
+                _state.value = SearchDiscoveryScreenState.Loading
+            }
             loadJob =
                 viewModelScope.launch {
-                    _state.value =
-                        try {
-                            loadSearchDiscovery()
-                                .fold(
-                                    onSuccess = { data ->
-                                        if (data.isEmpty) {
-                                            SearchDiscoveryScreenState.Empty
-                                        } else {
-                                            SearchDiscoveryScreenState.Success(data)
-                                        }
-                                    },
-                                    onFailure = {
-                                        SearchDiscoveryScreenState.Error(R.string.error_unknown)
-                                    },
-                                )
-                        } catch (throwable: Throwable) {
-                            if (throwable is CancellationException) throw throwable
-                            SearchDiscoveryScreenState.Error(R.string.error_unknown)
+                    try {
+                        loadSearchDiscovery.observe().collect { result ->
+                            result.fold(
+                                onSuccess = { data ->
+                                    if (!data.isEmpty) {
+                                        _state.value = SearchDiscoveryScreenState.Success(data)
+                                    } else if (_state.value !is SearchDiscoveryScreenState.Success) {
+                                        _state.value = SearchDiscoveryScreenState.Empty
+                                    }
+                                },
+                                onFailure = {
+                                    if (_state.value !is SearchDiscoveryScreenState.Success) {
+                                        _state.value = SearchDiscoveryScreenState.Error(R.string.error_unknown)
+                                    }
+                                },
+                            )
                         }
+                    } catch (throwable: Throwable) {
+                        if (throwable is CancellationException) throw throwable
+                        if (_state.value !is SearchDiscoveryScreenState.Success) {
+                            _state.value = SearchDiscoveryScreenState.Error(R.string.error_unknown)
+                        }
+                    }
                 }
         }
     }
