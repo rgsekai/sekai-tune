@@ -30,6 +30,7 @@ data class AppIcon(
     @DrawableRes val previewDrawableResId: Int,
     val aliasClassName: String,
     val isDefault: Boolean,
+    val isCommunity: Boolean = false,
 )
 
 data class AppIconCatalog(
@@ -107,6 +108,7 @@ class AppIconRepository
                                     githubAuthorUrl = generated.githubAuthorUrl.takeIf(String::isNotBlank),
                                     previewDrawableResId = drawableResId,
                                     aliasClassName = generated.aliasClassName,
+                                    isCommunity = true,
                                     isDefault = false,
                                 )
                             } else null
@@ -201,6 +203,18 @@ class AppIconRepository
                         previewDrawableResId = R.drawable.ic_emerald_beat,
                         aliasClassName = "${context.packageName}.launcher.EmeraldBeatAlias",
                         isDefault = false,
+                    ),
+                )
+                add(
+                    AppIcon(
+                        id = "community_pixel_boy",
+                        name = "Pixel Boy",
+                        author = "Community",
+                        githubAuthorUrl = null,
+                        previewDrawableResId = R.drawable.ic_community_pixel_boy,
+                        aliasClassName = "${context.packageName}.launcher.CommunityPixelBoyAlias",
+                        isDefault = false,
+                        isCommunity = true,
                     ),
                 )
                 addAll(generatedIcons)

@@ -1,6 +1,8 @@
 # Community App Icon Guide
 
-Thank you for contributing a launcher icon to **Sekai Tune**! You can submit an icon either by opening a **Community App Icon** issue (`.github/ISSUE_TEMPLATE/community_icon.yml`) or by opening a Pull Request directly.
+Thank you for contributing a launcher icon to **Sekai Tune**! You can submit an icon either by opening a **[Community App Icon issue](https://github.com/rgsekai/sekai-tune/issues/new?template=community_icon.yml)** or by opening a Pull Request directly.
+
+[![Submit Community Icon](https://img.shields.io/badge/Submit_Community_Icon-Open_Issue_Template-2ea44f?style=for-the-badge&logo=github)](https://github.com/rgsekai/sekai-tune/issues/new?template=community_icon.yml)
 
 ---
 

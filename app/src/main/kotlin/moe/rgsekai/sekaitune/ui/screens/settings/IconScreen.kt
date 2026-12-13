@@ -306,6 +306,19 @@ private fun AppIconList(
     onSortOrderChange: (AppIconSortOrder) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val officialIcons =
+        remember(model.icons) {
+            (0 until model.icons.size)
+                .map { index -> model.icons[index] }
+                .filterNot { it.isCommunity }
+        }
+    val communityIcons =
+        remember(model.icons) {
+            (0 until model.icons.size)
+                .map { index -> model.icons[index] }
+                .filter { it.isCommunity }
+        }
+
     Box(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter,
@@ -322,11 +335,11 @@ private fun AppIconList(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(
-                count = model.icons.size,
-                key = { index -> model.icons[index].id },
+                count = officialIcons.size,
+                key = { index -> officialIcons[index].id },
                 contentType = { AppIconContentType },
             ) { index ->
-                val icon = model.icons[index]
+                val icon = officialIcons[index]
                 AppIconLogoTile(
                     icon = icon,
                     enabled = model.selectionInProgressId == null,
@@ -339,15 +352,43 @@ private fun AppIconList(
                 span = { GridItemSpan(3) },
                 contentType = CommunityNoticeContentType,
             ) {
+                val uriHandler = LocalUriHandler.current
                 SubmitCustomIconCard(
                     onOpenGuide = {
-                        onOpenAuthorProfile(ICON_GUIDE_URL)
+                        runCatching { uriHandler.openUri(ICON_GUIDE_URL) }
                     },
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp),
                 )
+            }
+            if (communityIcons.isNotEmpty()) {
+                item(
+                    key = "community_icons_header",
+                    span = { GridItemSpan(3) },
+                    contentType = IconSectionHeaderContentType,
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_icon_community),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                items(
+                    count = communityIcons.size,
+                    key = { index -> communityIcons[index].id },
+                    contentType = { AppIconContentType },
+                ) { index ->
+                    val icon = communityIcons[index]
+                    AppIconLogoTile(
+                        icon = icon,
+                        enabled = model.selectionInProgressId == null,
+                        isApplying = model.selectionInProgressId == icon.id,
+                        onClick = { onSelectIcon(icon.id) },
+                    )
+                }
             }
         }
     }

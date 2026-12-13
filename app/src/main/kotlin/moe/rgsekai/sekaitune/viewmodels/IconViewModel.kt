@@ -73,6 +73,7 @@ data class AppIconUiModel(
     @DrawableRes val previewDrawableResId: Int,
     val isSelected: Boolean,
     val isDefault: Boolean,
+    val isCommunity: Boolean = false,
 )
 
 @Immutable
@@ -200,6 +201,7 @@ class IconViewModel
                         previewDrawableResId = icon.previewDrawableResId,
                         isSelected = icon.id == selectedIconId,
                         isDefault = icon.isDefault,
+                        isCommunity = icon.isCommunity,
                     )
                 }
             return createSuccessState()
