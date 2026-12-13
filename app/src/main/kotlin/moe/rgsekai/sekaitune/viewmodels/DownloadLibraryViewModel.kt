@@ -351,9 +351,7 @@ class DownloadLibraryViewModel
                 if (selectedStorage.value == DownloadStorageType.IN_APP) {
                     manageDownloads.pause(section.songIds)
                 } else {
-                    section.entries.forEach { entry ->
-                        deviceDownloadRepository.pause(entry)
-                    }
+                    deviceDownloadRepository.pauseAll(section.entries)
                 }
             }
 
@@ -362,9 +360,7 @@ class DownloadLibraryViewModel
                 if (selectedStorage.value == DownloadStorageType.IN_APP) {
                     manageDownloads.resume(section.songIds)
                 } else {
-                    section.entries.forEach { entry ->
-                        deviceDownloadRepository.resume(entry)
-                    }
+                    deviceDownloadRepository.resumeAll(section.entries)
                 }
             }
 

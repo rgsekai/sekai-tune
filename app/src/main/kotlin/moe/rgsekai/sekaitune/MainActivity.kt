@@ -40,6 +40,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -145,6 +146,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -1736,6 +1739,43 @@ class MainActivity : ComponentActivity() {
 
                             var headerHeightPx by remember { mutableStateOf(0) }
                             val defaultHeaderHeightPx = with(LocalDensity.current) { (AppBarHeight + topInset).toPx() }
+                            val isLibraryRoute = navBackStackEntry?.destination?.route == Screens.Library.route
+                            var isLibraryHeaderVisible by remember { mutableStateOf(true) }
+                            LaunchedEffect(isLibraryRoute) {
+                                if (isLibraryRoute) {
+                                    isLibraryHeaderVisible = true
+                                }
+                            }
+                            val libraryHeaderCollapsedFraction by animateFloatAsState(
+                                targetValue = if (isLibraryHeaderVisible) 0f else 1f,
+                                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+                                label = "libraryHeaderCollapse",
+                            )
+                            val libraryHeaderNestedScroll =
+                                remember {
+                                    object : NestedScrollConnection {
+                                        override fun onPreScroll(
+                                            available: Offset,
+                                            source: NestedScrollSource,
+                                        ): Offset {
+                                            if (available.y > 6f) {
+                                                isLibraryHeaderVisible = true
+                                            }
+                                            return Offset.Zero
+                                        }
+
+                                        override fun onPostScroll(
+                                            consumed: Offset,
+                                            available: Offset,
+                                            source: NestedScrollSource,
+                                        ): Offset {
+                                            if (consumed.y < -6f) {
+                                                isLibraryHeaderVisible = false
+                                            }
+                                            return Offset.Zero
+                                        }
+                                    }
+                                }
                             LaunchedEffect(currentScrollBehavior, headerHeightPx) {
                                 val targetHeight = if (headerHeightPx > 0) headerHeightPx.toFloat() else defaultHeaderHeightPx
                                 val limit = -targetHeight
@@ -1758,7 +1798,6 @@ class MainActivity : ComponentActivity() {
                                         val shouldShowBlurBackground = false
 
                                         val surfaceColor = MaterialTheme.colorScheme.surface
-                                        val isLibraryRoute = navBackStackEntry?.destination?.route == Screens.Library.route
 
                                         Box(
                                             modifier =
@@ -1768,7 +1807,13 @@ class MainActivity : ComponentActivity() {
                                                     }.offset {
                                                         IntOffset(
                                                             x = 0,
-                                                            y = currentScrollBehavior.state.heightOffset.roundToInt(),
+                                                            y =
+                                                                if (isLibraryRoute) {
+                                                                    val h = if (headerHeightPx > 0) headerHeightPx.toFloat() else defaultHeaderHeightPx
+                                                                    (-h * libraryHeaderCollapsedFraction).roundToInt()
+                                                                } else {
+                                                                    currentScrollBehavior.state.heightOffset.roundToInt()
+                                                                },
                                                         )
                                                     },
                                         ) {
@@ -2444,16 +2489,11 @@ class MainActivity : ComponentActivity() {
                                                         Modifier
                                                     },
                                                 ).nestedScroll(
-                                                    // Step 2b: the NavHost-level connection now serves
-                                                    // ONLY shell-driven sub-screens (Album/Artist/
-                                                    // Playlist/...). Home and Search attach their own
-                                                    // per-route connection inside their screen, so a
-                                                    // departing screen's fling can no longer reach the
-                                                    // incoming route's header state (fling carry-over is
-                                                    // severed structurally). Library is self-contained
-                                                    // and OnlineSearchResult is gated by canScroll=false,
-                                                    // so routing them through this shared arm is harmless.
-                                                    topAppBarScrollBehavior.nestedScrollConnection,
+                                                    if (isLibraryRoute) {
+                                                        libraryHeaderNestedScroll
+                                                    } else {
+                                                        topAppBarScrollBehavior.nestedScrollConnection
+                                                    },
                                                 ),
                                     ) {
                                         navigationBuilder(

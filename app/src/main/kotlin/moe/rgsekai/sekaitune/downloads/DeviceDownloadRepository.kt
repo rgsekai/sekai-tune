@@ -29,11 +29,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import moe.rgsekai.sekaitune.download.DeviceDownloadQueueStore
+import moe.rgsekai.sekaitune.download.PausedDeviceDownload
 import moe.rgsekai.sekaitune.download.PausedDeviceDownloadStore
 import moe.rgsekai.sekaitune.download.PlaylistDownloadCoordinatorWorker
+import moe.rgsekai.sekaitune.download.QueuedDeviceDownload
 import moe.rgsekai.sekaitune.download.QueuedDeviceDownloadStatus
 import moe.rgsekai.sekaitune.download.SaveToDeviceActionReceiver
 import moe.rgsekai.sekaitune.download.TAG_SAVE_TO_DEVICE
+import moe.rgsekai.sekaitune.download.enqueueSaveToDeviceBatch
 import moe.rgsekai.sekaitune.download.startDownload
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.ui.utils.formatFileSize
@@ -271,6 +274,85 @@ class DeviceDownloadRepository
 
         fun retry(entry: DownloadEntryUiModel) {
             resume(entry)
+        }
+
+        fun pauseAll(entries: List<DownloadEntryUiModel>) {
+            val targets = entries.filterNot { it.failed }
+            if (targets.isEmpty()) return
+
+            workManager.cancelUniqueWork(PlaylistDownloadCoordinatorWorker.UNIQUE_WORK_NAME)
+            workManager.cancelAllWorkByTag(TAG_SAVE_TO_DEVICE)
+
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(PlaylistDownloadCoordinatorWorker.COORDINATOR_NOTIFICATION_ID)
+
+            val songIds = HashSet<String>(targets.size)
+            val pausedItems = ArrayList<PausedDeviceDownload>(targets.size)
+            val now = System.currentTimeMillis()
+            for (entry in targets) {
+                val songId = entry.songIds.firstOrNull()
+                    ?: entry.id.removePrefix("paused_").removePrefix("queue_")
+                songIds.add(songId)
+                val existing = pausedStore.get(songId)
+                val artist = existing?.artist
+                    ?: entry.supportingText?.substringBefore(" •")
+                    ?: "Unknown Artist"
+                val title = existing?.title ?: entry.title
+                pausedItems.add(
+                    PausedDeviceDownload(
+                        songId = songId,
+                        title = title,
+                        artist = artist,
+                        bytesWritten = existing?.bytesWritten ?: 0L,
+                        totalBytes = existing?.totalBytes ?: 0L,
+                        progress = entry.percent,
+                        format = existing?.format ?: "mp3",
+                        dateModified = now,
+                    )
+                )
+            }
+            queueStore.removeAll(songIds)
+            pausedStore.saveAllPaused(pausedItems)
+        }
+
+        fun resumeAll(entries: List<DownloadEntryUiModel>) {
+            val targets = entries.filterNot { it.failed }
+            if (targets.isEmpty()) return
+
+            val idsToClear = HashSet<String>(targets.size * 4)
+            val songIds = HashSet<String>(targets.size)
+            val batchItems = ArrayList<QueuedDeviceDownload>(targets.size)
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            for (entry in targets) {
+                val songId = entry.songIds.firstOrNull()
+                    ?: entry.id.removePrefix("paused_").removePrefix("queue_")
+                songIds.add(songId)
+                idsToClear.add(songId)
+                idsToClear.add(entry.id)
+                idsToClear.add("paused_$songId")
+                idsToClear.add("queue_$songId")
+
+                val paused = pausedStore.get(songId)
+                if (paused != null) {
+                    notificationManager.cancel(SaveToDeviceActionReceiver.getPausedNotificationId(songId))
+                }
+                val title = paused?.title ?: entry.title
+                val artist = paused?.artist
+                    ?: entry.supportingText?.substringBefore(" •")
+                    ?: "Unknown Artist"
+                batchItems.add(
+                    QueuedDeviceDownload(
+                        songId = songId,
+                        title = title,
+                        artist = artist,
+                    )
+                )
+            }
+
+            dismissedWorkIds.update { it - idsToClear }
+            pausedStore.removeAll(songIds)
+            enqueueSaveToDeviceBatch(context, batchItems)
         }
 
         fun cancel(workId: String) {

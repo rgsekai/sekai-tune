@@ -51,7 +51,8 @@ data class DownloadSectionUiModel(
     val entries: List<DownloadEntryUiModel>,
 ) {
     val songIds: List<String> = entries.flatMap(DownloadEntryUiModel::songIds).distinct()
-    val paused: Boolean = entries.isNotEmpty() && entries.all(DownloadEntryUiModel::paused)
+    private val nonFailedEntries: List<DownloadEntryUiModel> = entries.filterNot(DownloadEntryUiModel::failed)
+    val paused: Boolean = nonFailedEntries.isNotEmpty() && nonFailedEntries.all(DownloadEntryUiModel::paused)
     val percent: Int =
         entries
             .map(DownloadEntryUiModel::progress)

@@ -129,6 +129,27 @@ class PausedDeviceDownloadStore
             }
         }
 
+        @Synchronized
+        fun saveAllPaused(items: List<PausedDeviceDownload>) {
+            if (items.isEmpty()) return
+            ensureInitialized()
+            val newIds = items.mapTo(HashSet()) { it.songId }
+            val current = getAllFromPrefs().filterNot { it.songId in newIds } + items
+            persist(current)
+            _pausedFlow.value = current
+        }
+
+        @Synchronized
+        fun removeAll(songIds: Set<String>) {
+            if (songIds.isEmpty()) return
+            ensureInitialized()
+            val current = getAllFromPrefs().toMutableList()
+            if (current.removeAll { it.songId in songIds }) {
+                persist(current)
+                _pausedFlow.value = current
+            }
+        }
+
         private fun persist(list: List<PausedDeviceDownload>) {
             try {
                 val array = JSONArray()

@@ -184,6 +184,17 @@ class DeviceDownloadQueueStore
         }
 
         @Synchronized
+        fun removeAll(songIds: Set<String>) {
+            if (songIds.isEmpty()) return
+            ensureInitialized()
+            val current = readFromPrefs().toMutableList()
+            if (current.removeAll { it.songId in songIds }) {
+                persist(current)
+                _queueFlow.value = current
+            }
+        }
+
+        @Synchronized
         fun clearFailed() {
             ensureInitialized()
             val current = readFromPrefs().toMutableList()

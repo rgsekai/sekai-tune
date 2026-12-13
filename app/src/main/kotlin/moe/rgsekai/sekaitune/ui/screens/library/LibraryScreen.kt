@@ -8,9 +8,11 @@
 package moe.rgsekai.sekaitune.ui.screens.library
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,8 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -126,8 +126,12 @@ fun LibraryScreen(navController: NavController) {
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
 
-    var headerHeightPx by remember { mutableIntStateOf(0) }
-    var headerOffsetPx by remember { mutableFloatStateOf(0f) }
+    var isHeaderVisible by remember { mutableStateOf(true) }
+    val headerCollapsedFraction by animateFloatAsState(
+        targetValue = if (isHeaderVisible) 0f else 1f,
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        label = "libraryChipsCollapse",
+    )
 
     val headerNestedScrollConnection =
         remember {
@@ -137,8 +141,8 @@ fun LibraryScreen(navController: NavController) {
                     source: NestedScrollSource,
                 ): Offset {
                     // Show immediately while scrolling up
-                    if (available.y > 0f && headerHeightPx > 0) {
-                        headerOffsetPx = (headerOffsetPx + available.y).coerceIn(-headerHeightPx.toFloat(), 0f)
+                    if (available.y > 6f) {
+                        isHeaderVisible = true
                     }
                     return Offset.Zero
                 }
@@ -148,9 +152,9 @@ fun LibraryScreen(navController: NavController) {
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
-                    // Collapse smoothly as list scrolls down
-                    if (consumed.y < 0f && headerHeightPx > 0) {
-                        headerOffsetPx = (headerOffsetPx + consumed.y).coerceIn(-headerHeightPx.toFloat(), 0f)
+                    // Hide smoothly when scrolling down
+                    if (consumed.y < -6f) {
+                        isHeaderVisible = false
                     }
                     return Offset.Zero
                 }
@@ -216,10 +220,10 @@ fun LibraryScreen(navController: NavController) {
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
-                            headerHeightPx = placeable.height
-                            val visibleHeight = (placeable.height + headerOffsetPx.roundToInt()).coerceAtLeast(0)
+                            val offsetPx = (-placeable.height * headerCollapsedFraction).roundToInt()
+                            val visibleHeight = (placeable.height + offsetPx).coerceAtLeast(0)
                             layout(placeable.width, visibleHeight) {
-                                placeable.placeRelative(0, headerOffsetPx.roundToInt())
+                                placeable.placeRelative(0, offsetPx)
                             }
                         },
             ) {
