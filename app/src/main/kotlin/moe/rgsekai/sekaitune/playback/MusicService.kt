@@ -214,6 +214,7 @@ import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.playback.audio.AudioOutputDetector
 import moe.rgsekai.sekaitune.playback.audio.SpatialAudioProcessor
 import moe.rgsekai.sekaitune.constants.SmartTrimmerKey
+import moe.rgsekai.sekaitune.constants.SmartTrimmerPercentKey
 import moe.rgsekai.sekaitune.utils.isTvDevice
 import moe.rgsekai.sekaitune.constants.StopMusicOnTaskClearKey
 import moe.rgsekai.sekaitune.constants.SyncLikesToSpotifyKey
@@ -1707,18 +1708,26 @@ class MusicService :
                 normalizeFactor.value = factor
             }
 
-        dataStore.data
-            .map { prefs ->
-                (prefs[SmartTrimmerKey] ?: isTvDevice()) to (prefs[MaxSongCacheSizeKey] ?: 1024)
-            }.debounce(300)
-            .distinctUntilChanged()
-            .collectLatest(ioScope) { (enabled, maxSongCacheSizeMb) ->
+        combine(
+            dataStore.data
+                .map { prefs ->
+                    Triple(
+                        prefs[SmartTrimmerKey] ?: isTvDevice(),
+                        prefs[MaxSongCacheSizeKey] ?: 1024,
+                        (prefs[SmartTrimmerPercentKey] ?: 20).coerceIn(0, 60),
+                    )
+                }.distinctUntilChanged(),
+            smartTrimmerCheckTrigger,
+        ) { settings, _ ->
+            settings
+        }.debounce(300)
+            .collectLatest(ioScope) { (enabled, maxSongCacheSizeMb, trimPercent) ->
                 if (!enabled) return@collectLatest
                 if (maxSongCacheSizeMb <= 0 || maxSongCacheSizeMb == -1) return@collectLatest
                 val bytesPerMb = 1024L * 1024L
                 val safeSizeMb = maxSongCacheSizeMb.toLong().coerceAtMost(Long.MAX_VALUE / bytesPerMb)
                 val limitBytes = safeSizeMb * bytesPerMb
-                trimPlayerCacheToBytes(limitBytes)
+                trimPlayerCacheToBytes(limitBytes, trimPercent)
             }
 
         scope.launch(Dispatchers.IO) {
@@ -7154,6 +7163,7 @@ class MusicService :
         lastTransitionMediaId = mediaItem?.mediaId
         Timber.tag("PlaybackTiming").i("[PlaybackTiming] onMediaItemTransition for %s (reason=%d) at elapsedRealtime=%d", lastTransitionMediaId, reason, lastTransitionTimeMs)
         super.onMediaItemTransition(mediaItem, reason)
+        smartTrimmerCheckTrigger.value = android.os.SystemClock.elapsedRealtime()
         updateNotification()
 
         val isRadioItem = mediaItem?.isRadio == true
@@ -8249,14 +8259,24 @@ class MusicService :
     }
 
 
-    private suspend fun trimPlayerCacheToBytes(limitBytes: Long) {
+    private val smartTrimmerCheckTrigger = MutableStateFlow(0L)
+
+    private suspend fun trimPlayerCacheToBytes(
+        limitBytes: Long,
+        trimPercent: Int,
+    ) {
         if (limitBytes <= 0L) return
+
+        val safePercent = trimPercent.coerceIn(0, 60)
+        val triggerBytes = if (safePercent > 0) (limitBytes * 95L) / 100L else limitBytes
+        val targetBytes = (limitBytes * (100L - safePercent)) / 100L
 
         withContext(Dispatchers.IO) {
             val cacheDir = StorageLocationRepository.cacheDirectory(this@MusicService, StorageFolderKind.SONG_CACHE)
             val currentSpace = runCatching { playerCache.cacheSpace }.getOrNull() ?: 0L
             var totalBytes = if (currentSpace > 0L) currentSpace else cacheDir.directorySizeBytes()
-            if (totalBytes <= limitBytes) return@withContext
+            if (safePercent > 0 && totalBytes < triggerBytes) return@withContext
+            if (safePercent == 0 && totalBytes <= limitBytes) return@withContext
 
             data class Candidate(
                 val key: String,
@@ -8279,7 +8299,7 @@ class MusicService :
                 }.getOrNull().orEmpty()
 
             for (candidate in candidates) {
-                if (totalBytes <= limitBytes) break
+                if (totalBytes <= targetBytes) break
                 val removedSize = candidate.sizeBytes.coerceAtLeast(0L)
                 runCatching { playerCache.removeResource(candidate.key) }
                 totalBytes -= removedSize

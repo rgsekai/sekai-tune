@@ -40,6 +40,7 @@ import androidx.compose.material3.ModalBottomSheet
 import moe.rgsekai.sekaitune.ui.component.GlassModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -77,6 +78,7 @@ import moe.rgsekai.sekaitune.constants.MaxCanvasCacheSizeKey
 import moe.rgsekai.sekaitune.constants.MaxImageCacheSizeKey
 import moe.rgsekai.sekaitune.constants.MaxSongCacheSizeKey
 import moe.rgsekai.sekaitune.constants.SmartTrimmerKey
+import moe.rgsekai.sekaitune.constants.SmartTrimmerPercentKey
 import moe.rgsekai.sekaitune.extensions.directorySizeBytes
 import moe.rgsekai.sekaitune.extensions.tryOrNull
 import moe.rgsekai.sekaitune.storage.StorageFolderKind
@@ -93,6 +95,7 @@ import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.ui.utils.backToMain
 import moe.rgsekai.sekaitune.ui.utils.formatFileSize
 import moe.rgsekai.sekaitune.utils.rememberPreference
+import kotlin.math.roundToInt
 import moe.rgsekai.sekaitune.viewmodels.StorageCacheClearUiKind
 import moe.rgsekai.sekaitune.viewmodels.StorageCacheClearUiModel
 import moe.rgsekai.sekaitune.viewmodels.StorageFolderUiModel
@@ -157,6 +160,11 @@ fun StorageSettings(
         rememberPreference(
             key = SmartTrimmerKey,
             defaultValue = isTv,
+        )
+    val (smartTrimmerPercent, onSmartTrimmerPercentChange) =
+        rememberPreference(
+            key = SmartTrimmerPercentKey,
+            defaultValue = 20,
         )
 
     LaunchedEffect(isTv) {
@@ -339,8 +347,10 @@ fun StorageSettings(
             StorageFolderSection(
                 state = screenState,
                 smartTrimmer = smartTrimmer,
+                smartTrimmerPercent = smartTrimmerPercent.coerceIn(0, 60),
                 isSmartTrimmerAvailable = isSmartTrimmerAvailable,
                 onSmartTrimmerChange = onSmartTrimmerChange,
+                onSmartTrimmerPercentChange = onSmartTrimmerPercentChange,
                 onSelectFolder = viewModel::openStorageLocationPicker,
             )
 
@@ -598,8 +608,10 @@ fun StorageSettings(
 private fun StorageFolderSection(
     state: StorageSettingsScreenState,
     smartTrimmer: Boolean,
+    smartTrimmerPercent: Int,
     isSmartTrimmerAvailable: Boolean,
     onSmartTrimmerChange: (Boolean) -> Unit,
+    onSmartTrimmerPercentChange: (Int) -> Unit,
     onSelectFolder: () -> Unit,
 ) {
     val isTv = LocalIsTv.current
@@ -661,7 +673,70 @@ private fun StorageFolderSection(
                     isEnabled = isSmartTrimmerAvailable,
                 )
             }
+            if (smartTrimmer && isSmartTrimmerAvailable) {
+                item {
+                    SmartTrimmerPercentPreference(
+                        percent = smartTrimmerPercent,
+                        onPercentChange = onSmartTrimmerPercentChange,
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SmartTrimmerPercentPreference(
+    percent: Int,
+    onPercentChange: (Int) -> Unit,
+) {
+    val safePercent = percent.coerceIn(0, 60)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Trim oldest cache",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Surface(
+                shape = androidx.compose.foundation.shape.CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(
+                    text = "$safePercent%",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+        }
+        Text(
+            text =
+                if (safePercent == 0) {
+                    "Keeps cache under the configured max limit."
+                } else {
+                    "Deletes the oldest $safePercent% of cached items when cache reaches 95%."
+                },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+            value = safePercent.toFloat(),
+            onValueChange = { onPercentChange(it.roundToInt().coerceIn(0, 60)) },
+            valueRange = 0f..60f,
+            steps = 11,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

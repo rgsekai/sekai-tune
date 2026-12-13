@@ -362,6 +362,7 @@ class App :
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val smartTrimmer = dataStore[SmartTrimmerKey] ?: isTvDevice()
+        val smartTrimmerPercent = (dataStore[SmartTrimmerPercentKey] ?: 20).coerceIn(0, 60)
         val imageCacheConfig = resolveImageDiskCacheConfig(dataStore[MaxImageCacheSizeKey])
 
         val diskCache =
@@ -372,7 +373,7 @@ class App :
                 .build()
 
         if (smartTrimmer && imageCacheConfig.policy == CachePolicy.ENABLED && didRunImageCacheTrim.compareAndSet(false, true)) {
-            applicationScope.launch(Dispatchers.IO) { trimImageDiskCache(diskCache) }
+            applicationScope.launch(Dispatchers.IO) { trimImageDiskCache(diskCache, smartTrimmerPercent) }
         }
 
         val baseOkHttpClient = okhttp3.OkHttpClient.Builder()
@@ -396,10 +397,17 @@ class App :
             .build()
     }
 
-    private fun trimImageDiskCache(diskCache: DiskCache) {
+    private fun trimImageDiskCache(
+        diskCache: DiskCache,
+        trimPercent: Int,
+    ) {
         try {
             val limitBytes = diskCache.maxSize
             if (limitBytes <= 0L || limitBytes == Long.MAX_VALUE) return
+
+            val safePercent = trimPercent.coerceIn(0, 60)
+            val triggerBytes = if (safePercent > 0) (limitBytes * 95L) / 100L else limitBytes
+            val targetBytes = (limitBytes * (100L - safePercent)) / 100L
 
             val dir = java.io.File(diskCache.directory.toString())
             if (!dir.exists()) return
@@ -411,10 +419,11 @@ class App :
                     .sortedBy { it.lastModified() }
                     .toList()
             var currentSize = files.sumOf { it.length() }
-            if (currentSize <= limitBytes) return
+            if (safePercent > 0 && currentSize < triggerBytes) return
+            if (safePercent == 0 && currentSize <= limitBytes) return
 
             for (file in files) {
-                if (currentSize <= limitBytes) break
+                if (currentSize <= targetBytes) break
                 val size = file.length()
                 if (runCatching { file.delete() }.getOrDefault(false)) currentSize -= size
             }
