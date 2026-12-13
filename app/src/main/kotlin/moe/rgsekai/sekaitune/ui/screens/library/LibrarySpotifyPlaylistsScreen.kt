@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -174,7 +175,7 @@ fun LibrarySpotifyPlaylistsScreen(
             if (activeSection == SpotifySection.PLAYLISTS) {
                 item(key = "spotify_liked_songs", contentType = "spotify_playlist") {
                     SpotifyLikedSongsBentoCard(
-                        trackCount = likedSongsPlaylist.trackCount,
+                        trackCount = likedSongsCount,
                         onClick = { navController.navigate("spotify_playlist/${likedSongsPlaylist.id}") },
                     )
                 }
@@ -253,7 +254,6 @@ fun LibrarySpotifyPlaylistsScreen(
             }
         }
     }
-}
 
 @Composable
 private fun SpotifyBentoHeaderCard(
