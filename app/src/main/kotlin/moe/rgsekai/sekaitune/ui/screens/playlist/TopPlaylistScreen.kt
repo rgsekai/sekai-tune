@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -159,6 +160,7 @@ fun TopPlaylistScreen(
     val maxSize = viewModel.top
 
     val songs by viewModel.topSongs.collectAsState(null)
+    val isLoading by viewModel.isLoading.collectAsState()
     val mutableSongs = remember { mutableStateListOf<Song>() }
 
     val likeLength =
@@ -401,15 +403,27 @@ fun TopPlaylistScreen(
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
         ) {
-            if (songs != null) {
-                if (songs!!.isEmpty()) {
-                    item {
-                        EmptyPlaceholder(
-                            icon = R.drawable.music_note,
-                            text = stringResource(R.string.playlist_is_empty),
-                        )
+            if (songs == null || (isLoading && songs.orEmpty().isEmpty())) {
+                item {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = coverHeight + 48.dp, bottom = 48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularWavyProgressIndicator()
                     }
-                } else {
+                }
+            } else if (songs!!.isEmpty()) {
+                item {
+                    EmptyPlaceholder(
+                        icon = R.drawable.music_note,
+                        text = stringResource(R.string.playlist_is_empty),
+                        modifier = Modifier.padding(top = coverHeight),
+                    )
+                }
+            } else {
                     if (!isSearching) {
                         // Hero Header Item
                         item(key = "header") {
@@ -690,7 +704,6 @@ fun TopPlaylistScreen(
                     }
                 }
             }
-        }
 
         DraggableScrollbar(
             modifier =

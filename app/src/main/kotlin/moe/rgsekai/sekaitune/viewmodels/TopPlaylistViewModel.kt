@@ -16,7 +16,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import moe.rgsekai.sekaitune.constants.MyTopFilter
 import moe.rgsekai.sekaitune.db.MusicDatabase
@@ -34,12 +36,16 @@ class TopPlaylistViewModel
 
         val topPeriod = MutableStateFlow(MyTopFilter.ALL_TIME)
 
+        private val _isLoading = MutableStateFlow(true)
+        val isLoading = _isLoading.asStateFlow()
+
         @OptIn(ExperimentalCoroutinesApi::class)
         val topSongs =
             topPeriod
                 .flatMapLatest { period ->
                     database.mostPlayedSongs(period.toTimeMillis(), top.toInt())
-                }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+                }.onEach { _isLoading.value = false }
+                .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
     }
 
 

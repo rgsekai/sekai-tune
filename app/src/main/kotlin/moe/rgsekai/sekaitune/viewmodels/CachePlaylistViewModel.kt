@@ -40,6 +40,9 @@ class CachePlaylistViewModel
         private val _cachedSongs = MutableStateFlow<List<Song>>(emptyList())
         val cachedSongs: StateFlow<List<Song>> = _cachedSongs
 
+        private val _isLoading = MutableStateFlow(true)
+        val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
         init {
             viewModelScope.launch(Dispatchers.IO) {
                 while (true) {
@@ -76,6 +79,7 @@ class CachePlaylistViewModel
                             .filter { it.song.dateDownload != null }
                             .sortedByDescending { it.song.dateDownload }
                             .filterExplicit(hideExplicit)
+                    _isLoading.value = false
 
                     delay(1000)
                 }

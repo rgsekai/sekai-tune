@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.constants.AutoPlaylistSongSortDescendingKey
@@ -219,6 +220,9 @@ class AutoPlaylistViewModel
                 AutoPlaylistSongSortType.PLAY_TIME -> SongSortType.PLAY_TIME
             }
 
+        private val _isLoading = MutableStateFlow(true)
+        val isLoading = _isLoading.asStateFlow()
+
         @OptIn(ExperimentalCoroutinesApi::class)
         val likedSongs =
             context.dataStore.data
@@ -285,7 +289,8 @@ class AutoPlaylistViewModel
                             MutableStateFlow(emptyList())
                         }
                     }
-                }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+                }.onEach { _isLoading.value = false }
+                .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
         fun launchUploadPicker() {
             viewModelScope.launch {
                 _uploadEvent.emit(UploadEvent.LaunchFilePicker)

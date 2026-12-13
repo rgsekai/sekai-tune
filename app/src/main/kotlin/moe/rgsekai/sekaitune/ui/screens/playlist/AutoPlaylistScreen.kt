@@ -16,6 +16,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -40,13 +41,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import moe.rgsekai.sekaitune.ui.component.PlaylistHeroBackdrop
 import moe.rgsekai.sekaitune.ui.component.PlaylistHeroTitleArea
@@ -73,8 +75,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -85,7 +85,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -155,7 +154,6 @@ import moe.rgsekai.sekaitune.ui.theme.PlayerColorExtractor
 import moe.rgsekai.sekaitune.ui.utils.HeaderDownloadItem
 import moe.rgsekai.sekaitune.ui.utils.HeaderDownloadProgressIndicator
 import moe.rgsekai.sekaitune.ui.utils.HeaderDownloadState
-import moe.rgsekai.sekaitune.ui.utils.ItemWrapper
 import moe.rgsekai.sekaitune.ui.utils.backToMain
 import moe.rgsekai.sekaitune.ui.utils.formatFileSize
 import moe.rgsekai.sekaitune.ui.utils.headerDownloadState
@@ -207,6 +205,7 @@ fun AutoPlaylistScreen(
         }
 
     val songs by viewModel.likedSongs.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
     var isSearching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf(TextFieldValue()) }
@@ -262,14 +261,10 @@ fun AutoPlaylistScreen(
             else -> PlaylistType.OTHER
         }
 
-    val wrappedSongs =
-        remember(songs) {
-            songs.map { item -> ItemWrapper(item) }.toMutableStateList()
-        }
-
+    var selectedSongIds by remember { mutableStateOf(emptySet<String>()) }
     var selection by remember { mutableStateOf(false) }
-    val selectedCount by remember(wrappedSongs) {
-        derivedStateOf { wrappedSongs.count { it.isSelected } }
+    val selectedCount by remember(songs, selectedSongIds) {
+        derivedStateOf { songs.count { it.id in selectedSongIds } }
     }
 
     LaunchedEffect(selection, selectedCount) {
@@ -286,7 +281,7 @@ fun AutoPlaylistScreen(
     } else if (selection) {
         BackHandler {
             selection = false
-            wrappedSongs.forEach { it.isSelected = false }
+            selectedSongIds = emptySet()
         }
     }
 
@@ -361,13 +356,12 @@ fun AutoPlaylistScreen(
     }
 
     val filteredSongs =
-        remember(wrappedSongs, query) {
+        remember(songs, query) {
             val searchQuery = query.text.trim()
             if (searchQuery.isEmpty()) {
-                wrappedSongs
+                songs
             } else {
-                wrappedSongs.filter { wrapper ->
-                    val song = wrapper.item
+                songs.filter { song ->
                     song.song.title.contains(searchQuery, true) ||
                         song.artists.any { it.name.contains(searchQuery, true) }
                 }
@@ -522,14 +516,32 @@ fun AutoPlaylistScreen(
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
         ) {
             if (playlistType != PlaylistType.UPLOADED && songs.isEmpty()) {
-                item(
-                    key = "empty",
-                    contentType = CONTENT_TYPE_EMPTY,
-                ) {
-                    EmptyPlaceholder(
-                        icon = R.drawable.music_note,
-                        text = stringResource(R.string.playlist_is_empty),
-                    )
+                if (isLoading) {
+                    item(
+                        key = "loading",
+                        contentType = CONTENT_TYPE_EMPTY,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = coverHeight + 48.dp, bottom = 48.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularWavyProgressIndicator()
+                        }
+                    }
+                } else {
+                    item(
+                        key = "empty",
+                        contentType = CONTENT_TYPE_EMPTY,
+                    ) {
+                        EmptyPlaceholder(
+                            icon = R.drawable.music_note,
+                            text = stringResource(R.string.playlist_is_empty),
+                            modifier = Modifier.padding(top = coverHeight),
+                        )
+                    }
                 }
             } else {
                 if (!isSearching && songs.isNotEmpty()) {
@@ -554,178 +566,215 @@ fun AutoPlaylistScreen(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            // Action buttons row
-                            Row(
+                            // Bento UI Action Controls
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
                             ) {
-                                ToggleButton(
-                                    checked = downloadState == HeaderDownloadState.Completed,
-                                    onCheckedChange = {
-                                        val currentDownloadState = downloadState
-                                        when (currentDownloadState) {
-                                            HeaderDownloadState.Completed -> {
-                                                showRemoveDownloadDialog = true
-                                            }
+                                Row(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    // 1. Download / Offline (Circle)
+                                    val isCompleted = downloadState == HeaderDownloadState.Completed
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            when (val currentDownloadState = downloadState) {
+                                                HeaderDownloadState.Completed -> {
+                                                    showRemoveDownloadDialog = true
+                                                }
 
-                                            is HeaderDownloadState.Partial -> {
-                                                val songIds = songs.map { it.song.id }
-                                                if (currentDownloadState.paused) {
-                                                    sendResumeDownloads(context, songIds)
-                                                } else {
-                                                    sendPauseDownloads(context, songIds)
+                                                is HeaderDownloadState.Partial -> {
+                                                    if (currentDownloadState.isDownloading) {
+                                                        val songIds = songs.map { it.song.id }
+                                                        if (currentDownloadState.paused) {
+                                                            sendResumeDownloads(context, songIds)
+                                                        } else {
+                                                            sendPauseDownloads(context, songIds)
+                                                        }
+                                                    } else {
+                                                        viewModel.downloadPlaylist(
+                                                            songs = songs,
+                                                            downloads = downloads,
+                                                            onToast = { msg ->
+                                                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                                            },
+                                                        )
+                                                    }
+                                                }
+
+                                                HeaderDownloadState.None -> {
+                                                    viewModel.downloadPlaylist(
+                                                        songs = songs,
+                                                        downloads = downloads,
+                                                        onToast = { msg ->
+                                                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                                        },
+                                                    )
                                                 }
                                             }
+                                        },
+                                        modifier = Modifier.size(48.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
+                                        contentColor =
+                                            if (isCompleted) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            when (val state = downloadState) {
+                                                HeaderDownloadState.Completed -> {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.offline),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(22.dp),
+                                                    )
+                                                }
 
-                                            HeaderDownloadState.None -> {
-                                                viewModel.downloadPlaylist(
-                                                    songs = songs,
-                                                    downloads = downloads,
-                                                    onToast = { msg ->
-                                                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                                                    },
-                                                )
+                                                is HeaderDownloadState.Partial -> {
+                                                    if (state.isDownloading) {
+                                                        HeaderDownloadProgressIndicator(
+                                                            progress = state.progress,
+                                                            paused = state.paused,
+                                                        )
+                                                    } else {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.download),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(22.dp),
+                                                        )
+                                                    }
+                                                }
+
+                                                else -> {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.download),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(22.dp),
+                                                    )
+                                                }
                                             }
                                         }
-                                    },
-                                    modifier = Modifier.size(48.dp),
-                                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                                    colors =
-                                        ToggleButtonDefaults.toggleButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            checkedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            checkedContentColor = MaterialTheme.colorScheme.primary,
-                                        ),
-                                ) {
-                                    val state = downloadState
-                                    when (state) {
-                                        HeaderDownloadState.Completed -> {
-                                            Icon(
-                                                painter = painterResource(R.drawable.offline),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        }
+                                    }
 
-                                        is HeaderDownloadState.Partial -> {
-                                            HeaderDownloadProgressIndicator(
-                                                progress = state.progress,
-                                                paused = state.paused,
+                                    // 2. Play (Middle Rounded Pill)
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.playAll(
+                                                songs = songs,
+                                                shuffle = false,
+                                                onToast = { msg ->
+                                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                                },
+                                                onReady = { items ->
+                                                    playerConnection.playQueue(
+                                                        ListQueue(
+                                                            title = playlist,
+                                                            items = items,
+                                                        ),
+                                                    )
+                                                },
                                             )
-                                        }
-
-                                        else -> {
+                                        },
+                                        modifier =
+                                            Modifier
+                                                .weight(1f)
+                                                .height(48.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
                                             Icon(
-                                                painter = painterResource(R.drawable.download),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp),
+                                                painter = painterResource(R.drawable.play),
+                                                contentDescription = stringResource(R.string.play),
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                            Spacer(modifier = Modifier.size(6.dp))
+                                            Text(
+                                                text = stringResource(R.string.play),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
                                             )
                                         }
                                     }
-                                }
 
-                                ToggleButton(
-                                    checked = false,
-                                    onCheckedChange = {
-                                        viewModel.playAll(
-                                            songs = songs,
-                                            shuffle = false,
-                                            onToast = { msg ->
-                                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                                            },
-                                            onReady = { items ->
-                                                playerConnection.playQueue(
-                                                    ListQueue(
-                                                        title = playlist,
-                                                        items = items,
-                                                    ),
-                                                )
-                                            },
-                                        )
-                                    },
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .height(48.dp),
-                                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                                    colors =
-                                        ToggleButtonDefaults.toggleButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                        ),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.play),
-                                        contentDescription = stringResource(R.string.play),
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
+                                    // 3. Shuffle (Circle)
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.playAll(
+                                                songs = songs,
+                                                shuffle = true,
+                                                onToast = { msg ->
+                                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                                },
+                                                onReady = { items ->
+                                                    playerConnection.playQueue(
+                                                        ListQueue(
+                                                            title = playlist,
+                                                            items = items,
+                                                        ),
+                                                    )
+                                                },
+                                            )
+                                        },
+                                        modifier = Modifier.size(48.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.shuffle),
+                                                contentDescription = stringResource(R.string.shuffle),
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                    }
 
-                                ToggleButton(
-                                    checked = false,
-                                    onCheckedChange = {
-                                        viewModel.playAll(
-                                            songs = songs,
-                                            shuffle = true,
-                                            onToast = { msg ->
-                                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                                            },
-                                            onReady = { items ->
-                                                playerConnection.playQueue(
-                                                    ListQueue(
-                                                        title = playlist,
-                                                        items = items,
-                                                    ),
-                                                )
-                                            },
-                                        )
-                                    },
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .height(48.dp),
-                                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                                    colors =
-                                        ToggleButtonDefaults.toggleButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                        ),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.shuffle),
-                                        contentDescription = stringResource(R.string.shuffle),
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
-
-                                ToggleButton(
-                                    checked = false,
-                                    onCheckedChange = {
-                                        playerConnection.addToQueue(
-                                            items = songs.map { it.toMediaItem() },
-                                        )
-                                    },
-                                    modifier = Modifier.size(48.dp),
-                                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                                    colors =
-                                        ToggleButtonDefaults.toggleButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            checkedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                            checkedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.queue_music),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
+                                    // 4. Add to Queue (Circle)
+                                    Surface(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            playerConnection.addToQueue(
+                                                items = songs.map { it.toMediaItem() },
+                                            )
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(R.string.add_to_queue),
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        },
+                                        modifier = Modifier.size(48.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.queue_music),
+                                                contentDescription = stringResource(R.string.add_to_queue),
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
@@ -858,21 +907,23 @@ fun AutoPlaylistScreen(
                     // Song items
                     itemsIndexed(
                         items = filteredSongs,
-                        key = { _, song -> song.item.id },
+                        key = { _, song -> song.id },
                         contentType = { _, _ -> CONTENT_TYPE_SONG },
-                    ) { index, songWrapper ->
+                    ) { index, song ->
+                        val isSongSelected = song.id in selectedSongIds && selection
                         SongListItem(
-                            song = songWrapper.item,
-                            isActive = songWrapper.item.song.id == mediaMetadata?.id,
+                            song = song,
+                            isActive = song.song.id == mediaMetadata?.id,
                             isPlaying = isPlaying,
                             showInLibraryIcon = true,
+                            isSwipeable = !selection,
                             swipeContentBackgroundColor = animatedBackgroundColor,
                             trailingContent = {
                                 androidx.compose.material3.IconButton(
                                     onClick = {
                                         menuState.show {
                                             SongMenu(
-                                                originalSong = songWrapper.item,
+                                                originalSong = song,
                                                 navController = navController,
                                                 onDismiss = menuState::dismiss,
                                             )
@@ -885,19 +936,18 @@ fun AutoPlaylistScreen(
                                     )
                                 }
                             },
-                            isSelected = songWrapper.isSelected && selection,
+                            isSelected = isSongSelected,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
                                     .combinedClickable(
                                         onClick = {
                                             if (!selection || selectedCount == 0) {
-                                                if (songWrapper.item.song.id == mediaMetadata?.id) {
+                                                if (song.song.id == mediaMetadata?.id) {
                                                     playerConnection.player.togglePlayPause()
                                                 } else {
-                                                    val visibleSongs = filteredSongs.map { it.item }
                                                     viewModel.playTrack(
-                                                        songs = visibleSongs,
+                                                        songs = filteredSongs,
                                                         startIndex = index,
                                                         onToast = { msg ->
                                                             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
@@ -914,17 +964,26 @@ fun AutoPlaylistScreen(
                                                     )
                                                 }
                                             } else {
-                                                songWrapper.isSelected = !songWrapper.isSelected
+                                                selectedSongIds =
+                                                    if (song.id in selectedSongIds) {
+                                                        selectedSongIds - song.id
+                                                    } else {
+                                                        selectedSongIds + song.id
+                                                    }
                                             }
                                         },
                                         onLongClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             if (!selection) {
                                                 selection = true
-                                                wrappedSongs.forEach { it.isSelected = false }
-                                                songWrapper.isSelected = true
+                                                selectedSongIds = setOf(song.id)
                                             } else {
-                                                songWrapper.isSelected = !songWrapper.isSelected
+                                                selectedSongIds =
+                                                    if (song.id in selectedSongIds) {
+                                                        selectedSongIds - song.id
+                                                    } else {
+                                                        selectedSongIds + song.id
+                                                    }
                                             }
                                         },
                                     ).animateItem(),
@@ -1006,7 +1065,7 @@ fun AutoPlaylistScreen(
 
                                 selection -> {
                                     selection = false
-                                    wrappedSongs.forEach { it.isSelected = false }
+                                    selectedSongIds = emptySet()
                                 }
 
                                 else -> {
@@ -1033,18 +1092,18 @@ fun AutoPlaylistScreen(
                     if (selection) {
                         androidx.compose.material3.IconButton(
                             onClick = {
-                                if (selectedCount == wrappedSongs.size) {
-                                    wrappedSongs.forEach { it.isSelected = false }
+                                if (selectedCount == songs.size) {
+                                    selectedSongIds = emptySet()
                                     selection = false
                                 } else {
-                                    wrappedSongs.forEach { it.isSelected = true }
+                                    selectedSongIds = songs.map { it.id }.toSet()
                                 }
                             },
                         ) {
                             Icon(
                                 painter =
                                     painterResource(
-                                        if (selectedCount == wrappedSongs.size) R.drawable.deselect else R.drawable.select_all,
+                                        if (selectedCount == songs.size) R.drawable.deselect else R.drawable.select_all,
                                     ),
                                 contentDescription = null,
                             )
@@ -1054,14 +1113,11 @@ fun AutoPlaylistScreen(
                             onClick = {
                                 menuState.show {
                                     SelectionSongMenu(
-                                        songSelection =
-                                            wrappedSongs
-                                                .filter { it.isSelected }
-                                                .map { it.item },
+                                        songSelection = songs.filter { it.id in selectedSongIds },
                                         onDismiss = menuState::dismiss,
                                         clearAction = {
                                             selection = false
-                                            wrappedSongs.forEach { it.isSelected = false }
+                                            selectedSongIds = emptySet()
                                         },
                                     )
                                 }

@@ -25,6 +25,7 @@ sealed interface HeaderDownloadState {
     data class Partial(
         val progress: Float,
         val paused: Boolean,
+        val isDownloading: Boolean = false,
     ) : HeaderDownloadState
 }
 
@@ -97,6 +98,7 @@ fun headerDownloadState(
             HeaderDownloadState.Partial(
                 progress = (progressTotal / distinctCount).coerceIn(0f, 1f),
                 paused = hasPausedDownload && !hasRunningDownload,
+                isDownloading = hasRunningDownload || hasPausedDownload,
             )
         }
 

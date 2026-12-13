@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -88,6 +89,9 @@ class LocalPlaylistViewModel
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+        private val _isLoading = MutableStateFlow(true)
+        val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
         val playlistSongs: StateFlow<List<PlaylistSong>> =
             combine(
                 database.playlistSongs(playlistId),
@@ -125,7 +129,8 @@ class LocalPlaylistViewModel
                         visibleSongs.sortedBy { it.song.song.totalPlayTime }
                     }
                 }.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)
-            }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+            }.onEach { _isLoading.value = false }
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
         fun updateSortPreference(
             newSortType: PlaylistSongSortType,
