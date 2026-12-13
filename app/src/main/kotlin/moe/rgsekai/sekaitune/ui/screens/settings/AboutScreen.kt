@@ -1147,7 +1147,6 @@ private fun AboutCreatorSection(
                         val promptGreen = Color(0xFF3FB950)
                         val terminalText = Color(0xFFE6EDF3)
                         val terminalMuted = Color(0xFF8B949E)
-                        val terminalLink = Color(0xFF58A6FF)
 
                         val lastActiveText =
                             remember(profile?.lastActiveAt) {
@@ -1162,9 +1161,7 @@ private fun AboutCreatorSection(
                                     withStyle(SpanStyle(color = terminalText)) {
                                         append("  app: $appName | v${model.versionName} (${model.buildVariant})\n")
                                     }
-                                    withStyle(SpanStyle(color = terminalText)) { append("  repo: ") }
-                                    withStyle(SpanStyle(color = terminalLink)) { append("github.com/rgsekai/sekai-tune\n") }
-                                    withStyle(SpanStyle(color = terminalText)) { append("  ads: 0 | sponsors: skipped\n") }
+                                    withStyle(SpanStyle(color = terminalText)) { append("  ads: 0 | free for everyone\n") }
                                     withStyle(SpanStyle(color = terminalMuted)) { append("// last active: $lastActiveText\n") }
                                     withStyle(SpanStyle(color = promptGreen)) { append("$") }
                                 },

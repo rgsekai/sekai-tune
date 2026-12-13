@@ -27,6 +27,7 @@ import moe.rgsekai.sekaitune.constants.GitHubTotalDownloadsKey
 import moe.rgsekai.sekaitune.utils.dataStore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -98,10 +99,16 @@ class GitHubStatsRepository
                     if (response.status.isSuccess()) {
                         val body = response.bodyAsText()
                         val json = JSONObject(body)
-                        val latestEventTime = fetchLatestPublicEventTime()
+                        val candidates =
+                            listOfNotNull(
+                                fetchLatestRepoPushTime(),
+                                fetchLatestPublicEventTime(),
+                                json.optString("updated_at").takeIf { it.isNotBlank() },
+                            )
                         val lastActiveAt =
-                            latestEventTime
-                                ?: json.optString("updated_at").takeIf { it.isNotBlank() }
+                            candidates.maxByOrNull { ts ->
+                                runCatching { Instant.parse(ts) }.getOrElse { Instant.EPOCH }
+                            }
                         if (lastActiveAt != null) {
                             json.put("last_active_at", lastActiveAt)
                         }
@@ -120,6 +127,21 @@ class GitHubStatsRepository
 
                 cached
             }
+
+        private suspend fun fetchLatestRepoPushTime(): String? =
+            runCatching {
+                val response =
+                    client.get("https://api.github.com/repos/$GitHubOwner/$GitHubRepo") {
+                        headers {
+                            append("Accept", "application/vnd.github+json")
+                            append("User-Agent", "SekaiTune")
+                        }
+                    }
+                if (!response.status.isSuccess()) return@runCatching null
+                JSONObject(response.bodyAsText())
+                    .optString("pushed_at")
+                    .takeIf { it.isNotBlank() }
+            }.getOrNull()
 
         private suspend fun fetchLatestPublicEventTime(): String? =
             runCatching {
