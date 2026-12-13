@@ -9,83 +9,115 @@
 
 package moe.rgsekai.sekaitune.ui.screens.onboarding
 
-import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.google.common.collect.ImmutableList
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.about.GitHubProfile
-import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.onboarding.OnboardingEvent
 import moe.rgsekai.sekaitune.onboarding.OnboardingScreenState
 import moe.rgsekai.sekaitune.onboarding.OnboardingSocialLinkUiModel
 import moe.rgsekai.sekaitune.onboarding.OnboardingUiState
 import moe.rgsekai.sekaitune.onboarding.OnboardingViewModel
+import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.utils.isTvDevice
-
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
+import kotlin.math.roundToInt
 
 private const val GITHUB_REPO_URL = "https://github.com/rgsekai/sekai-tune"
+private const val GITHUB_PROFILE_URL = "https://github.com/rgsekai"
+
+private val DefaultGitHubProfile =
+    GitHubProfile(
+        login = "rgsekai",
+        name = "rgsekai",
+        avatarUrl = "",
+        profileUrl = GITHUB_PROFILE_URL,
+    )
+
+private val BgTop = Color(0xFF040506)
+private val BgMid = Color(0xFF080C0E)
+private val BgBottom = Color(0xFF0D1517)
+
+private val BentoMint = Color(0xFFD5F2E1)
+private val BentoYellow = Color(0xFFFAF0B8)
+private val BentoPink = Color(0xFFF6D6DF)
+private val DarkInk = Color(0xFF111315)
+private val MutedInk = Color(0xFF4A5056)
+private val MintAccent = Color(0xFF7CE2AD)
 
 @Composable
 fun OnboardingRoute(
@@ -139,6 +171,7 @@ fun OnboardingRoute(
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun OnboardingScreen(
     state: OnboardingScreenState,
@@ -152,39 +185,10 @@ fun OnboardingScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = Color(0xFF07040D),
+        containerColor = BgTop,
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // Background Theme - Subtle Liquid Purple from bottom fading to pitch black at top
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                // Vertical gradient: top is pitch black/deep dark, bottom is a gentle subtle dark purple
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF020104), // Pure deep dark top
-                            Color(0xFF050308),
-                            Color(0xFF0A0512),
-                            Color(0xFF10071C),
-                            Color(0xFF160A26), // Subtle, refined dark purple bottom
-                        ),
-                    ),
-                )
-
-                // Soft subtle ambient purple aura rising from the bottom
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF4C217D).copy(alpha = 0.18f),
-                            Color(0xFF2B104A).copy(alpha = 0.08f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.5f, size.height * 0.95f),
-                        radius = size.width * 0.85f,
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.95f),
-                    radius = size.width * 0.85f,
-                )
-            }
+            OnboardingAmbientBackground()
 
             when (state) {
                 OnboardingScreenState.Loading -> {
@@ -217,7 +221,6 @@ fun OnboardingScreen(
                         onStartListening = onStartListening,
                         onGiveStar = onGiveStar,
                         onSupport = onSupport,
-                        onSocialClick = onSocialClick,
                         onProfileClick = onProfileClick,
                         onLoginWithGoogle = onLoginWithGoogle,
                         contentPadding = padding,
@@ -229,118 +232,286 @@ fun OnboardingScreen(
 }
 
 @Composable
+private fun OnboardingAmbientBackground() {
+    val transition = rememberInfiniteTransition(label = "onboarding_ambient")
+    val drift by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 10_000, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "ambient_drift",
+        )
+    val spin by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 28_000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "ambient_spin",
+        )
+    val floatY by
+        transition.animateFloat(
+            initialValue = -10f,
+            targetValue = 10f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 6_500, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "ambient_float",
+        )
+
+    val cookieShape = MaterialShapes.Cookie9Sided.toShape()
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        colors = listOf(BgTop, BgMid, BgBottom),
+                    ),
+            )
+
+            // Bottom sage-mint ambient glow
+            val mintCenter = Offset(size.width * (0.45f + 0.1f * drift), size.height * (0.94f - 0.04f * drift))
+            val mintRadius = size.width * (0.78f + 0.08f * drift)
+            drawCircle(
+                brush =
+                    Brush.radialGradient(
+                        colors =
+                            listOf(
+                                Color(0xFF38B889).copy(alpha = 0.22f),
+                                Color(0xFF1E6E52).copy(alpha = 0.08f),
+                                Color.Transparent,
+                            ),
+                        center = mintCenter,
+                        radius = mintRadius,
+                    ),
+                center = mintCenter,
+                radius = mintRadius,
+            )
+
+            // Top-right warm butter-gold glow
+            val goldCenter = Offset(size.width * (0.96f - 0.08f * drift), size.height * (0.16f + 0.05f * drift))
+            val goldRadius = size.width * 0.56f
+            drawCircle(
+                brush =
+                    Brush.radialGradient(
+                        colors =
+                            listOf(
+                                Color(0xFFE2CB6C).copy(alpha = 0.14f),
+                                Color.Transparent,
+                            ),
+                        center = goldCenter,
+                        radius = goldRadius,
+                    ),
+                center = goldCenter,
+                radius = goldRadius,
+            )
+
+            // Mid-left soft cool teal glow
+            val tealCenter = Offset(size.width * (0.04f + 0.07f * drift), size.height * (0.36f + 0.06f * drift))
+            val tealRadius = size.width * 0.52f
+            drawCircle(
+                brush =
+                    Brush.radialGradient(
+                        colors =
+                            listOf(
+                                Color(0xFF5EA8B8).copy(alpha = 0.14f),
+                                Color.Transparent,
+                            ),
+                        center = tealCenter,
+                        radius = tealRadius,
+                    ),
+                center = tealCenter,
+                radius = tealRadius,
+            )
+
+            // Slow-spinning orbital vinyl rings in top-right corner
+            val ringCenter = Offset(size.width * 0.92f, size.height * 0.08f)
+            val outerRingRadius = size.width * 0.34f
+            rotate(degrees = spin, pivot = ringCenter) {
+                drawCircle(
+                    color = BentoMint.copy(alpha = 0.14f),
+                    radius = outerRingRadius,
+                    center = ringCenter,
+                    style = Stroke(width = 1.2.dp.toPx(), pathEffect = dashEffect),
+                )
+            }
+            drawCircle(
+                color = BentoYellow.copy(alpha = 0.10f),
+                radius = outerRingRadius * 0.72f,
+                center = ringCenter,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
+
+        // Floating Material 3 scalloped expressive shape
+        Box(
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 104.dp, end = 20.dp)
+                    .size(72.dp)
+                    .graphicsLayer {
+                        translationY = floatY
+                        rotationZ = spin * 0.8f
+                    }.clip(cookieShape)
+                    .background(BentoMint.copy(alpha = 0.10f))
+                    .border(1.5.dp, BentoMint.copy(alpha = 0.20f), cookieShape),
+        )
+
+        // Floating subtle musical note silhouette
+        Icon(
+            painter = painterResource(R.drawable.music_note),
+            contentDescription = null,
+            tint = BentoYellow.copy(alpha = 0.13f),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 18.dp, bottom = 152.dp)
+                    .size(44.dp)
+                    .offset { IntOffset(0, (-floatY).roundToInt()) },
+        )
+    }
+}
+
+@Composable
 private fun WelcomeScreenContent(
     uiState: OnboardingUiState,
     onStartListening: () -> Unit,
     onGiveStar: () -> Unit,
     onSupport: () -> Unit,
-    onSocialClick: (OnboardingSocialLinkUiModel) -> Unit,
     onProfileClick: (GitHubProfile) -> Unit,
     onLoginWithGoogle: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     val scrollState = rememberScrollState()
 
-    Box(
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
                 .padding(contentPadding),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val minContentHeight = maxHeight
+
         Column(
             modifier =
                 Modifier
                     .widthIn(max = 480.dp)
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .heightIn(min = minContentHeight)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 44.dp, bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // 1. Solid App Logo
-            AppLogo(
-                modifier = Modifier.padding(bottom = 22.dp),
-            )
+            Spacer(modifier = Modifier.height(if (minContentHeight > 660.dp) 12.dp else 4.dp))
 
-            // 2. Headline
-            Text(
-                text = stringResource(R.string.onboarding_welcome_title),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 25.sp,
-                ),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            OnboardingHeroHeader(uiState = uiState)
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(if (minContentHeight > 660.dp) 24.dp else 18.dp))
 
-            // 3. Badge Row (Edition + Version)
-            MetadataBadgeRow(uiState = uiState)
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 4. Subtext Tagline (Below edition & version badges)
-            Text(
-                text = stringResource(R.string.onboarding_welcome_tagline),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                ),
-                color = Color(0xFFB8B3C8),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(26.dp))
-
-            // 5. Card Container (Rounded Glass Surface)
-            ActionCardContainer(
-                socialLinks = uiState.socialLinks,
+            OnboardingBentoGrid(
                 gitHubProfile = uiState.gitHubProfile,
+                starsCountFormatted = uiState.starsCountFormatted,
+                onProfileClick = onProfileClick,
                 onGiveStar = onGiveStar,
                 onSupport = onSupport,
-                onSocialClick = onSocialClick,
-                onProfileClick = onProfileClick,
-                onStartListening = onStartListening,
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(if (minContentHeight > 660.dp) 24.dp else 18.dp))
 
-            // 6. Below the card: "Login with Google to Sync" (Liquid Glass pill)
-            LoginWithGoogleButton(
-                onClick = onLoginWithGoogle,
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) {
+                PrimaryStartButton(onClick = onStartListening)
+                LoginWithGoogleButton(onClick = onLoginWithGoogle)
+            }
         }
     }
 }
 
 @Composable
-private fun AppLogo(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.size(76.dp),
-        contentAlignment = Alignment.Center,
+private fun OnboardingHeroHeader(uiState: OnboardingUiState) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Clean, crisp solid transparent Sekai Tune logo
-        Icon(
-            painter = painterResource(R.drawable.sekai_tune_logo_white_transparent),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(72.dp),
-        )
+        Surface(
+            modifier = Modifier.size(46.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = BentoMint.copy(alpha = 0.09f),
+            border = BorderStroke(1.dp, BentoMint.copy(alpha = 0.22f)),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.sekai_tune_logo_white_transparent),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.onboarding_welcome_title),
+                style =
+                    MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                        lineHeight = 34.sp,
+                        letterSpacing = (-0.6).sp,
+                    ),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            Text(
+                text = stringResource(R.string.onboarding_welcome_tagline),
+                style =
+                    MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    ),
+                color = Color(0xFFA6B0B3),
+            )
+        }
+
+        MetadataBadgeRow(uiState = uiState)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetadataBadgeRow(uiState: OnboardingUiState) {
+    val pulseTransition = rememberInfiniteTransition(label = "version_dot")
+    val dotAlpha by
+        pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.45f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 1_400, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "dot_alpha",
+        )
+
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -351,173 +522,238 @@ private fun MetadataBadgeRow(uiState: OnboardingUiState) {
                     R.string.onboarding_version_label,
                     uiState.versionName,
                 ),
-        )
-    }
-}
-
-@Composable
-private fun BadgePill(text: String) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0x35281745),
-        contentColor = Color(0xFFD6D1E8),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.20f),
-                    Color(0xFF8C64D8).copy(alpha = 0.16f),
-                ),
-            ),
-        ),
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ActionCardContainer(
-    socialLinks: ImmutableList<OnboardingSocialLinkUiModel>,
-    gitHubProfile: GitHubProfile?,
-    onGiveStar: () -> Unit,
-    onSupport: () -> Unit,
-    onSocialClick: (OnboardingSocialLinkUiModel) -> Unit,
-    onProfileClick: (GitHubProfile) -> Unit,
-    onStartListening: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // Liquid Glass Container matching exact screenshot proportions
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = Color(0x351F103A),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.26f),
-                    Color(0xFFA27BFF).copy(alpha = 0.18f),
-                    Color.White.copy(alpha = 0.06f),
-                ),
-            ),
-        ),
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // 5a. Give a Star on GitHub (Solid white pill button)
-            LightPillButton(
-                icon = {
-                    Text(
-                        text = "⭐",
-                        fontSize = 16.sp,
-                    )
-                },
-                text = stringResource(R.string.onboarding_give_star_github),
-                onClick = onGiveStar,
-            )
-
-            // 5b. Support the development (Solid white pill button)
-            LightPillButton(
-                icon = {
-                    Text(
-                        text = "💖",
-                        fontSize = 16.sp,
-                    )
-                },
-                text = stringResource(R.string.onboarding_support_development),
-                onClick = onSupport,
-            )
-
-            // 5c. Connect with us card inner glass section
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = Color(0x40160B2A),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.18f),
-                            Color(0xFF8652DD).copy(alpha = 0.14f),
-                        ),
-                    ),
-                ),
-            ) {
-                Column(
+            leadingContent = {
+                Box(
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                            .size(6.dp)
+                            .alpha(dotAlpha)
+                            .clip(CircleShape)
+                            .background(MintAccent),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun BadgePill(
+    text: String,
+    leadingContent: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.06f),
+        contentColor = Color(0xFFDCE4E6),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            leadingContent?.invoke()
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingBentoGrid(
+    gitHubProfile: GitHubProfile?,
+    starsCountFormatted: String?,
+    onProfileClick: (GitHubProfile) -> Unit,
+    onGiveStar: () -> Unit,
+    onSupport: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val starsSubtitle =
+        if (starsCountFormatted != null) {
+            stringResource(R.string.onboarding_bento_github_stars, starsCountFormatted)
+        } else {
+            stringResource(R.string.onboarding_bento_github_repo)
+        }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+    ) {
+        CreatorBentoCard(
+            profile = gitHubProfile,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onProfileClick(gitHubProfile ?: DefaultGitHubProfile)
+            },
+            modifier =
+                Modifier
+                    .weight(1.12f)
+                    .fillMaxHeight(),
+        )
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+        ) {
+            BentoActionTile(
+                iconRes = R.drawable.star,
+                title = stringResource(R.string.onboarding_bento_give_star),
+                subtitle = starsSubtitle,
+                containerColor = BentoYellow,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onGiveStar()
+                },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+            )
+            BentoActionTile(
+                iconRes = R.drawable.favorite,
+                title = stringResource(R.string.onboarding_bento_support),
+                subtitle = stringResource(R.string.onboarding_bento_development),
+                containerColor = BentoPink,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSupport()
+                },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CreatorBentoCard(
+    profile: GitHubProfile?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val displayName = profile?.name?.takeIf { it.isNotBlank() } ?: DefaultGitHubProfile.name
+    val handle = "@${profile?.login?.takeIf { it.isNotBlank() } ?: DefaultGitHubProfile.login}"
+    val avatarUrl = profile?.avatarUrl.orEmpty()
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = BentoMint,
+        modifier = modifier,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_bento_creator).uppercase(),
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                        ),
+                    color = MutedInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = DarkInk,
+                    contentColor = Color.White,
                 ) {
                     Text(
-                        text = stringResource(R.string.onboarding_connect_with_us),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp,
-                        ),
-                        color = Color(0xFFB5ADC8),
+                        text = stringResource(R.string.onboarding_bento_github),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                     )
+                }
+            }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        socialLinks.forEach { link ->
-                            SocialIconButton(
-                                link = link,
-                                onClick = { onSocialClick(link) },
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(vertical = 12.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = DarkInk,
+                    modifier = Modifier.size(42.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = displayName.take(2).lowercase(),
+                            style =
+                                MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                ),
+                            color = BentoMint,
+                        )
+                        if (avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = displayName,
+                                contentScale = ContentScale.Crop,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape),
                             )
                         }
                     }
                 }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = displayName,
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp,
+                                letterSpacing = (-0.3).sp,
+                            ),
+                        color = DarkInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = handle,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                        color = MutedInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
-            if (gitHubProfile != null) {
-                OnboardingGitHubProfilePillCard(
-                    profile = gitHubProfile,
-                    onClick = { onProfileClick(gitHubProfile) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            // 5d. Start Listening Now (Primary Solid White Pill CTA)
-            Button(
-                onClick = onStartListening,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color(0xFF0F081D),
-                ),
-                contentPadding = PaddingValues(vertical = 14.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.play),
-                    contentDescription = null,
-                    tint = Color(0xFF0F081D),
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.size(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OnboardingEqualizerBars()
                 Text(
-                    text = stringResource(R.string.onboarding_start_listening),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = Color(0xFF0F081D),
+                    text = stringResource(R.string.onboarding_bento_open_source),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MutedInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -525,151 +761,205 @@ private fun ActionCardContainer(
 }
 
 @Composable
-private fun OnboardingGitHubProfilePillCard(
-    profile: GitHubProfile,
+private fun OnboardingEqualizerBars() {
+    val eqTransition = rememberInfiniteTransition(label = "creator_eq")
+    val barHeights =
+        listOf(
+            eqTransition.animateFloat(
+                initialValue = 0.35f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "eq_0",
+            ),
+            eqTransition.animateFloat(
+                initialValue = 0.85f,
+                targetValue = 0.3f,
+                animationSpec = infiniteRepeatable(tween(750, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "eq_1",
+            ),
+            eqTransition.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 0.95f,
+                animationSpec = infiniteRepeatable(tween(1_050, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "eq_2",
+            ),
+            eqTransition.animateFloat(
+                initialValue = 0.9f,
+                targetValue = 0.4f,
+                animationSpec = infiniteRepeatable(tween(820, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "eq_3",
+            ),
+            eqTransition.animateFloat(
+                initialValue = 0.4f,
+                targetValue = 0.9f,
+                animationSpec = infiniteRepeatable(tween(980, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "eq_4",
+            ),
+            eqTransition.animateFloat(
+                initialValue = 0.7f,
+                targetValue = 0.3f,
+                animationSpec = infiniteRepeatable(tween(880, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "eq_5",
+            ),
+        )
+    val barAlphas = remember { listOf(1f, 0.75f, 1f, 0.6f, 0.85f, 0.5f) }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.height(14.dp),
+    ) {
+        barHeights.forEachIndexed { index, heightState ->
+            Box(
+                modifier =
+                    Modifier
+                        .width(4.dp)
+                        .height((14f * heightState.value).dp)
+                        .clip(CircleShape)
+                        .background(DarkInk.copy(alpha = barAlphas[index])),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BentoActionTile(
+    @DrawableRes iconRes: Int,
+    title: String,
+    subtitle: String,
+    containerColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
         modifier = modifier,
-        shape = CircleShape,
-        color = Color(0x302A1A48),
-        border =
-            androidx.compose.foundation.BorderStroke(
-                1.dp,
-                Color(0xFF473766).copy(alpha = 0.7f),
-            ),
     ) {
-        Row(
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .fillMaxSize()
+                    .padding(14.dp),
         ) {
-            AsyncImage(
-                model = profile.avatarUrl,
-                contentDescription = profile.name,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape),
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = profile.name,
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "@${profile.login}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFB5ADC8),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
             Surface(
                 shape = CircleShape,
-                color = Color(0x454D3878),
+                color = DarkInk,
                 contentColor = Color.White,
+                modifier = Modifier.size(34.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(R.drawable.github),
+                        painter = painterResource(iconRes),
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.arrow_forward),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style =
+                        MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.5.sp,
+                            letterSpacing = (-0.2).sp,
+                        ),
+                    color = DarkInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = MutedInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun LightPillButton(
-    icon: @Composable () -> Unit,
-    text: String,
+private fun PrimaryStartButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sheenTransition = rememberInfiniteTransition(label = "cta_sheen")
+    val sheenProgress by
+        sheenTransition.animateFloat(
+            initialValue = -0.6f,
+            targetValue = 1.6f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 3_600, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "sheen_progress",
+        )
+
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White,
-            contentColor = Color(0xFF0F081D),
-        ),
-        contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
-    ) {
-        icon()
-        Spacer(modifier = Modifier.size(8.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = Color.White,
+                contentColor = DarkInk,
             ),
-            color = Color(0xFF0F081D),
-        )
-    }
-}
-
-@Composable
-private fun SocialIconButton(
-    link: OnboardingSocialLinkUiModel,
-    onClick: () -> Unit,
-) {
-    Surface(
-        modifier =
-            Modifier
-                .size(44.dp)
-                .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = Color(0x55351E5C),
-        contentColor = Color.White,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.35f),
-                    Color(0xFF9E71F0).copy(alpha = 0.18f),
-                ),
-            ),
-        ),
+        contentPadding = PaddingValues(0.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(link.iconResId),
-                contentDescription = link.contentDescription,
-                modifier = Modifier.size(20.dp),
-                tint = Color.Unspecified,
-            )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        val bandWidth = size.width * 0.35f
+                        val startX = (size.width + bandWidth * 2f) * sheenProgress - bandWidth * 1.5f
+                        drawRect(
+                            brush =
+                                Brush.horizontalGradient(
+                                    colors =
+                                        listOf(
+                                            Color.Transparent,
+                                            BentoMint.copy(alpha = 0.45f),
+                                            Color.Transparent,
+                                        ),
+                                    startX = startX,
+                                    endX = startX + bandWidth,
+                                ),
+                        )
+                    }.padding(vertical = 14.dp, horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.play),
+                    contentDescription = null,
+                    tint = DarkInk,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.onboarding_start_listening),
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                        ),
+                    color = DarkInk,
+                )
+            }
         }
     }
 }
@@ -680,42 +970,31 @@ private fun LoginWithGoogleButton(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = Color(0x351F103A),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.24f),
-                    Color(0xFF8652DD).copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.05f),
-                ),
-            ),
-        ),
+        color = Color.White.copy(alpha = 0.06f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
     ) {
         Row(
             modifier = Modifier.padding(vertical = 14.dp, horizontal = 16.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Official Google 4-color icon
             Icon(
                 painter = painterResource(R.drawable.ic_google_logo_color),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = Color.Unspecified,
             )
-            Spacer(modifier = Modifier.size(10.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.onboarding_login_with_google),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                ),
+                style =
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                    ),
                 color = Color.White,
             )
         }
@@ -769,10 +1048,11 @@ private fun MessageContent(
             Button(
                 onClick = onAction,
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color.Black,
-                ),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = DarkInk,
+                    ),
             ) {
                 Text(text = actionLabel)
             }

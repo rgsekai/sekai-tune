@@ -829,6 +829,14 @@
     <string name="onboarding_non_gms_variant">Non-GMS edition</string>
     <string name="onboarding_foss_variant">FOSS edition</string>
     <string name="onboarding_version_label">Version %1$s</string>
+    <string name="onboarding_bento_creator">Creator</string>
+    <string name="onboarding_bento_github">GitHub</string>
+    <string name="onboarding_bento_open_source">Open source · GPL-3.0</string>
+    <string name="onboarding_bento_give_star">Give a Star</string>
+    <string name="onboarding_bento_github_repo">GitHub repo</string>
+    <string name="onboarding_bento_github_stars">%1$s ★ · GitHub</string>
+    <string name="onboarding_bento_support">Support</string>
+    <string name="onboarding_bento_development">Development</string>
     <string name="onboarding_empty_title">Setup unavailable</string>
     <string name="onboarding_empty_subtitle">Continue to Sekai Tune.</string>
     <string name="onboarding_error_generic">Couldn\'t load setup</string>
