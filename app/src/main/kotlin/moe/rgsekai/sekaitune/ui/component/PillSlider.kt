@@ -21,11 +21,17 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,14 +53,27 @@ fun PillSlider(
         ),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val haptic = LocalHapticFeedback.current
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    val hapticBuckets = if (steps > 0) steps + 1 else 20
+    var lastHapticBucket by remember(steps, valueRange) {
+        mutableIntStateOf((fraction * hapticBuckets).roundToInt())
+    }
     val resolvedActive = if (enabled) activeColor else activeColor.copy(alpha = 0.38f)
     val resolvedInactive = if (enabled) inactiveColor else inactiveColor.copy(alpha = 0.12f)
 
     Slider(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { newValue ->
+            val newFraction = ((newValue - valueRange.start) / span).coerceIn(0f, 1f)
+            val newBucket = (newFraction * hapticBuckets).roundToInt()
+            if (newBucket != lastHapticBucket) {
+                lastHapticBucket = newBucket
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            onValueChange(newValue)
+        },
         modifier = modifier,
         enabled = enabled,
         valueRange = valueRange,
