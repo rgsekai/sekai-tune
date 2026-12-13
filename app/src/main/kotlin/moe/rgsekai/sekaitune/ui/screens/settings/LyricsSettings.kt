@@ -118,6 +118,7 @@ import moe.rgsekai.sekaitune.ui.component.DefaultDialog
 import moe.rgsekai.sekaitune.ui.component.EnumListPreference
 import moe.rgsekai.sekaitune.ui.component.GlassComponent
 import moe.rgsekai.sekaitune.ui.component.IconButton
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.LocalGlassEffectConfig
 import moe.rgsekai.sekaitune.ui.component.NumberPickerPreference
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
@@ -376,7 +377,7 @@ fun LyricsSettings(
                         modifier = Modifier.padding(bottom = 16.dp),
                     )
 
-                    Slider(
+                    PillSlider(
                         value = tempTextSize,
                         onValueChange = { tempTextSize = it },
                         valueRange = 16f..48f,
@@ -443,7 +444,7 @@ fun LyricsSettings(
                         modifier = Modifier.padding(bottom = 16.dp),
                     )
 
-                    Slider(
+                    PillSlider(
                         value = tempLineSpacing,
                         onValueChange = { tempLineSpacing = it },
                         valueRange = 1.0f..2.0f,

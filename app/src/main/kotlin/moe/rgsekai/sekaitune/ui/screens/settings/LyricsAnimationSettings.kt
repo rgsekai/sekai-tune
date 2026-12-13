@@ -34,6 +34,7 @@ import moe.rgsekai.sekaitune.constants.LyricsV2FillTransitionWidthKey
 import moe.rgsekai.sekaitune.constants.LyricsV2GlowFactorKey
 import moe.rgsekai.sekaitune.constants.LyricsV2LrcBounceEnabledKey
 import moe.rgsekai.sekaitune.ui.component.IconButton
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroup
 import moe.rgsekai.sekaitune.ui.utils.backToMain
@@ -99,7 +100,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                         description = "Adjust the bounce effect when a word is sung (${(bounceFactor * 100).toInt()}%)",
                         icon = { Icon(painterResource(R.drawable.animation), null) },
                         content = {
-                            Slider(
+                            PillSlider(
                                 value = bounceFactor,
                                 onValueChange = onBounceFactorChange,
                                 valueRange = 0f..2f,
@@ -114,7 +115,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                         description = "Adjust the glow brightness of the sung word (${(glowFactor * 100).toInt()}%)",
                         icon = { Icon(painterResource(R.drawable.lyrics), null) },
                         content = {
-                            Slider(
+                            PillSlider(
                                 value = glowFactor,
                                 onValueChange = onGlowFactorChange,
                                 valueRange = 0f..2f,
@@ -129,7 +130,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                         description = "Adjust the gradient edge width of the liquid fill effect (${fillTransitionWidth.toInt()} dp)",
                         icon = { Icon(painterResource(R.drawable.lyrics), null) },
                         content = {
-                            Slider(
+                            PillSlider(
                                 value = fillTransitionWidth,
                                 onValueChange = onFillTransitionWidthChange,
                                 valueRange = 2f..24f,

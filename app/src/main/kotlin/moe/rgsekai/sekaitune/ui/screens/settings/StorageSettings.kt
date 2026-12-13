@@ -40,7 +40,6 @@ import androidx.compose.material3.ModalBottomSheet
 import moe.rgsekai.sekaitune.ui.component.GlassModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -87,9 +86,12 @@ import moe.rgsekai.sekaitune.storage.StorageLocationRepository
 import moe.rgsekai.sekaitune.ui.component.ActionPromptDialog
 import moe.rgsekai.sekaitune.ui.component.IconButton
 import moe.rgsekai.sekaitune.ui.component.ListPreference
+import moe.rgsekai.sekaitune.ui.component.LocalPreferenceGroupPosition
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroup
 import moe.rgsekai.sekaitune.ui.component.SwitchPreference
+import moe.rgsekai.sekaitune.ui.component.preferenceItemShapeForPosition
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlaybackCache
 import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.ui.utils.backToMain
@@ -261,12 +263,18 @@ fun StorageSettings(
             viewModel.clearCanvasCache(showFeedback = false)
         }
     }
-    LaunchedEffect(imageDiskCache, isCacheClearInProgress) {
+    val imageCacheDir =
+        remember(context) {
+            StorageLocationRepository.cacheDirectory(context, StorageFolderKind.IMAGE_CACHE)
+        }
+    LaunchedEffect(imageDiskCache, imageCacheDir, isCacheClearInProgress) {
         if (isCacheClearInProgress) return@LaunchedEffect
         while (isActive) {
             imageCacheSize =
                 withContext(Dispatchers.IO) {
-                    tryOrNull { imageDiskCache.size } ?: 0L
+                    val diskSize = tryOrNull { imageDiskCache.size } ?: 0L
+                    val dirSize = imageCacheDir.directorySizeBytes()
+                    if (dirSize in 1 until diskSize || diskSize == 0L) dirSize else diskSize
                 }
             delay(StorageRefreshIntervalMillis)
         }
@@ -691,52 +699,63 @@ private fun SmartTrimmerPercentPreference(
     onPercentChange: (Int) -> Unit,
 ) {
     val safePercent = percent.coerceIn(0, 60)
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    val groupPosition = LocalPreferenceGroupPosition.current
+    val shape =
+        remember(groupPosition) {
+            preferenceItemShapeForPosition(groupPosition)
+        }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = "Trim oldest cache",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Surface(
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "$safePercent%",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    text = "Trim oldest cache",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        text = "$safePercent%",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
             }
+            Text(
+                text =
+                    if (safePercent == 0) {
+                        "Keeps cache under the configured max limit."
+                    } else {
+                        "Deletes the oldest $safePercent% of cached items when cache reaches 95%."
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PillSlider(
+                value = safePercent.toFloat(),
+                onValueChange = { onPercentChange(it.roundToInt().coerceIn(0, 60)) },
+                valueRange = 0f..60f,
+                steps = 11,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        Text(
-            text =
-                if (safePercent == 0) {
-                    "Keeps cache under the configured max limit."
-                } else {
-                    "Deletes the oldest $safePercent% of cached items when cache reaches 95%."
-                },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Slider(
-            value = safePercent.toFloat(),
-            onValueChange = { onPercentChange(it.roundToInt().coerceIn(0, 60)) },
-            valueRange = 0f..60f,
-            steps = 11,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 

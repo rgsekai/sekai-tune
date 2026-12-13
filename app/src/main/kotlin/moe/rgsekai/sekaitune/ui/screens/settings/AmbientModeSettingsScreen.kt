@@ -40,6 +40,7 @@ import moe.rgsekai.sekaitune.constants.AmbientShowProgressBarKey
 import moe.rgsekai.sekaitune.constants.AmbientShowTitleKey
 import moe.rgsekai.sekaitune.constants.AmbientVolumeGestureEnabledKey
 import moe.rgsekai.sekaitune.ui.component.IconButton
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroup
 import moe.rgsekai.sekaitune.ui.component.SwitchPreference
@@ -99,7 +100,7 @@ fun AmbientModeSettingsScreen(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.image), null) },
                         content = {
                             Spacer(modifier = Modifier.height(10.dp))
-                            Slider(
+                            PillSlider(
                                 value = artScale,
                                 onValueChange = onArtScaleChange,
                                 valueRange = 0.3f..0.95f,

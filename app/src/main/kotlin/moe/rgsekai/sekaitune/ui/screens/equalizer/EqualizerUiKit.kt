@@ -45,6 +45,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -348,15 +349,12 @@ fun EqSlider(
             Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = EqColors.Primary)
             Text(valueText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = EqColors.Secondary)
         }
-        Slider(
+        PillSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = EqColors.StageLine,
-            ),
+            activeColor = Color.White,
+            inactiveColor = EqColors.StageLine,
         )
     }
 }

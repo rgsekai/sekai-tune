@@ -29,6 +29,7 @@ import moe.rgsekai.sekaitune.constants.ThemeBackdropBlurStrengthKey
 import moe.rgsekai.sekaitune.constants.ThemeBackdropMode
 import moe.rgsekai.sekaitune.constants.ThemeBackdropModeKey
 import moe.rgsekai.sekaitune.ui.component.EnumListPreference
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.SwitchPreference
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
@@ -138,7 +139,7 @@ fun PlayerStyleConfigureSheet(
                         isEnabled = themeBackdropBlurEnabled,
                         content = {
                             Spacer(modifier = Modifier.height(10.dp))
-                            Slider(
+                            PillSlider(
                                 value = themeBackdropBlurStrength.toFloat(),
                                 onValueChange = { onThemeBackdropBlurStrengthChange(it.roundToInt()) },
                                 valueRange = 0f..100f,

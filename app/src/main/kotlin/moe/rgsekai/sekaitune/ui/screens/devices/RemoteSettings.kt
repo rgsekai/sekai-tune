@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.link.remote.RemoteSetting
 import moe.rgsekai.sekaitune.link.remote.RemoteTarget
 import kotlinx.coroutines.launch
@@ -138,19 +139,14 @@ private fun SecondsRow(setting: RemoteSetting, onPick: (Float) -> Unit) {
             Text(setting.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.remote_seconds, dragged.roundToInt()), fontSize = 13.sp, color = Muted)
         }
-        Slider(
+        PillSlider(
             value = dragged,
             onValueChange = { dragged = it },
             onValueChangeFinished = { if (dragged != stored) onPick(dragged) },
             valueRange = setting.min..setting.max,
             steps = steps.coerceAtLeast(0),
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = Color.White.copy(alpha = 0.18f),
-                activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent,
-            ),
+            activeColor = Color.White,
+            inactiveColor = Color.White.copy(alpha = 0.18f),
         )
     }
 }

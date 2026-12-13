@@ -115,6 +115,7 @@ import moe.rgsekai.sekaitune.constants.TranslatorTargetLangKey
 import moe.rgsekai.sekaitune.db.entities.LyricsEntity
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.MenuSurfaceSection
 import moe.rgsekai.sekaitune.ui.component.NewAction
 import moe.rgsekai.sekaitune.ui.component.NewActionGrid
@@ -374,7 +375,7 @@ fun LyricsMenu(
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
 
-                Slider(
+                PillSlider(
                     value = tempLyricsSyncOffset,
                     onValueChange = { tempLyricsSyncOffset = it },
                     valueRange = -1000f..1000f,

@@ -87,6 +87,7 @@ import moe.rgsekai.sekaitune.playback.sources.RegisteredSource
 import moe.rgsekai.sekaitune.playback.sources.SourceHealth
 import moe.rgsekai.sekaitune.playback.sources.SourceKind
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroupTitle
 import moe.rgsekai.sekaitune.ui.screens.settings.SettingsDimensions
 import moe.rgsekai.sekaitune.ui.utils.backToMain
@@ -1041,7 +1042,7 @@ private fun ToleranceSliderCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Slider(
+            PillSlider(
                 value = localSliderValue,
                 onValueChange = {
                     localSliderValue = it

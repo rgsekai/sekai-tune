@@ -292,7 +292,7 @@ fun ThumbnailCornerRadiusModal(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
 
-                            Slider(
+                            PillSlider(
                                 value = thumbnailCornerRadius,
                                 onValueChange = { newValue ->
                                     thumbnailCornerRadius = newValue
@@ -304,12 +304,8 @@ fun ThumbnailCornerRadiusModal(
                                     Modifier
                                         .weight(1f)
                                         .padding(horizontal = 8.dp),
-                                colors =
-                                    SliderDefaults.colors(
-                                        thumbColor = MaterialTheme.colorScheme.primary,
-                                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    ),
+                                activeColor = MaterialTheme.colorScheme.primary,
+                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
                             )
 
                             Text(

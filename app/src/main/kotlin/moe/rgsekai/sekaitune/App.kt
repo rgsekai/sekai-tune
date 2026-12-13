@@ -26,7 +26,10 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -200,6 +203,56 @@ class App :
                     .refresh(force = false)
                     .onFailure { Timber.w(it, "Mori cipher background initialization failed") }
             }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            @OptIn(FlowPreview::class)
+            dataStore.data
+                .map { prefs ->
+                    Triple(
+                        prefs[SmartTrimmerKey] ?: isTvDevice(),
+                        prefs[MaxImageCacheSizeKey],
+                        (prefs[SmartTrimmerPercentKey] ?: 20).coerceIn(0, 60),
+                    )
+                }.distinctUntilChanged()
+                .debounce(300)
+                .collectLatest { (enabled, maxImageCacheSizeMb, trimPercent) ->
+                    if (!enabled) return@collectLatest
+                    val imageCacheConfig = resolveImageDiskCacheConfig(maxImageCacheSizeMb)
+                    if (imageCacheConfig.policy != CachePolicy.ENABLED) return@collectLatest
+                    val imageDir = StorageLocationRepository.cacheDirectory(this@App, StorageFolderKind.IMAGE_CACHE)
+                    trimDirectoryToBytes(
+                        dir = imageDir,
+                        limitBytes = imageCacheConfig.maxSizeBytes,
+                        trimPercent = trimPercent,
+                        skipJournalFiles = true,
+                    )
+                }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            @OptIn(FlowPreview::class)
+            dataStore.data
+                .map { prefs ->
+                    Triple(
+                        prefs[SmartTrimmerKey] ?: isTvDevice(),
+                        prefs[MaxCanvasCacheSizeKey] ?: 256,
+                        (prefs[SmartTrimmerPercentKey] ?: 20).coerceIn(0, 60),
+                    )
+                }.distinctUntilChanged()
+                .debounce(300)
+                .collectLatest { (enabled, maxCanvasCacheSizeMb, trimPercent) ->
+                    if (!enabled) return@collectLatest
+                    if (maxCanvasCacheSizeMb <= 0 || maxCanvasCacheSizeMb == -1) return@collectLatest
+                    val bytesPerMb = 1024L * 1024L
+                    val safeSizeMb = maxCanvasCacheSizeMb.toLong().coerceAtMost(Long.MAX_VALUE / bytesPerMb)
+                    val limitBytes = safeSizeMb * bytesPerMb
+                    val canvasDir = StorageLocationRepository.cacheDirectory(this@App, StorageFolderKind.CANVAS_CACHE)
+                    trimDirectoryToBytes(
+                        dir = canvasDir,
+                        limitBytes = limitBytes,
+                        trimPercent = trimPercent,
+                        skipJournalFiles = true,
+                    )
+                }
         }
         applicationScope.launch(Dispatchers.IO) {
             runCatching {
@@ -401,22 +454,34 @@ class App :
         diskCache: DiskCache,
         trimPercent: Int,
     ) {
+        trimDirectoryToBytes(
+            dir = File(diskCache.directory.toString()),
+            limitBytes = diskCache.maxSize,
+            trimPercent = trimPercent,
+            skipJournalFiles = true,
+        )
+    }
+
+    private fun trimDirectoryToBytes(
+        dir: File,
+        limitBytes: Long,
+        trimPercent: Int,
+        skipJournalFiles: Boolean,
+    ) {
         try {
-            val limitBytes = diskCache.maxSize
             if (limitBytes <= 0L || limitBytes == Long.MAX_VALUE) return
+            if (!dir.exists()) return
 
             val safePercent = trimPercent.coerceIn(0, 60)
             val triggerBytes = if (safePercent > 0) (limitBytes * 95L) / 100L else limitBytes
             val targetBytes = (limitBytes * (100L - safePercent)) / 100L
 
-            val dir = java.io.File(diskCache.directory.toString())
-            if (!dir.exists()) return
-
             val files =
                 dir
                     .walkTopDown()
-                    .filter { it.isFile }
-                    .sortedBy { it.lastModified() }
+                    .filter { file ->
+                        file.isFile && (!skipJournalFiles || !file.name.startsWith("journal"))
+                    }.sortedBy { it.lastModified() }
                     .toList()
             var currentSize = files.sumOf { it.length() }
             if (safePercent > 0 && currentSize < triggerBytes) return

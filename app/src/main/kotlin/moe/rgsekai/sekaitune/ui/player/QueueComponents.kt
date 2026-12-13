@@ -96,6 +96,7 @@ import moe.rgsekai.sekaitune.models.ActiveOutputDevice
 import moe.rgsekai.sekaitune.models.PlayerOutputDevice
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.ui.component.ActionPromptDialog
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.BottomSheetState
 import moe.rgsekai.sekaitune.ui.component.bottomSheetDraggable
 import moe.rgsekai.sekaitune.utils.makeTimeString
@@ -682,7 +683,7 @@ fun SleepTimerDialog(
 
                 Spacer(Modifier.height(16.dp))
 
-                Slider(
+                PillSlider(
                     value = sleepTimerValue,
                     onValueChange = { sleepTimerValue = it },
                     valueRange = 5f..120f,

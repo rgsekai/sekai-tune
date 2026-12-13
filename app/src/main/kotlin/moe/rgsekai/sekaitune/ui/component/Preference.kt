@@ -406,7 +406,7 @@ private fun segmentedPreferenceItemShape(
     }
 }
 
-private fun preferenceItemShapeForPosition(position: PreferenceGroupPosition?): Shape =
+internal fun preferenceItemShapeForPosition(position: PreferenceGroupPosition?): Shape =
     when (position) {
         null,
         PreferenceGroupPosition.Single,
@@ -1369,24 +1369,11 @@ fun SliderPreference(
 
                     Spacer(Modifier.height(16.dp))
 
-                    val sliderState =
-                        rememberSliderState(
-                            value = sliderValue,
-                            valueRange = HISTORY_DURATION_RANGE,
-                            onValueChangeFinished = {},
-                        )
-                    sliderState.onValueChange = { sliderValue = it }
-                    sliderState.value = sliderValue
-
-                    Slider(
-                        state = sliderState,
+                    PillSlider(
+                        value = sliderValue,
+                        onValueChange = { sliderValue = it },
+                        valueRange = HISTORY_DURATION_RANGE,
                         modifier = Modifier.fillMaxWidth(),
-                        track = {
-                            SliderDefaults.Track(
-                                sliderState = sliderState,
-                                trackCornerSize = 12.dp,
-                            )
-                        },
                     )
                 }
             },
@@ -1504,25 +1491,12 @@ fun CrossfadeSliderPreference(
 
                     Spacer(Modifier.height(16.dp))
 
-                    val crossfadeSliderState =
-                        rememberSliderState(
-                            value = sliderValue,
-                            steps = 19,
-                            valueRange = 0f..10f,
-                            onValueChangeFinished = {},
-                        )
-                    crossfadeSliderState.onValueChange = { sliderValue = it.coerceIn(0f, 10f) }
-                    crossfadeSliderState.value = sliderValue
-
-                    Slider(
-                        state = crossfadeSliderState,
+                    PillSlider(
+                        value = sliderValue,
+                        onValueChange = { sliderValue = it.coerceIn(0f, 10f) },
+                        steps = 19,
+                        valueRange = 0f..10f,
                         modifier = Modifier.fillMaxWidth(),
-                        track = {
-                            SliderDefaults.Track(
-                                sliderState = crossfadeSliderState,
-                                trackCornerSize = 12.dp,
-                            )
-                        },
                     )
                 }
             },
@@ -1632,27 +1606,14 @@ fun NumberPickerPreference(
 
                     Spacer(Modifier.height(16.dp))
 
-                    val pickerSliderState =
-                        rememberSliderState(
-                            value = sliderValue,
-                            steps = maxValue - minValue - 1,
-                            valueRange = minValue.toFloat()..maxValue.toFloat(),
-                            onValueChangeFinished = {},
-                        )
-                    pickerSliderState.onValueChange = {
-                        sliderValue = it.coerceIn(minValue.toFloat(), maxValue.toFloat())
-                    }
-                    pickerSliderState.value = sliderValue
-
-                    Slider(
-                        state = pickerSliderState,
-                        modifier = Modifier.fillMaxWidth(),
-                        track = {
-                            SliderDefaults.Track(
-                                sliderState = pickerSliderState,
-                                trackCornerSize = 12.dp,
-                            )
+                    PillSlider(
+                        value = sliderValue,
+                        onValueChange = {
+                            sliderValue = it.coerceIn(minValue.toFloat(), maxValue.toFloat())
                         },
+                        steps = maxValue - minValue - 1,
+                        valueRange = minValue.toFloat()..maxValue.toFloat(),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },

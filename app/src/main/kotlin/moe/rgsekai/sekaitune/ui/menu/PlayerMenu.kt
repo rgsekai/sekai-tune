@@ -57,6 +57,7 @@ import moe.rgsekai.sekaitune.ui.player.rememberSongVideoLookup
 import moe.rgsekai.sekaitune.ui.player.video.VideoLoadingIndicator
 import moe.rgsekai.sekaitune.ui.player.video.YouTubeVideoSessions
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -1329,7 +1330,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                         )
                     }
 
-                    Slider(
+                    PillSlider(
                         value = multiplierToSlider(tempo),
                         onValueChange = { slider ->
                             val updated = sliderToMultiplier(slider).quantize(0.01f)
@@ -1340,7 +1341,6 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                         },
                         valueRange = 0f..1f,
                         modifier = Modifier.weight(1f),
-                        colors = SliderDefaults.colors(),
                     )
 
                     IconButton(
@@ -1438,7 +1438,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                 when (pitchMode) {
                     PitchMode.Semitones -> {
                         val currentSemitones = pitchToSemitones(pitch)
-                        Slider(
+                        PillSlider(
                             value = currentSemitones.toFloat(),
                             onValueChange = { slider ->
                                 val semitones = slider.roundToInt().coerceIn(-12, 12)
@@ -1451,7 +1451,6 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                             valueRange = -12f..12f,
                             steps = 23,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = SliderDefaults.colors(),
                         )
 
                         Row(
@@ -1496,7 +1495,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                                 )
                             }
 
-                            Slider(
+                            PillSlider(
                                 value = multiplierToSlider(pitch),
                                 onValueChange = { slider ->
                                     val updated = sliderToMultiplier(slider).quantize(0.01f)
@@ -1507,7 +1506,6 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                                 },
                                 valueRange = 0f..1f,
                                 modifier = Modifier.weight(1f),
-                                colors = SliderDefaults.colors(),
                             )
 
                             IconButton(
@@ -2420,16 +2418,13 @@ private fun EqBandSliderRow(
 
             Spacer(Modifier.width(8.dp))
 
-            Slider(
+            PillSlider(
                 value = value.toFloat().coerceIn(minMb.toFloat(), maxMb.toFloat()),
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = minMb.toFloat()..maxMb.toFloat(),
-                colors =
-                    SliderDefaults.colors(
-                        activeTrackColor = accentColor,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surface,
-                    ),
+                activeColor = accentColor,
+                inactiveColor = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.weight(1f),
             )
 
@@ -2498,17 +2493,14 @@ private fun EqToggleSliderRow(
 
             Spacer(Modifier.width(12.dp))
 
-            Slider(
+            PillSlider(
                 value = value.toFloat().coerceIn(valueRange.first.toFloat(), valueRange.last.toFloat()),
                 onValueChange = { onValueChange(it.toInt().coerceIn(valueRange.first, valueRange.last)) },
                 onValueChangeFinished = { onValueChangeFinished?.invoke() },
                 valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
                 enabled = enabled,
-                colors =
-                    SliderDefaults.colors(
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surface,
-                    ),
+                activeColor = MaterialTheme.colorScheme.primary,
+                inactiveColor = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.weight(1f),
             )
 

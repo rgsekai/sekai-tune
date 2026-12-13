@@ -931,7 +931,7 @@ private fun LyricsShareSlider(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        Slider(
+        PillSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,

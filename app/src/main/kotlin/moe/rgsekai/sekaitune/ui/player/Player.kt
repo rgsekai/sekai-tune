@@ -22,6 +22,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.LayerBackdrop
 import moe.rgsekai.sekaitune.ui.component.LocalAppBackdrop
+import moe.rgsekai.sekaitune.ui.component.PillSlider
 import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.layerBackdrop
 import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.rememberLayerBackdrop
 import moe.rgsekai.sekaitune.ui.component.backdrop.drawPlainBackdrop
@@ -632,7 +633,7 @@ fun BottomSheetPlayer(
                     style = MaterialTheme.typography.bodyLarge,
                 )
 
-                Slider(
+                PillSlider(
                     value = sleepTimerValue,
                     onValueChange = { sleepTimerValue = it },
                     valueRange = 5f..120f,
