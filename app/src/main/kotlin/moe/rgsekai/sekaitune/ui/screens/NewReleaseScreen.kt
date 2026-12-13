@@ -68,6 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -462,6 +463,7 @@ private fun NewReleaseSummaryCard(
     selectedTab: NewReleaseTab,
     onTabSelected: (NewReleaseTab) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     val tileShape = remember { RoundedCornerShape(24.dp) }
     val darkInk = Color(0xFF111315)
     val mutedInk = Color(0xFF4A5056)
@@ -469,6 +471,10 @@ private fun NewReleaseSummaryCard(
         remember(content.totalReleases) {
             LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
         }
+    val selectTab: (NewReleaseTab) -> Unit = { tab ->
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onTabSelected(tab)
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -487,19 +493,20 @@ private fun NewReleaseSummaryCard(
             // Left Bento Tile: Total releases (All)
             val allSelected = selectedTab == NewReleaseTab.All
             Surface(
-                onClick = { onTabSelected(NewReleaseTab.All) },
+                onClick = { selectTab(NewReleaseTab.All) },
                 shape = tileShape,
                 color = Color(0xFFEAF3F1),
                 border =
                     if (allSelected) {
-                        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                        BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
                     } else {
                         null
                     },
                 modifier =
                     Modifier
                         .weight(1.12f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .alpha(if (allSelected) 1f else 0.72f),
             ) {
                 Column(
                     verticalArrangement = Arrangement.SpaceBetween,
@@ -607,7 +614,7 @@ private fun NewReleaseSummaryCard(
                     icon = NewReleaseTab.Albums.icon,
                     containerColor = Color(0xFFC4CFE0),
                     selected = selectedTab == NewReleaseTab.Albums,
-                    onClick = { onTabSelected(NewReleaseTab.Albums) },
+                    onClick = { selectTab(NewReleaseTab.Albums) },
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -619,7 +626,7 @@ private fun NewReleaseSummaryCard(
                     icon = NewReleaseTab.Singles.icon,
                     containerColor = Color(0xFFDCC9CE),
                     selected = selectedTab == NewReleaseTab.Singles,
-                    onClick = { onTabSelected(NewReleaseTab.Singles) },
+                    onClick = { selectTab(NewReleaseTab.Singles) },
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -631,16 +638,19 @@ private fun NewReleaseSummaryCard(
         // Bottom Full-Width Banner: EPs & Extended Plays
         val epSelected = selectedTab == NewReleaseTab.Ep
         Surface(
-            onClick = { onTabSelected(NewReleaseTab.Ep) },
+            onClick = { selectTab(NewReleaseTab.Ep) },
             shape = tileShape,
             color = Color(0xFFDDD2B6),
             border =
                 if (epSelected) {
-                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
                 } else {
                     null
                 },
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .alpha(if (epSelected) 1f else 0.72f),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -720,11 +730,11 @@ private fun BentoCategoryTile(
         color = containerColor,
         border =
             if (selected) {
-                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
             } else {
                 null
             },
-        modifier = modifier,
+        modifier = modifier.alpha(if (selected) 1f else 0.72f),
     ) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,

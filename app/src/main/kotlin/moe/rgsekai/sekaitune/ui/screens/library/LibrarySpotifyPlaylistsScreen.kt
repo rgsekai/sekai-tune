@@ -8,16 +8,19 @@
 package moe.rgsekai.sekaitune.ui.screens.library
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,11 +32,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -143,71 +148,59 @@ fun LibrarySpotifyPlaylistsScreen(
         },
         modifier = Modifier.fillMaxSize(),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (showSpotifyPlaylists && showSpotifyFollowArtist) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SpotifyPillTab(
-                        text = stringResource(R.string.spotify_playlists_tab),
-                        isSelected = activeSection == SpotifySection.PLAYLISTS,
-                        onClick = { selectedSection = SpotifySection.PLAYLISTS },
-                    )
-                    SpotifyPillTab(
-                        text = stringResource(R.string.spotify_artists_tab),
-                        isSelected = activeSection == SpotifySection.ARTISTS,
-                        onClick = { selectedSection = SpotifySection.ARTISTS },
-                    )
-                }
+        LazyColumn(
+            state = rememberLazyListState(),
+            contentPadding =
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = playerAwareBottomPadding,
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "spotify_bento_header", contentType = "spotify_header") {
+                SpotifyBentoHeaderCard(
+                    playlistsCount = playlists.size,
+                    artistsCount = followedArtists.size,
+                    showPlaylistsTab = showSpotifyPlaylists,
+                    showArtistsTab = showSpotifyFollowArtist,
+                    activeSection = activeSection,
+                    onSelectSection = { selectedSection = it },
+                )
             }
 
-            LazyColumn(
-                state = rememberLazyListState(),
-                contentPadding =
-                    PaddingValues(
-                        start = 24.dp,
-                        end = 24.dp,
-                        top = if (showSpotifyPlaylists && showSpotifyFollowArtist) 4.dp else 0.dp,
-                        bottom = playerAwareBottomPadding,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                if (activeSection == SpotifySection.PLAYLISTS) {
-                    item(key = "spotify_liked_songs", contentType = "spotify_playlist") {
-                        SpotifyLibraryPlaylistListItem(
-                            playlist = likedSongsPlaylist,
-                            navController = navController,
+            if (activeSection == SpotifySection.PLAYLISTS) {
+                item(key = "spotify_liked_songs", contentType = "spotify_playlist") {
+                    SpotifyLikedSongsBentoCard(
+                        trackCount = likedSongsPlaylist.trackCount,
+                        onClick = { navController.navigate("spotify_playlist/${likedSongsPlaylist.id}") },
+                    )
+                }
+
+                if (playlists.isEmpty()) {
+                    item(key = "spotify_empty_playlists", contentType = "spotify_empty") {
+                        Text(
+                            text = stringResource(R.string.spotify_no_sources),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
                         )
                     }
+                }
 
-                    if (playlists.isEmpty()) {
-                        item(key = "spotify_empty_playlists", contentType = "spotify_empty") {
-                            Text(
-                                text = stringResource(R.string.spotify_no_sources),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(vertical = 16.dp),
-                            )
-                        }
-                    }
-
-                    items(
-                        items = playlists,
-                        key = { playlist -> playlist.id },
-                        contentType = { "spotify_playlist" },
-                    ) { playlist ->
-                        SpotifyLibraryPlaylistListItem(
-                            playlist = playlist,
-                            navController = navController,
-                        )
-                    }
-                } else {
+                items(
+                    items = playlists,
+                    key = { playlist -> playlist.id },
+                    contentType = { "spotify_playlist" },
+                ) { playlist ->
+                    SpotifyLibraryPlaylistListItem(
+                        playlist = playlist,
+                        navController = navController,
+                    )
+                }
+            } else {
                     if (followedArtists.isEmpty()) {
                         item(key = "spotify_empty_artists", contentType = "spotify_empty") {
                             Text(
@@ -256,6 +249,206 @@ fun LibrarySpotifyPlaylistsScreen(
                             },
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpotifyBentoHeaderCard(
+    playlistsCount: Int,
+    artistsCount: Int,
+    showPlaylistsTab: Boolean,
+    showArtistsTab: Boolean,
+    activeSection: SpotifySection,
+    onSelectSection: (SpotifySection) -> Unit,
+) {
+    val darkInk = Color(0xFF111315)
+    val mutedDarkInk = Color(0xFF3E4A42)
+    val cardShape = remember { RoundedCornerShape(24.dp) }
+
+    Surface(
+        shape = cardShape,
+        color = Color(0xFFD5F2E1),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.spotify_icon),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(34.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.spotify_filter),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = darkInk,
+                    )
+                    Text(
+                        text = stringResource(R.string.spotify_playlists),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = mutedDarkInk,
+                    )
+                }
+            }
+
+            if (showPlaylistsTab && showArtistsTab) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                ) {
+                    SpotifyBentoTabTile(
+                        label = stringResource(R.string.spotify_playlists_tab),
+                        count = playlistsCount,
+                        selected = activeSection == SpotifySection.PLAYLISTS,
+                        onClick = { onSelectSection(SpotifySection.PLAYLISTS) },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                    )
+                    SpotifyBentoTabTile(
+                        label = stringResource(R.string.spotify_artists_tab),
+                        count = artistsCount,
+                        selected = activeSection == SpotifySection.ARTISTS,
+                        onClick = { onSelectSection(SpotifySection.ARTISTS) },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpotifyBentoTabTile(
+    label: String,
+    count: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val darkInk = Color(0xFF111315)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) darkInk else darkInk.copy(alpha = 0.08f),
+        contentColor = if (selected) Color.White else darkInk,
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            )
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpotifyLikedSongsBentoCard(
+    trackCount: Int?,
+    onClick: () -> Unit,
+) {
+    val darkInk = Color(0xFF111315)
+    val mutedDarkInk = Color(0xFF4A5056)
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFFF6D6DF),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = darkInk,
+                contentColor = Color.White,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.favorite),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.liked_songs),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = darkInk,
+                )
+                Text(
+                    text =
+                        if (trackCount != null && trackCount > 0) {
+                            "$trackCount ${stringResource(R.string.tracks_label)}"
+                        } else {
+                            stringResource(R.string.spotify_playlists)
+                        },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = mutedDarkInk,
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = darkInk,
+                contentColor = Color.White,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.play),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
         }
