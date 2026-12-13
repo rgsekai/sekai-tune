@@ -364,6 +364,13 @@ class DownloadLibraryViewModel
                 }
             }
 
+        fun retryFailed(section: DownloadSectionUiModel) =
+            runAction("retry_failed:${section.mediaType}") {
+                if (selectedStorage.value == DownloadStorageType.DEVICE) {
+                    deviceDownloadRepository.retryFailed(section.entries)
+                }
+            }
+
         fun remove(section: DownloadSectionUiModel) =
             runAction("section:${section.mediaType}") {
                 if (selectedStorage.value == DownloadStorageType.IN_APP) {

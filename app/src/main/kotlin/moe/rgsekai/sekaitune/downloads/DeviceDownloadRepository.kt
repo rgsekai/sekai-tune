@@ -355,6 +355,41 @@ class DeviceDownloadRepository
             enqueueSaveToDeviceBatch(context, batchItems)
         }
 
+        fun retryFailed(entries: List<DownloadEntryUiModel>) {
+            val failedTargets = entries.filter { it.failed }
+            if (failedTargets.isEmpty()) return
+
+            val idsToClear = HashSet<String>(failedTargets.size * 4)
+            val songIds = HashSet<String>(failedTargets.size)
+            val batchItems = ArrayList<QueuedDeviceDownload>(failedTargets.size)
+
+            for (entry in failedTargets) {
+                val songId = entry.songIds.firstOrNull()
+                    ?: entry.id.removePrefix("paused_").removePrefix("queue_")
+                songIds.add(songId)
+                idsToClear.add(songId)
+                idsToClear.add(entry.id)
+                idsToClear.add("paused_$songId")
+                idsToClear.add("queue_$songId")
+
+                val artist = entry.supportingText
+                    ?.substringBefore(" •")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "Unknown Artist"
+                batchItems.add(
+                    QueuedDeviceDownload(
+                        songId = songId,
+                        title = entry.title,
+                        artist = artist,
+                    )
+                )
+            }
+
+            dismissedWorkIds.update { it - idsToClear }
+            pausedStore.removeAll(songIds)
+            enqueueSaveToDeviceBatch(context, batchItems)
+        }
+
         fun cancel(workId: String) {
             dismissedWorkIds.update { it + workId }
             if (workId.startsWith("queue_")) {

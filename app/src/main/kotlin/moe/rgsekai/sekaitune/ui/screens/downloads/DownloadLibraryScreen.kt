@@ -172,6 +172,7 @@ fun DownloadLibraryScreen(
         onRequestRemoveEntry = viewModel::requestRemove,
         onPauseSection = viewModel::pause,
         onResumeSection = viewModel::resume,
+        onRetryFailedSection = viewModel::retryFailed,
         onRemoveSection = viewModel::remove,
         onRequestRemoveSection = viewModel::requestRemove,
         onConfirmRemove = viewModel::confirmRemove,
@@ -199,11 +200,13 @@ private fun DownloadLibraryScreenContent(
     onRequestRemoveEntry: (DownloadEntryUiModel) -> Unit,
     onPauseSection: (DownloadSectionUiModel) -> Unit,
     onResumeSection: (DownloadSectionUiModel) -> Unit,
+    onRetryFailedSection: (DownloadSectionUiModel) -> Unit,
     onRemoveSection: (DownloadSectionUiModel) -> Unit,
     onRequestRemoveSection: (DownloadSectionUiModel) -> Unit,
     onConfirmRemove: () -> Unit,
     onDismissRemoveConfirmation: () -> Unit,
 ) {
+    var pendingRetrySection by remember { mutableStateOf<DownloadSectionUiModel?>(null) }
     val selectedStorage = state.selectedStorage
     val selectedTab = state.selectedTab()
     val query = state.query()
@@ -365,6 +368,7 @@ private fun DownloadLibraryScreenContent(
                     onRequestRemoveEntry = onRequestRemoveEntry,
                     onPauseSection = onPauseSection,
                     onResumeSection = onResumeSection,
+                    onRequestRetryFailedSection = { pendingRetrySection = it },
                     onRemoveSection = onRemoveSection,
                     onRequestRemoveSection = onRequestRemoveSection,
                 )
@@ -393,6 +397,7 @@ private fun DownloadLibraryScreenContent(
                     onRequestRemoveEntry = onRequestRemoveEntry,
                     onPauseSection = onPauseSection,
                     onResumeSection = onResumeSection,
+                    onRequestRetryFailedSection = { pendingRetrySection = it },
                     onRemoveSection = onRemoveSection,
                     onRequestRemoveSection = onRequestRemoveSection,
                 )
@@ -413,6 +418,7 @@ private fun DownloadLibraryScreenContent(
                     onRequestRemoveEntry = onRequestRemoveEntry,
                     onPauseSection = onPauseSection,
                     onResumeSection = onResumeSection,
+                    onRequestRetryFailedSection = { pendingRetrySection = it },
                     onRemoveSection = onRemoveSection,
                     onRequestRemoveSection = onRequestRemoveSection,
                 )
@@ -435,6 +441,31 @@ private fun DownloadLibraryScreenContent(
             },
         ) {
             Text(stringResource(pendingRemoval.confirmationMessageRes()))
+        }
+    }
+
+    val retrySection = pendingRetrySection
+    if (retrySection != null) {
+        moe.rgsekai.sekaitune.ui.component.DefaultDialog(
+            onDismiss = { pendingRetrySection = null },
+            title = { Text("Retry failed downloads") },
+            buttons = {
+                TextButton(onClick = { pendingRetrySection = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+                TextButton(
+                    onClick = {
+                        onRetryFailedSection(retrySection)
+                        pendingRetrySection = null
+                    },
+                ) {
+                    Text(stringResource(R.string.retry))
+                }
+            },
+        ) {
+            val count = retrySection.failedCount
+            val label = if (count == 1) "1 failed song" else "$count failed songs"
+            Text("Retry $label and add back to the download queue?")
         }
     }
 }
@@ -586,6 +617,7 @@ private fun DownloadPager(
     onRequestRemoveEntry: (DownloadEntryUiModel) -> Unit,
     onPauseSection: (DownloadSectionUiModel) -> Unit,
     onResumeSection: (DownloadSectionUiModel) -> Unit,
+    onRequestRetryFailedSection: (DownloadSectionUiModel) -> Unit,
     onRemoveSection: (DownloadSectionUiModel) -> Unit,
     onRequestRemoveSection: (DownloadSectionUiModel) -> Unit,
 ) {
@@ -608,6 +640,7 @@ private fun DownloadPager(
             onRequestRemoveEntry = onRequestRemoveEntry,
             onPauseSection = onPauseSection,
             onResumeSection = onResumeSection,
+            onRequestRetryFailedSection = onRequestRetryFailedSection,
             onRemoveSection = onRemoveSection,
             onRequestRemoveSection = onRequestRemoveSection,
         )
@@ -628,6 +661,7 @@ private fun DownloadSections(
     onRequestRemoveEntry: (DownloadEntryUiModel) -> Unit,
     onPauseSection: (DownloadSectionUiModel) -> Unit,
     onResumeSection: (DownloadSectionUiModel) -> Unit,
+    onRequestRetryFailedSection: (DownloadSectionUiModel) -> Unit,
     onRemoveSection: (DownloadSectionUiModel) -> Unit,
     onRequestRemoveSection: (DownloadSectionUiModel) -> Unit,
 ) {
@@ -678,6 +712,7 @@ private fun DownloadSections(
             ) {
                 val pauseAction = remember(section, onPauseSection) { { onPauseSection(section) } }
                 val resumeAction = remember(section, onResumeSection) { { onResumeSection(section) } }
+                val retryFailedAction = remember(section, onRequestRetryFailedSection) { { onRequestRetryFailedSection(section) } }
                 val removeAction = remember(section, onRequestRemoveSection) { { onRequestRemoveSection(section) } }
                 DownloadSectionHeader(
                     section = section,
@@ -685,6 +720,7 @@ private fun DownloadSections(
                     inProgress = inProgress,
                     onPause = pauseAction,
                     onResume = resumeAction,
+                    onRetryFailed = retryFailedAction,
                     onRemove = removeAction,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -737,6 +773,7 @@ private fun DownloadSectionHeader(
     inProgress: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
+    onRetryFailed: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -787,6 +824,13 @@ private fun DownloadSectionHeader(
             },
             trailingContent = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (inProgress && selectedStorage == DownloadStorageType.DEVICE && section.hasFailed) {
+                        PrimaryFilledIconButton(
+                            icon = R.drawable.sync,
+                            contentDescription = stringResource(R.string.retry),
+                            onClick = onRetryFailed,
+                        )
+                    }
                     if (inProgress) {
                         PrimaryFilledIconButton(
                             icon = if (section.paused) R.drawable.play else R.drawable.pause,
