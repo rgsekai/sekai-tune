@@ -567,20 +567,11 @@ fun AutoPlaylistScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             // Bento UI Action Controls
-                            Surface(
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(10.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
                                     // 1. Download / Offline (Circle)
                                     val isCompleted = downloadState == HeaderDownloadState.Completed
                                     Surface(
@@ -776,7 +767,6 @@ fun AutoPlaylistScreen(
                                         }
                                     }
                                 }
-                            }
 
                             Spacer(modifier = Modifier.height(24.dp))
                         }

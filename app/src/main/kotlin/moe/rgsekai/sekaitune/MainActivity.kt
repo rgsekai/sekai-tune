@@ -1768,13 +1768,7 @@ class MainActivity : ComponentActivity() {
                                                     }.offset {
                                                         IntOffset(
                                                             x = 0,
-                                                            y =
-                                                                if (isLibraryRoute) {
-                                                                    0
-                                                                } else {
-                                                                    currentScrollBehavior.state.heightOffset
-                                                                        .roundToInt()
-                                                                },
+                                                            y = currentScrollBehavior.state.heightOffset.roundToInt(),
                                                         )
                                                     },
                                         ) {
@@ -1791,18 +1785,9 @@ class MainActivity : ComponentActivity() {
                                                     modifier =
                                                         Modifier
                                                             .offset {
-                                                                if (isLibraryRoute) {
-                                                                    // Library owns its scroll; the shell gradient
-                                                                    // stays static (mirrors the header Box above and
-                                                                    // matches upstream, which ships a static Library
-                                                                    // gradient). Keeping it rendered avoids the
-                                                                    // Libraryâ†’Home predictive-back scrim pop.
-                                                                    IntOffset(x = 0, y = 0)
-                                                                } else {
-                                                                    val raw = currentScrollBehavior.state.heightOffset
-                                                                    val clamped = raw.coerceAtLeast(-appBarHeightPx)
-                                                                    IntOffset(x = 0, y = (clamped - raw).roundToInt())
-                                                                }
+                                                                val raw = currentScrollBehavior.state.heightOffset
+                                                                val clamped = raw.coerceAtLeast(-appBarHeightPx)
+                                                                IntOffset(x = 0, y = (clamped - raw).roundToInt())
                                                             }.fillMaxWidth()
                                                             .height(
                                                                 AppBarHeight +
