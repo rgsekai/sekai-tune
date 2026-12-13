@@ -181,6 +181,28 @@ class AppIconRepository
                         isDefault = false,
                     ),
                 )
+                add(
+                    AppIcon(
+                        id = "red_pulse",
+                        name = "Red Pulse",
+                        author = "Sekai Tune",
+                        githubAuthorUrl = null,
+                        previewDrawableResId = R.drawable.ic_red_pulse,
+                        aliasClassName = "${context.packageName}.launcher.RedPulseAlias",
+                        isDefault = false,
+                    ),
+                )
+                add(
+                    AppIcon(
+                        id = "emerald_beat",
+                        name = "Emerald Beat",
+                        author = "Sekai Tune",
+                        githubAuthorUrl = null,
+                        previewDrawableResId = R.drawable.ic_emerald_beat,
+                        aliasClassName = "${context.packageName}.launcher.EmeraldBeatAlias",
+                        isDefault = false,
+                    ),
+                )
                 addAll(generatedIcons)
             }
         }

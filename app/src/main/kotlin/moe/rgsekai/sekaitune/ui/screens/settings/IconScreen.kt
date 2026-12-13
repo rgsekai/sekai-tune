@@ -73,6 +73,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -355,13 +357,14 @@ private fun AppIconLogoTile(
         onClick = onClick,
         enabled = enabled,
         shape = tileShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = Color.Transparent,
         border = BorderStroke(borderWidth, borderColor),
         modifier =
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f),
     ) {
+        val isLegacyPaddedPreview = icon.id.startsWith("liquid_glass")
         Box(contentAlignment = Alignment.Center) {
             AsyncImage(
                 model = icon.previewDrawableResId,
@@ -370,7 +373,17 @@ private fun AppIconLogoTile(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .clip(tileShape),
+                        .clip(tileShape)
+                        .then(
+                            if (isLegacyPaddedPreview) {
+                                Modifier.graphicsLayer {
+                                    scaleX = 1.35f
+                                    scaleY = 1.35f
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
             )
             if (isApplying) {
                 Box(
