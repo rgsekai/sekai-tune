@@ -8,16 +8,20 @@
 package moe.rgsekai.sekaitune.ui.screens.library
 
 import android.content.Context
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,6 +59,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.NumberFormat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -416,24 +423,22 @@ fun LibraryMixScreen(
             contentPadding = PaddingValues(bottom = playerAwareBottomPadding),
             modifier = Modifier.fillMaxSize(),
         ) {
-            // 1. BitChord-style Single-Column List Rows
-            item(key = "library_list_rows") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                ) {
-                    rowItems.forEachIndexed { index, item ->
-                        LibraryRow(item = item)
-                        if (index < rowItems.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 64.dp),
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            )
-                        }
-                    }
-                }
+            // 1. Bento Library Cards
+            item(key = "library_bento_section") {
+                val webDavItem = rowItems.firstOrNull { it.id == "webdav" }
+                LibraryBentoSection(
+                    likedSongsCount = likedSongsCount,
+                    uploadedSongsCount = uploadedSongsCount,
+                    historyEventsCount = historyEventsCount,
+                    isSpotifyConnected = isSpotifyConnected,
+                    webDavItem = webDavItem,
+                    onNavigate = { route -> navController.navigate(route) },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 6.dp),
+                )
             }
 
             // 2. Listening Experience Cards at the bottom
@@ -453,6 +458,456 @@ fun LibraryMixScreen(
             }
 
 
+        }
+    }
+}
+
+@Composable
+private fun LibraryBentoSection(
+    likedSongsCount: Int,
+    uploadedSongsCount: Int,
+    historyEventsCount: Int,
+    isSpotifyConnected: Boolean,
+    webDavItem: LibraryRowItem?,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val numberFormat = remember { NumberFormat.getNumberInstance() }
+    val darkInk = Color(0xFF111315)
+    val mutedDarkInk = Color(0xFF4A5056)
+    val cardShape = remember { RoundedCornerShape(24.dp) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier,
+    ) {
+        // 1. Liked songs hero Bento card
+        Surface(
+            onClick = { onNavigate("auto_playlist/liked") },
+            shape = cardShape,
+            color = Color(0xFFF6D6DF),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = darkInk,
+                        contentColor = Color.White,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.favorite),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.liked_songs),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = darkInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = darkInk,
+                            contentColor = Color.White,
+                        ) {
+                            Text(
+                                text = "Favorites",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = { onNavigate("auto_playlist/liked") },
+                        shape = CircleShape,
+                        color = darkInk,
+                        contentColor = Color.White,
+                        modifier = Modifier.size(42.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.play),
+                                contentDescription = stringResource(R.string.liked_songs),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = numberFormat.format(likedSongsCount),
+                            fontSize = 34.sp,
+                            lineHeight = 36.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = darkInk,
+                        )
+                        Text(
+                            text = stringResource(R.string.tracks_label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = mutedDarkInk,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        val barHeights = remember { listOf(10.dp, 20.dp, 12.dp, 26.dp, 16.dp, 28.dp, 14.dp, 22.dp, 10.dp) }
+                        barHeights.forEach { barHeight ->
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .width(3.dp)
+                                        .height(barHeight)
+                                        .clip(CircleShape)
+                                        .background(darkInk.copy(alpha = 0.22f)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Uploaded & History 2-column Bento row
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+        ) {
+            BentoStatTile(
+                title = stringResource(R.string.uploaded),
+                countText = numberFormat.format(uploadedSongsCount),
+                countUnit = stringResource(R.string.tracks_label),
+                badgeText = "Cloud synced",
+                iconRes = R.drawable.backup,
+                containerColor = Color(0xFFD5E9FA),
+                onClick = { onNavigate("auto_playlist/uploaded") },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+            )
+            BentoStatTile(
+                title = stringResource(R.string.history),
+                countText = numberFormat.format(historyEventsCount),
+                countUnit = stringResource(R.string.tracks_label),
+                badgeText = "Recent",
+                iconRes = R.drawable.history,
+                containerColor = Color(0xFFFAF0B8),
+                onClick = { onNavigate("history") },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+            )
+        }
+
+        // 3. Offline, Local Files, Cached 3-column Bento row
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+        ) {
+            BentoCompactTile(
+                title = stringResource(R.string.offline_shortcut),
+                subtitle = stringResource(R.string.downloaded_desc),
+                iconRes = R.drawable.offline,
+                containerColor = Color(0xFFD5F2E1),
+                onClick = { onNavigate("auto_playlist/downloaded") },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+            )
+            BentoCompactTile(
+                title = stringResource(R.string.local_files),
+                subtitle = stringResource(R.string.on_device),
+                iconRes = R.drawable.snippet_folder,
+                containerColor = Color(0xFFF9DFC6),
+                onClick = { onNavigate("local_songs") },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+            )
+            BentoCompactTile(
+                title = stringResource(R.string.cached),
+                subtitle = stringResource(R.string.instant_playback),
+                iconRes = R.drawable.cached,
+                containerColor = Color(0xFFE6DCFA),
+                onClick = { onNavigate("cache_playlist/cached") },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+            )
+        }
+
+        // 4. WebDAV (if configured)
+        if (webDavItem != null) {
+            LibraryRow(item = webDavItem)
+        }
+
+        // 5. Spotify Banner (if connected)
+        if (isSpotifyConnected) {
+            Surface(
+                onClick = { onNavigate("spotify_playlists") },
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFF141517),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.spotify_icon),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(34.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.spotify_filter),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.spotify_playlists),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.65f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF0E3A20),
+                        contentColor = Color(0xFF22C55E),
+                    ) {
+                        Text(
+                            text = "Connected",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.navigate_next),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.55f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoStatTile(
+    title: String,
+    countText: String,
+    countUnit: String,
+    badgeText: String,
+    @DrawableRes iconRes: Int,
+    containerColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val darkInk = Color(0xFF111315)
+    val mutedDarkInk = Color(0xFF4A5056)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        color = containerColor,
+        modifier = modifier,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = darkInk,
+                    contentColor = Color.White,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = darkInk.copy(alpha = 0.08f),
+                    contentColor = darkInk,
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = countText,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = darkInk,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = darkInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = countUnit,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = mutedDarkInk,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoCompactTile(
+    title: String,
+    subtitle: String,
+    @DrawableRes iconRes: Int,
+    containerColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val darkInk = Color(0xFF111315)
+    val mutedDarkInk = Color(0xFF4A5056)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        modifier = modifier,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = darkInk,
+                contentColor = Color.White,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = darkInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mutedDarkInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
