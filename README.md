@@ -3,8 +3,10 @@
   <img src="docs/assets/hero-banner.svg" width="100%" alt="Sekai Tune — Open-Source YouTube Music Client">
 
   <p align="center">
-    <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/card2-left.svg" width="49%" alt="Quick Links — Website, Report Bug, Request Feature"></a>
-    <a href="#-download"><img src="docs/assets/cards/card2-right.svg" width="49%" alt="Android — Universal, ARM64, FOSS APKs"></a>
+    <img src="docs/assets/cards/card2-left-header.svg" width="49%" alt="Quick Links"><a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="docs/assets/cards/btn-download-android.svg" width="49%" alt="Android — Available for"></a>
+    <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/btn-website.svg" width="49%" alt="Visit Website"></a><a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-universal-release.apk"><img src="docs/assets/cards/btn-variant-universal.svg" width="49%" alt="Download Universal APK"></a>
+    <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=bug_report.yml"><img src="docs/assets/cards/btn-bug.svg" width="49%" alt="Report Bug"></a><a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-arm64-release.apk"><img src="docs/assets/cards/btn-variant-arm64.svg" width="49%" alt="Download ARM64 APK"></a>
+    <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=feature_request.yml"><img src="docs/assets/cards/btn-feature.svg" width="49%" alt="Request Feature"></a><a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-foss-mobile-universal-release.apk"><img src="docs/assets/cards/btn-variant-foss.svg" width="49%" alt="Download FOSS APK"></a>
   </p>
 
   <p>

@@ -1,21 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Request a Feature">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 136" width="100%" role="img" aria-label="Request a Feature">
   <defs>
+    <clipPath id="clip">
+      <path d="M2,0 L558,0 L558,106 Q558,136 528,136 L32,136 Q2,136 2,106 Z" />
+    </clipPath>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
       @keyframes twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
       @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(5px); } }
-      .star { animation: twinkle 2.8s ease-in-out infinite; transform-origin: 56px 56px; }
+      .star { animation: twinkle 2.8s ease-in-out infinite; transform-origin: 36px 36px; }
       .arr { animation: nudge 2s ease-in-out 0.5s infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#D97706" />
-  <path class="star" d="M56 39 L60.5 51.5 L73 56 L60.5 60.5 L56 73 L51.5 60.5 L39 56 L51.5 51.5 Z" fill="#FFFFFF" />
-  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">Request Feature</text>
-  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#B45309">Suggest new ideas &amp; improvements</text>
-  <g transform="translate(502, 44)">
-    <g class="arr">
-      <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Outer Card Shell Bottom -->
+  <g clip-path="url(#clip)">
+    <rect x="0" y="0" width="560" height="136" fill="#F3F8FA" />
+  </g>
+  <path d="M2,0 L2,106 Q2,134 32,134 L528,134 Q558,134 558,106 L558,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Second-Layer Inner Card Bottom -->
+  <path d="M18,0 L18,94 Q18,118 42,118 L518,118 Q542,118 542,94 L542,0 Z" fill="#FFFFFF" />
+  <path d="M18,0 L18,94 Q18,118 42,118 L518,118 Q542,118 542,94 L542,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Item: Request Feature -->
+  <g transform="translate(30, 8)">
+    <rect x="16" y="15" width="72" height="72" rx="18" fill="#D97706" />
+    <g transform="translate(16, 15)">
+      <path class="star" d="M36 18 L41 31 L54 36 L41 41 L36 54 L31 41 L18 36 L31 31 Z" fill="#FFFFFF" />
+    </g>
+    <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">Request Feature</text>
+    <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#B45309">Suggest new ideas &amp; improvements</text>
+    <g transform="translate(450, 39)">
+      <g class="arr">
+        <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
     </g>
   </g>
 </svg>

@@ -1,19 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Download FOSS APK">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 136" width="100%" role="img" aria-label="Download FOSS APK">
   <defs>
+    <clipPath id="clip">
+      <path d="M2,0 L558,0 L558,106 Q558,136 528,136 L32,136 Q2,136 2,106 Z" />
+    </clipPath>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
       @keyframes dl { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(4px); } }
       .dl { animation: dl 2s ease-in-out 0.6s infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#0D9488" />
-  <text x="56" y="61" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#FFFFFF">FOSS</text>
-  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">FOSS APK</text>
-  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#0F766E">Google-Free · Universal</text>
-  <g transform="translate(502, 42)">
-    <g class="dl">
-      <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Outer Card Shell Bottom -->
+  <g clip-path="url(#clip)">
+    <rect x="0" y="0" width="560" height="136" fill="#F3F8FA" />
+  </g>
+  <path d="M2,0 L2,106 Q2,134 32,134 L528,134 Q558,134 558,106 L558,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Second-Layer Inner Card Bottom -->
+  <path d="M18,0 L18,94 Q18,118 42,118 L518,118 Q542,118 542,94 L542,0 Z" fill="#FFFFFF" />
+  <path d="M18,0 L18,94 Q18,118 42,118 L518,118 Q542,118 542,94 L542,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Variant 3: FOSS APK -->
+  <g transform="translate(30, 8)">
+    <rect x="16" y="15" width="72" height="72" rx="18" fill="#0D9488" />
+    <text x="52" y="56" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#FFFFFF">FOSS</text>
+    <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">FOSS APK</text>
+    <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#0F766E">Google-Free · Universal</text>
+    <g transform="translate(450, 39)">
+      <g class="dl">
+        <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
     </g>
   </g>
 </svg>

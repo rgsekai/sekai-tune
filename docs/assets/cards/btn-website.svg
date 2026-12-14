@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Visit Website">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 124" width="100%" role="img" aria-label="Visit Website">
   <defs>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
@@ -6,16 +6,28 @@
       .arr { animation: nudge 2s ease-in-out infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#0284C7" />
-  <circle cx="56" cy="56" r="15" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-  <ellipse cx="56" cy="56" rx="7" ry="15" fill="none" stroke="#BAE6FD" stroke-width="1.8" />
-  <line x1="41" y1="56" x2="71" y2="56" stroke="#BAE6FD" stroke-width="1.8" />
-  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">Website</text>
-  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#0369A1">sekaitune.vercel.app</text>
-  <g transform="translate(502, 44)">
-    <g class="arr">
-      <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#0369A1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Outer Card Shell -->
+  <rect x="2" y="0" width="556" height="124" fill="#F5F7FA" />
+  <line x1="2" y1="0" x2="2" y2="124" stroke="#E2E8F0" stroke-width="1.5" />
+  <line x1="558" y1="0" x2="558" y2="124" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Second-Layer Inner Card Top -->
+  <path d="M18,124 L18,24 Q18,0 42,0 L518,0 Q542,0 542,24 L542,124 Z" fill="#FFFFFF" />
+  <path d="M18,124 L18,24 Q18,0 42,0 L518,0 Q542,0 542,24 L542,124" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+  <line x1="42" y1="123" x2="518" y2="123" stroke="#EEF2F6" stroke-width="1.5" />
+
+  <!-- Item: Website -->
+  <g transform="translate(30, 14)">
+    <rect x="16" y="15" width="72" height="72" rx="18" fill="#0284C7" />
+    <circle cx="52" cy="51" r="16" fill="none" stroke="#FFFFFF" stroke-width="2.4" />
+    <ellipse cx="52" cy="51" rx="7.5" ry="16" fill="none" stroke="#BAE6FD" stroke-width="2" />
+    <line x1="36" y1="51" x2="68" y2="51" stroke="#BAE6FD" stroke-width="2" />
+    <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">Website</text>
+    <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#0369A1">sekaitune.vercel.app</text>
+    <g transform="translate(450, 39)">
+      <g class="arr">
+        <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#0369A1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
     </g>
   </g>
 </svg>
