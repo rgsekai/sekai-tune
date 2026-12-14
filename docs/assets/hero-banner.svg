@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="100%" role="img" aria-label="Sekai Tune — Open-Source YouTube Music Client">
   <defs>
-    <!-- Colourful Oceanic Teal / Sapphire / Coral / Amber Theme (Zero Purple) -->
+    <!-- Pastel-Pop Colour Theme -->
     <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E1B2E" />
-      <stop offset="50%" stop-color="#132942" />
-      <stop offset="100%" stop-color="#0E303F" />
+      <stop offset="0%" stop-color="#FAF9F5" />
+      <stop offset="50%" stop-color="#F6F7FB" />
+      <stop offset="100%" stop-color="#F3F8FA" />
     </linearGradient>
 
     <linearGradient id="dlTileBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#162D47" />
-      <stop offset="100%" stop-color="#1A3A54" />
+      <stop offset="0%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#E8F8F5" />
     </linearGradient>
 
     <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#BAE6FD" />
+      <stop offset="0%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#1E293B" />
     </linearGradient>
 
     <linearGradient id="eqGrad" x1="0%" y1="100%" x2="0%" y2="0%">
@@ -27,7 +27,7 @@
     <linearGradient id="logoSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
       <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.95" />
-      <stop offset="55%" stop-color="#FBBF24" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.85" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </linearGradient>
 
@@ -102,7 +102,7 @@
       .d-pos-1 { animation: rollPos1 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards; }
       @keyframes rollPos2 { 0% { transform: translateY(0px); } 100% { transform: translateY(-64px); } }
       .d-pos-2 { animation: rollPos2 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
-      @keyframes rollPos3 { 0% { transform: translateY(0px); } 100% { transform: translateY(0px); } }
+      @keyframes rollPos3 { 0% { transform: translateY(0px); } 100% { transform: translateY(-320px); } }
       .d-pos-3 { animation: rollPos3 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards; }
       /* ODOMETER_CSS_END */
 
@@ -143,23 +143,23 @@
 
     <!-- Animated Geometric Background Shapes Directly on Hero Card -->
     <g fill="none" stroke-width="1.6">
-      <circle class="spin-1" cx="168" cy="172" r="116" stroke="#22526B" stroke-dasharray="10 12" />
-      <polygon class="spin-2" points="1090,52 1114,76 1090,100 1066,76" stroke="#2A5478" />
-      <circle class="spin-3" cx="1040" cy="210" r="54" stroke="#214B66" stroke-dasharray="8 10" />
-      <rect class="shape-b" x="960" y="54" width="28" height="28" rx="8" stroke="#2B5578" />
-      <circle class="shape-a" cx="54" cy="306" r="22" stroke="#204A63" />
+      <circle class="spin-1" cx="168" cy="172" r="116" stroke="#CBD5E1" stroke-dasharray="10 12" />
+      <polygon class="spin-2" points="1090,52 1114,76 1090,100 1066,76" stroke="#BAE6FD" />
+      <circle class="spin-3" cx="1040" cy="210" r="54" stroke="#FECDD3" stroke-dasharray="8 10" />
+      <rect class="shape-b" x="960" y="54" width="28" height="28" rx="8" stroke="#FDE68A" />
+      <circle class="shape-a" cx="54" cy="306" r="22" stroke="#BBF7D0" />
     </g>
 
     <!-- Subtle Pulsing Accent Dots -->
-    <circle class="dot-p1" cx="290" cy="64" r="5" fill="#38BDF8" />
-    <circle class="dot-p3" cx="540" cy="490" r="4" fill="#FBBF24" />
+    <circle class="dot-p1" cx="290" cy="64" r="5" fill="#0284C7" />
+    <circle class="dot-p3" cx="540" cy="490" r="4" fill="#F59E0B" />
 
     <!-- Top Section Directly on Hero Card (No Box Around Logo or Title) -->
     <g class="icon-float">
       <g transform="translate(74, 78) scale(0.185)">
-        <path d="M768.4,218.823c0,0 4.361,439.435 -1.251,454.214c-2.67,7.03 -239.292,67.183 -157.316,-108.505c-40.589,-0.959 -79.958,12.251 -102.47,46.176c-37.523,56.545 -11.654,154.229 -85.959,200.825c-3.58,2.245 -36.814,-139.074 6.17,-148.759l-1.227,-343.077c0.265,-40.957 -3.173,-48.938 15.864,-53.348c52.176,-12.089 303.634,-69.373 303.634,-69.373c12.448,0 22.555,9.79 22.555,21.848Z" fill="#DCE4F2" />
-        <ellipse cx="363.917" cy="718.866" rx="109.931" ry="108.158" fill="#DCE4F2" />
-        <ellipse cx="661.192" cy="657.032" rx="107.207" ry="105.478" fill="#DCE4F2" />
+        <path d="M768.4,218.823c0,0 4.361,439.435 -1.251,454.214c-2.67,7.03 -239.292,67.183 -157.316,-108.505c-40.589,-0.959 -79.958,12.251 -102.47,46.176c-37.523,56.545 -11.654,154.229 -85.959,200.825c-3.58,2.245 -36.814,-139.074 6.17,-148.759l-1.227,-343.077c0.265,-40.957 -3.173,-48.938 15.864,-53.348c52.176,-12.089 303.634,-69.373 303.634,-69.373c12.448,0 22.555,9.79 22.555,21.848Z" fill="#111827" />
+        <ellipse cx="363.917" cy="718.866" rx="109.931" ry="108.158" fill="#111827" />
+        <ellipse cx="661.192" cy="657.032" rx="107.207" ry="105.478" fill="#111827" />
       </g>
       <!-- Shimmer Sweep Masked Strictly to the Logo -->
       <g mask="url(#logoMask)">
@@ -169,37 +169,37 @@
 
     <!-- Title, Tagline & Feature Pills Directly on Hero Card -->
     <text x="318" y="138" class="font-main" font-size="72" font-weight="800" letter-spacing="-1.5" fill="url(#titleGrad)">Sekai Tune</text>
-    <text x="320" y="186" class="font-main" font-size="24" font-weight="500" fill="#E2E8F0">Open-source, privacy-first YouTube Music client for Android</text>
-    <text x="320" y="218" class="font-main" font-size="18" font-weight="400" fill="#94A3B8">Jetpack Compose · Material 3 · Liquid Glass · Zero Ads &amp; Zero Telemetry</text>
+    <text x="320" y="186" class="font-main" font-size="24" font-weight="500" fill="#334155">Open-source, privacy-first YouTube Music client for Android</text>
+    <text x="320" y="218" class="font-main" font-size="18" font-weight="400" fill="#64748B">Jetpack Compose · Material 3 · Liquid Glass · Zero Ads &amp; Zero Telemetry</text>
 
     <!-- Sleek Inline Feature Pills -->
     <g transform="translate(320, 246)" class="font-main" font-size="14" font-weight="600">
-      <rect x="0" y="0" width="124" height="34" rx="17" fill="#133D59" stroke="#38BDF8" stroke-width="1" />
-      <text x="62" y="22" text-anchor="middle" fill="#BAE6FD">Liquid Glass</text>
+      <rect x="0" y="0" width="124" height="34" rx="17" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1" />
+      <text x="62" y="22" text-anchor="middle" fill="#0369A1">Liquid Glass</text>
 
-      <rect x="136" y="0" width="144" height="34" rx="17" fill="#421E30" stroke="#FB7185" stroke-width="1" />
-      <text x="208" y="22" text-anchor="middle" fill="#FECDD3">Video &amp; Lyrics</text>
+      <rect x="136" y="0" width="144" height="34" rx="17" fill="#FFE4E6" stroke="#FECDD3" stroke-width="1" />
+      <text x="208" y="22" text-anchor="middle" fill="#BE123C">Video &amp; Lyrics</text>
 
-      <rect x="292" y="0" width="160" height="34" rx="17" fill="#143D36" stroke="#34D399" stroke-width="1" />
-      <circle class="dot-p2" cx="312" cy="17" r="4.5" fill="#34D399" />
-      <text x="380" y="22" text-anchor="middle" fill="#A7F3D0">Together Online</text>
+      <rect x="292" y="0" width="160" height="34" rx="17" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1" />
+      <circle class="dot-p2" cx="312" cy="17" r="4.5" fill="#16A34A" />
+      <text x="380" y="22" text-anchor="middle" fill="#15803D">Together Online</text>
 
-      <rect x="464" y="0" width="148" height="34" rx="17" fill="#3B2D17" stroke="#FBBF24" stroke-width="1" />
-      <text x="538" y="22" text-anchor="middle" fill="#FDE68A">Lossless Addons</text>
+      <rect x="464" y="0" width="148" height="34" rx="17" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1" />
+      <text x="538" y="22" text-anchor="middle" fill="#B45309">Lossless Addons</text>
     </g>
 
     <!-- UNIFIED BOTTOM BENTO CARD: Total Downloads + Wave/Equalizer Animation in One -->
     <g clip-path="url(#dlTileClip)">
       <rect x="48" y="352" width="1104" height="164" rx="28" fill="url(#dlTileBg)" />
       <!-- Subtle Background Shapes inside Bottom Card -->
-      <polygon class="shape-b" points="540,476 564,512 516,512" fill="none" stroke="#244A69" stroke-width="1.5" />
-      <circle class="shape-a" cx="890" cy="382" r="28" fill="none" stroke="#244A69" stroke-width="1.5" />
+      <polygon class="shape-b" points="540,476 564,512 516,512" fill="none" stroke="#BAE6FD" stroke-width="1.5" />
+      <circle class="shape-a" cx="890" cy="382" r="28" fill="none" stroke="#BAE6FD" stroke-width="1.5" />
 
       <g transform="translate(48, 352)">
         <!-- Large Animated Download Icon -->
         <g transform="translate(36, 44)">
-          <rect width="76" height="76" rx="22" fill="#123A54" stroke="#38BDF8" stroke-width="1.5" />
-          <path d="M23 48 V53 H53 V48" fill="none" stroke="#BAE6FD" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          <rect width="76" height="76" rx="22" fill="#111827" stroke="#1E293B" stroke-width="1.5" />
+          <path d="M23 48 V53 H53 V48" fill="none" stroke="#E0F2FE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
           <g class="dl-arrow">
             <line x1="38" y1="21" x2="38" y2="42" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" />
             <polyline points="28.5,33.5 38,43 47.5,33.5" fill="none" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
@@ -207,24 +207,24 @@
         </g>
 
         <!-- Download Labels -->
-        <text x="136" y="74" class="font-main" font-size="18" font-weight="700" letter-spacing="1.6" fill="#E2E8F0">TOTAL DOWNLOADS</text>
-        <text x="136" y="104" class="font-main" font-size="16" font-weight="400" fill="#94A3B8">Official GitHub Releases · Live Synced</text>
+        <text x="136" y="74" class="font-main" font-size="18" font-weight="700" letter-spacing="1.6" fill="#0369A1">TOTAL DOWNLOADS</text>
+        <text x="136" y="104" class="font-main" font-size="16" font-weight="400" fill="#475569">Official GitHub Releases · Live Synced</text>
 
         <!-- Big Rolling Odometer Number -->
         <!-- ODOMETER_DIGITS_START -->
-        <g transform="translate(620, 48)" clip-path="url(#digitClip)" class="font-main" font-size="56" font-weight="800" fill="#FFFFFF">
+        <g transform="translate(620, 48)" clip-path="url(#digitClip)" class="font-main" font-size="56" font-weight="800" fill="#111827">
         <g class="d-pos-0"><text x="0.0" y="52">0</text><text x="0.0" y="116">1</text><text x="0.0" y="180">2</text><text x="0.0" y="244">3</text><text x="0.0" y="308">4</text><text x="0.0" y="372">5</text><text x="0.0" y="436">6</text><text x="0.0" y="500">7</text><text x="0.0" y="564">8</text></g>
-        <text x="35.0" y="52" fill="#38BDF8">,</text>
+        <text x="35.0" y="52" fill="#0284C7">,</text>
         <g class="d-pos-1"><text x="53.0" y="52">0</text><text x="53.0" y="116">1</text><text x="53.0" y="180">2</text></g>
         <g class="d-pos-2"><text x="88.0" y="52">0</text><text x="88.0" y="116">1</text></g>
-        <g class="d-pos-3"><text x="123.0" y="52">0</text></g>
-        <text x="163.0" y="48" font-size="34" font-weight="700" fill="#34D399">+</text>
+        <g class="d-pos-3"><text x="123.0" y="52">0</text><text x="123.0" y="116">1</text><text x="123.0" y="180">2</text><text x="123.0" y="244">3</text><text x="123.0" y="308">4</text><text x="123.0" y="372">5</text></g>
+        <text x="163.0" y="48" font-size="34" font-weight="700" fill="#16A34A">+</text>
       </g>
       <!-- ODOMETER_DIGITS_END -->
       </g>
 
       <!-- Subtle Vertical Divider between Odometer and Wave Bars -->
-      <line x1="920" y1="386" x2="920" y2="482" stroke="#285070" stroke-width="1.5" />
+      <line x1="920" y1="386" x2="920" y2="482" stroke="#BAE6FD" stroke-width="1.5" />
 
       <!-- Animated Equalizer / Wave Bars Inside Same Bottom Card -->
       <g opacity="0.95">
@@ -237,9 +237,9 @@
         <rect class="b7" x="1082" y="452" width="12" height="24" rx="6" fill="url(#eqGrad)" />
       </g>
     </g>
-    <rect x="48" y="352" width="1104" height="164" rx="28" fill="none" stroke="#275275" stroke-width="1.5" />
+    <rect x="48" y="352" width="1104" height="164" rx="28" fill="none" stroke="#BAE6FD" stroke-width="1.5" />
   </g>
 
   <!-- Crisp Outer Hero Card Border -->
-  <rect x="4" y="4" width="1192" height="552" rx="34" fill="none" stroke="#214666" stroke-width="1.5" />
+  <rect x="4" y="4" width="1192" height="552" rx="34" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
 </svg>
