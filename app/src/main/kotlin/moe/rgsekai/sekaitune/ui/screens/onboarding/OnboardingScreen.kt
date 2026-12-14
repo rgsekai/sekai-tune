@@ -413,8 +413,8 @@ private fun WelcomeScreenContent(
                     .heightIn(min = minContentHeight)
                     .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                    .padding(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.Top,
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -436,7 +436,7 @@ private fun WelcomeScreenContent(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 20.dp),
+                        .padding(top = 32.dp),
             ) {
                 PrimaryStartButton(onClick = onStartListening)
                 LoginWithGoogleButton(onClick = onLoginWithGoogle)
