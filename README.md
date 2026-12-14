@@ -2,11 +2,6 @@
 
   <img src="docs/assets/hero-banner.svg" width="100%" alt="Sekai Tune — Open-Source YouTube Music Client">
 
-  <p align="center">
-    <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/card2-left.svg" width="49%" alt="Quick Links — Website, Report Bug, Request Feature"></a>
-    <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="docs/assets/cards/card2-right.svg" width="49%" alt="Android — Universal, ARM64, FOSS APKs"></a>
-  </p>
-
   <p>
     <strong>Sekai Tune is an open-source, privacy-focused YouTube Music client for Android built with Jetpack Compose and Material 3 design.</strong>
     <br />
