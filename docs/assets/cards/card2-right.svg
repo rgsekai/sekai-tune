@@ -52,11 +52,12 @@
     </g>
 
     <!-- Second-Layer Inner Card for 3 Download Options -->
-    <rect x="18" y="138" width="524" height="362" rx="24" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1.5" />
+    <rect x="18" y="138" width="524" height="362" rx="24" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+    <line x1="42" y1="261" x2="518" y2="261" stroke="#EEF2F6" stroke-width="1.5" />
+    <line x1="42" y1="377" x2="518" y2="377" stroke="#EEF2F6" stroke-width="1.5" />
 
-    <!-- Subtle Pastel Variant Bar 1: Universal APK -->
+    <!-- Variant 1: Universal APK (Directly on Second-Layer Card) -->
     <g transform="translate(30, 152)">
-      <rect width="500" height="102" rx="20" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
       <rect x="16" y="15" width="72" height="72" rx="18" fill="#0284C7" />
       <text x="52" y="57" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#FFFFFF">UNI</text>
       <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">Universal APK</text>
@@ -68,9 +69,8 @@
       </g>
     </g>
 
-    <!-- Subtle Pastel Variant Bar 2: ARM64 APK -->
+    <!-- Variant 2: ARM64 APK (Directly on Second-Layer Card) -->
     <g transform="translate(30, 268)">
-      <rect width="500" height="102" rx="20" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
       <rect x="16" y="15" width="72" height="72" rx="18" fill="#D97706" />
       <text x="52" y="57" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#FFFFFF">64</text>
       <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">ARM64 APK</text>
@@ -82,9 +82,8 @@
       </g>
     </g>
 
-    <!-- Subtle Pastel Variant Bar 3: FOSS APK -->
+    <!-- Variant 3: FOSS APK (Directly on Second-Layer Card) -->
     <g transform="translate(30, 384)">
-      <rect width="500" height="102" rx="20" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1.5" />
       <rect x="16" y="15" width="72" height="72" rx="18" fill="#0D9488" />
       <text x="52" y="56" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#FFFFFF">FOSS</text>
       <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">FOSS APK</text>
