@@ -2504,6 +2504,8 @@ class MainActivity : ComponentActivity() {
                                             { latestVersionName },
                                             disableAnimations,
                                             onClearUpdateBadge = { latestVersionName = BuildConfig.VERSION_NAME },
+                                            onOpenUpdatePrompt = { showUpdatePromptDialog = true },
+                                            onUpdateBadgePositioned = { updateIconTargetOffset = it },
                                             homeScrollConnection = homeScrollBehavior.nestedScrollConnection,
                                             searchScrollConnection = searchScrollBehavior.nestedScrollConnection,
                                             homeViewModel = homeViewModel,

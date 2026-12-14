@@ -80,6 +80,8 @@ fun HomeScreen(
     headerScrollConnection: NestedScrollConnection? = null,
     viewModel: HomeViewModel = hiltViewModel(),
     latestVersionName: () -> String = { BuildConfig.VERSION_NAME },
+    onOpenUpdatePrompt: () -> Unit = {},
+    onUpdateBadgePositioned: (androidx.compose.ui.geometry.Offset) -> Unit = {},
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
@@ -186,6 +188,8 @@ fun HomeScreen(
                     forgottenFavoritesGridState = forgottenFavoritesGridState,
                     onAction = viewModel::onAction,
                     latestVersionName = latestVersionName,
+                    onOpenUpdatePrompt = onOpenUpdatePrompt,
+                    onUpdateBadgePositioned = onUpdateBadgePositioned,
                 )
             }
         }
@@ -262,6 +266,8 @@ private fun HomeContent(
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
     latestVersionName: () -> String = { BuildConfig.VERSION_NAME },
+    onOpenUpdatePrompt: () -> Unit = {},
+    onUpdateBadgePositioned: (androidx.compose.ui.geometry.Offset) -> Unit = {},
 ) {
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         ExpressivePullToRefreshBox(
@@ -316,6 +322,8 @@ private fun HomeContent(
                                 haptic = haptic,
                                 onShuffle = { onAction(HomeAction.Shuffle(playerConnection)) },
                                 latestVersionName = latestVersionName,
+                                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                                onUpdateBadgePositioned = onUpdateBadgePositioned,
                                 modifier = Modifier.animateItem(),
                             )
                         }

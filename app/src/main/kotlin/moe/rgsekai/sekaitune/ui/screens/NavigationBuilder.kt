@@ -90,6 +90,8 @@ fun NavGraphBuilder.navigationBuilder(
     latestVersionName: () -> String,
     disableAnimations: Boolean = false,
     onClearUpdateBadge: () -> Unit = {},
+    onOpenUpdatePrompt: () -> Unit = {},
+    onUpdateBadgePositioned: (androidx.compose.ui.geometry.Offset) -> Unit = {},
     homeScrollConnection: NestedScrollConnection? = null,
     searchScrollConnection: NestedScrollConnection? = null,
     homeViewModel: moe.rgsekai.sekaitune.viewmodels.HomeViewModel? = null,
@@ -100,6 +102,8 @@ fun NavGraphBuilder.navigationBuilder(
             headerScrollConnection = homeScrollConnection,
             viewModel = homeViewModel ?: androidx.hilt.navigation.compose.hiltViewModel(),
             latestVersionName = latestVersionName,
+            onOpenUpdatePrompt = onOpenUpdatePrompt,
+            onUpdateBadgePositioned = onUpdateBadgePositioned,
         )
     }
     composable(

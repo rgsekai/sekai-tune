@@ -87,6 +87,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as GeometrySize
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -515,6 +517,8 @@ fun QuickPicksSection(
     haptic: HapticFeedback,
     onShuffle: () -> Unit = {},
     latestVersionName: () -> String = { BuildConfig.VERSION_NAME },
+    onOpenUpdatePrompt: () -> Unit = {},
+    onUpdateBadgePositioned: (Offset) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val distinctHeroItems = remember(heroItems) { heroItems.distinctBy { it.id } }
@@ -827,7 +831,7 @@ fun QuickPicksSection(
         val statusBarTop = if (stableStatusBarTopDp > 0f) stableStatusBarTopDp.dp else liveStatusBarTop
 
         CompositionLocalProvider(LocalAppBackdrop provides heroBackdrop) {
-            Column(
+            Row(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
@@ -835,14 +839,68 @@ fun QuickPicksSection(
                         .padding(
                             top = statusBarTop + 12.dp,
                             end = 16.dp,
+                        ),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                if (
+                    BuildConfig.UPDATER_AVAILABLE &&
+                    Updater.isUpdateAvailable(latestVersionName(), BuildConfig.VERSION_NAME)
+                ) {
+                    IconButton(
+                        onClick = onOpenUpdatePrompt,
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (isGlass) {
+                                        Modifier
+                                            .liquidGlass(
+                                                config = glassEffectConfig.copy(
+                                                    surfaceOpacity = 28f,
+                                                    surfaceTintColor = Color.Black,
+                                                ),
+                                                shape = CircleShape,
+                                                applyEdgeEffects = true,
+                                            )
+                                            .border(BorderStroke(1.dp, pillRimColor), CircleShape)
+                                    } else {
+                                        Modifier
+                                            .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                            .border(BorderStroke(1.dp, pillRimColor), CircleShape)
+                                    },
+                                )
+                                .onGloballyPositioned { coordinates ->
+                                    if (coordinates.isAttached) {
+                                        val pos = coordinates.positionInWindow()
+                                        val size = coordinates.size
+                                        onUpdateBadgePositioned(
+                                            Offset(pos.x + size.width / 2f, pos.y + size.height / 2f),
+                                        )
+                                    }
+                                },
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFE53935)),
                         )
-                        .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        )
-                        .clip(pillShape)
+                    }
+                }
+
+                Column(
+                    modifier =
+                        Modifier
+                            .animateContentSize(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            )
+                            .clip(pillShape)
                         .then(
                             if (isGlass) {
                                 Modifier
@@ -935,6 +993,7 @@ fun QuickPicksSection(
                         }
                     }
                 }
+            }
             }
         }
     }
