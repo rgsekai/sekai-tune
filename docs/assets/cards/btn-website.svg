@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 86" width="100%" role="img" aria-label="Visit Website">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111F33" />
+      <stop offset="100%" stop-color="#152B44" />
+    </linearGradient>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(4px); } }
+      .arr { animation: nudge 2s ease-in-out infinite; }
+    </style>
+  </defs>
+  <rect x="2" y="2" width="556" height="82" rx="18" fill="url(#bg)" stroke="#234869" stroke-width="1.5" />
+  <rect x="18" y="18" width="50" height="50" rx="14" fill="#123A54" stroke="#38BDF8" stroke-width="1.2" />
+  <!-- Globe Icon -->
+  <circle cx="43" cy="43" r="12" fill="none" stroke="#7DD3FC" stroke-width="2" />
+  <ellipse cx="43" cy="43" rx="5.5" ry="12" fill="none" stroke="#7DD3FC" stroke-width="1.6" />
+  <line x1="31" y1="43" x2="55" y2="43" stroke="#7DD3FC" stroke-width="1.6" />
+  <text x="84" y="39" class="t" font-size="18" font-weight="700" fill="#FFFFFF">Website</text>
+  <text x="84" y="60" class="t" font-size="13.5" fill="#94A3B8">sekaitune.vercel.app</text>
+  <g class="arr" transform="translate(510, 33)">
+    <path d="M4 10 H18 M13 5 L18 10 L13 15" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

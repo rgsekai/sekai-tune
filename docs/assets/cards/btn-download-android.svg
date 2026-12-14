@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" width="100%" role="img" aria-label="Download Android Latest APK">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E2429" />
+      <stop offset="100%" stop-color="#12383D" />
+    </linearGradient>
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#34D399" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="clip"><rect x="2" y="2" width="556" height="116" rx="22" /></clipPath>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes dl { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(4px); } }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes sweep { 0% { transform: translateX(-200px) skewX(-20deg); } 50%, 100% { transform: translateX(680px) skewX(-20deg); } }
+      .dl { animation: dl 1.8s ease-in-out infinite; }
+      .sp { animation: spin 26s linear infinite; transform-origin: 492px 60px; }
+      .sw { animation: sweep 5.5s ease-in-out infinite; }
+    </style>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect x="2" y="2" width="556" height="116" rx="22" fill="url(#bg)" />
+    <circle class="sp" cx="492" cy="60" r="46" fill="none" stroke="#1E5459" stroke-width="1.5" stroke-dasharray="7 9" />
+    <rect class="sw" x="0" y="0" width="140" height="120" fill="url(#sheen)" />
+
+    <!-- Android + Download Badge Icon -->
+    <rect x="22" y="24" width="72" height="72" rx="20" fill="#123F3B" stroke="#34D399" stroke-width="1.5" />
+    <path d="M43 68 V73 H73 V68" fill="none" stroke="#A7F3D0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+    <g class="dl">
+      <line x1="58" y1="44" x2="58" y2="63" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" />
+      <polyline points="50,55 58,63 66,55" fill="none" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- Text -->
+    <text x="112" y="42" class="t" font-size="12.5" font-weight="700" letter-spacing="1.4" fill="#34D399">LATEST RELEASE · APK</text>
+    <text x="112" y="74" class="t" font-size="27" font-weight="800" fill="#FFFFFF">Download Android</text>
+    <text x="112" y="96" class="t" font-size="13.5" fill="#94A3B8">Choose a variant below or view all releases</text>
+  </g>
+  <rect x="2" y="2" width="556" height="116" rx="22" fill="none" stroke="#215B58" stroke-width="1.5" />
+</svg>

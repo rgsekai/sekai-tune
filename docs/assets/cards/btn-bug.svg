@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 86" width="100%" role="img" aria-label="Report a Bug">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1722" />
+      <stop offset="100%" stop-color="#2B1C28" />
+    </linearGradient>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+      @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(4px); } }
+      .dot { animation: pulse 2.2s ease-in-out infinite; }
+      .arr { animation: nudge 2s ease-in-out infinite; }
+    </style>
+  </defs>
+  <rect x="2" y="2" width="556" height="82" rx="18" fill="url(#bg)" stroke="#52293A" stroke-width="1.5" />
+  <rect x="18" y="18" width="50" height="50" rx="14" fill="#421C2A" stroke="#FB7185" stroke-width="1.2" />
+  <!-- Bug / Alert Icon -->
+  <circle cx="43" cy="45" r="8" fill="none" stroke="#FDA4AF" stroke-width="2" />
+  <path d="M39 36 L43 32 L47 36 M33 42 H36 M50 42 H53 M33 49 H36 M50 49 H53" fill="none" stroke="#FDA4AF" stroke-width="1.8" stroke-linecap="round" />
+  <circle class="dot" cx="58" cy="24" r="3.5" fill="#FB7185" />
+  <text x="84" y="39" class="t" font-size="18" font-weight="700" fill="#FFFFFF">Report Bug</text>
+  <text x="84" y="60" class="t" font-size="13.5" fill="#CBD5E1">Open a GitHub issue</text>
+  <g class="arr" transform="translate(510, 33)">
+    <path d="M4 10 H18 M13 5 L18 10 L13 15" fill="none" stroke="#FB7185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

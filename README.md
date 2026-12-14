@@ -2,14 +2,30 @@
 
   <img src="docs/assets/hero-banner.svg" width="100%" alt="Sekai Tune — Open-Source YouTube Music Client">
 
-  <br />
+  <br /><br />
 
-  <p>
-    <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="https://img.shields.io/badge/Download-Latest_APK-7C4DFF?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK"></a>
-    <a href="https://sekaitune.vercel.app/"><img src="https://img.shields.io/badge/Website-Visit_Site-007ACC?style=for-the-badge&logo=google-chrome&logoColor=white" alt="Website"></a>
-    <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=bug_report.yml"><img src="https://img.shields.io/badge/Report-Bug-E53935?style=for-the-badge&logo=github&logoColor=white" alt="Report a Bug"></a>
-    <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=feature_request.yml"><img src="https://img.shields.io/badge/Request-Feature-FFA000?style=for-the-badge&logo=github&logoColor=white" alt="Request a Feature"></a>
-  </p>
+  <table>
+    <tr>
+      <td width="50%" valign="top">
+        <img src="docs/assets/cards/card2-left-header.svg" width="100%" alt="Quick Links">
+        <br /><br />
+        <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/btn-website.svg" width="100%" alt="Visit Website"></a>
+        <br />
+        <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=bug_report.yml"><img src="docs/assets/cards/btn-bug.svg" width="100%" alt="Report Bug"></a>
+        <br />
+        <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=feature_request.yml"><img src="docs/assets/cards/btn-feature.svg" width="100%" alt="Request Feature"></a>
+      </td>
+      <td width="50%" valign="top">
+        <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="docs/assets/cards/btn-download-android.svg" width="100%" alt="Download Android Latest APK"></a>
+        <br /><br />
+        <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-universal-release.apk"><img src="docs/assets/cards/btn-variant-universal.svg" width="100%" alt="Download Universal APK"></a>
+        <br />
+        <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-arm64-release.apk"><img src="docs/assets/cards/btn-variant-arm64.svg" width="100%" alt="Download ARM64 APK"></a>
+        <br />
+        <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-foss-mobile-universal-release.apk"><img src="docs/assets/cards/btn-variant-foss.svg" width="100%" alt="Download FOSS APK"></a>
+      </td>
+    </tr>
+  </table>
 
   <p>
     <strong>Sekai Tune is an open-source, privacy-focused YouTube Music client for Android built with Jetpack Compose and Material 3 design.</strong>

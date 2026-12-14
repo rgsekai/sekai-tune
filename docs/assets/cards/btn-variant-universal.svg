@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 86" width="100%" role="img" aria-label="Download Universal APK">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111E32" />
+      <stop offset="100%" stop-color="#162A44" />
+    </linearGradient>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes dl { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(3px); } }
+      .dl { animation: dl 2s ease-in-out infinite; }
+    </style>
+  </defs>
+  <rect x="2" y="2" width="556" height="82" rx="18" fill="url(#bg)" stroke="#244B6E" stroke-width="1.5" />
+  <rect x="18" y="18" width="50" height="50" rx="14" fill="#133D59" stroke="#38BDF8" stroke-width="1.2" />
+  <text x="43" y="49" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#7DD3FC">UNI</text>
+  <text x="84" y="39" class="t" font-size="18" font-weight="700" fill="#FFFFFF">Universal APK</text>
+  <text x="84" y="60" class="t" font-size="13.5" fill="#94A3B8">GMS · All Architectures (Recommended)</text>
+  <g class="dl" transform="translate(508, 30)">
+    <path d="M5 17 V20 H19 V17 M12 4 V15 M8 11 L12 15 L16 11" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

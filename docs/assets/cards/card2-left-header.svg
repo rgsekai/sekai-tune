@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" width="100%" role="img" aria-label="Quick Links &amp; Support">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E1729" />
+      <stop offset="100%" stop-color="#142740" />
+    </linearGradient>
+    <linearGradient id="eq" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="55%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+    <clipPath id="clip"><rect x="2" y="2" width="556" height="116" rx="22" /></clipPath>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes pulse { 0%, 100% { opacity: 0.4; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } }
+      @keyframes b1 { 0%, 100% { height: 14px; y: 66px; } 50% { height: 34px; y: 46px; } }
+      @keyframes b2 { 0%, 100% { height: 28px; y: 52px; } 50% { height: 14px; y: 66px; } }
+      @keyframes b3 { 0%, 100% { height: 18px; y: 62px; } 50% { height: 38px; y: 42px; } }
+      @keyframes b4 { 0%, 100% { height: 32px; y: 48px; } 50% { height: 16px; y: 64px; } }
+      .sp { animation: spin 24s linear infinite; transform-origin: 495px 34px; }
+      .pd { animation: pulse 3s ease-in-out infinite; transform-origin: 34px 36px; }
+      .e1 { animation: b1 1.1s ease-in-out infinite; }
+      .e2 { animation: b2 0.9s ease-in-out infinite; }
+      .e3 { animation: b3 1.2s ease-in-out infinite; }
+      .e4 { animation: b4 1.0s ease-in-out infinite; }
+    </style>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect x="2" y="2" width="556" height="116" rx="22" fill="url(#bg)" />
+    <polygon class="sp" points="495,16 513,34 495,52 477,34" fill="none" stroke="#264C70" stroke-width="1.5" />
+    <circle class="pd" cx="34" cy="36" r="4.5" fill="#38BDF8" />
+    <text x="52" y="42" class="t" font-size="13" font-weight="700" letter-spacing="1.4" fill="#38BDF8">EXPLORE &amp; CONTRIBUTE</text>
+    <text x="30" y="76" class="t" font-size="28" font-weight="800" fill="#FFFFFF">Quick Links</text>
+    <text x="30" y="98" class="t" font-size="13.5" fill="#94A3B8">Website, bug reports &amp; feature ideas</text>
+    <g opacity="0.9">
+      <rect class="e1" x="458" y="66" width="7" height="14" rx="3.5" fill="url(#eq)" />
+      <rect class="e2" x="470" y="52" width="7" height="28" rx="3.5" fill="url(#eq)" />
+      <rect class="e3" x="482" y="62" width="7" height="18" rx="3.5" fill="url(#eq)" />
+      <rect class="e4" x="494" y="48" width="7" height="32" rx="3.5" fill="url(#eq)" />
+    </g>
+  </g>
+  <rect x="2" y="2" width="556" height="116" rx="22" fill="none" stroke="#25486B" stroke-width="1.5" />
+</svg>
