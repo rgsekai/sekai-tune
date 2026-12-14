@@ -2735,7 +2735,7 @@ object YouTube {
                     } else {
                         error("Upload failed with status: $status")
                     }
-                } catch (e: CancellationException) {
+                } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     lastError = e
