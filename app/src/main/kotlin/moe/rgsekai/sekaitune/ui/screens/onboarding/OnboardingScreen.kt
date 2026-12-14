@@ -14,6 +14,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -95,9 +96,12 @@ import moe.rgsekai.sekaitune.onboarding.OnboardingUiState
 import moe.rgsekai.sekaitune.onboarding.OnboardingViewModel
 import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.utils.isTvDevice
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val GITHUB_REPO_URL = "https://github.com/rgsekai/sekai-tune"
+private const val GITHUB_RELEASES_URL = "https://github.com/rgsekai/sekai-tune/releases"
 private const val GITHUB_PROFILE_URL = "https://github.com/rgsekai"
 
 private val DefaultGitHubProfile =
@@ -115,6 +119,7 @@ private val BgBottom = Color(0xFF0D1517)
 private val BentoMint = Color(0xFFD5F2E1)
 private val BentoYellow = Color(0xFFFAF0B8)
 private val BentoPink = Color(0xFFF6D6DF)
+private val BentoBlue = Color(0xFFDCECFB)
 private val DarkInk = Color(0xFF111315)
 private val MutedInk = Color(0xFF4A5056)
 private val MintAccent = Color(0xFF7CE2AD)
@@ -166,6 +171,7 @@ fun OnboardingRoute(
         onSupport = viewModel::onSupportClick,
         onSocialClick = { link -> viewModel.onOpenUri(link.url) },
         onProfileClick = { profile -> viewModel.onOpenUri(profile.profileUrl) },
+        onDownloadsClick = { viewModel.onOpenUri(GITHUB_RELEASES_URL) },
         onLoginWithGoogle = viewModel::onLoginClick,
         modifier = modifier,
     )
@@ -180,6 +186,7 @@ fun OnboardingScreen(
     onSupport: () -> Unit,
     onSocialClick: (OnboardingSocialLinkUiModel) -> Unit,
     onProfileClick: (GitHubProfile) -> Unit = {},
+    onDownloadsClick: () -> Unit = {},
     onLoginWithGoogle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -222,6 +229,7 @@ fun OnboardingScreen(
                         onGiveStar = onGiveStar,
                         onSupport = onSupport,
                         onProfileClick = onProfileClick,
+                        onDownloadsClick = onDownloadsClick,
                         onLoginWithGoogle = onLoginWithGoogle,
                         contentPadding = padding,
                     )
@@ -391,6 +399,7 @@ private fun WelcomeScreenContent(
     onGiveStar: () -> Unit,
     onSupport: () -> Unit,
     onProfileClick: (GitHubProfile) -> Unit,
+    onDownloadsClick: () -> Unit,
     onLoginWithGoogle: () -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -417,10 +426,12 @@ private fun WelcomeScreenContent(
             verticalArrangement = Arrangement.Top,
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 OnboardingHeroHeader(uiState = uiState)
+
+                Spacer(modifier = Modifier.height(6.dp))
 
                 OnboardingBentoGrid(
                     gitHubProfile = uiState.gitHubProfile,
@@ -429,6 +440,11 @@ private fun WelcomeScreenContent(
                     onGiveStar = onGiveStar,
                     onSupport = onSupport,
                 )
+
+                DownloadsBentoCard(
+                    totalDownloadsCount = uiState.totalDownloadsCount,
+                    onClick = onDownloadsClick,
+                )
             }
 
             Column(
@@ -436,7 +452,7 @@ private fun WelcomeScreenContent(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 32.dp),
+                        .padding(top = 22.dp),
             ) {
                 PrimaryStartButton(onClick = onStartListening)
                 LoginWithGoogleButton(onClick = onLoginWithGoogle)
@@ -886,6 +902,145 @@ private fun BentoActionTile(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadsBentoCard(
+    totalDownloadsCount: Int?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val targetCount = (totalDownloadsCount ?: 0).coerceAtLeast(0)
+    val animatedCount by
+        animateIntAsState(
+            targetValue = targetCount,
+            animationSpec = tween(durationMillis = 1_200, easing = FastOutSlowInEasing),
+            label = "downloads_count_up",
+        )
+    val formattedCount =
+        if (totalDownloadsCount != null && totalDownloadsCount > 0) {
+            NumberFormat.getNumberInstance(Locale.US).format(animatedCount)
+        } else {
+            "—"
+        }
+
+    val motion = rememberInfiniteTransition(label = "downloads_bento_motion")
+    val arrowOffsetY by
+        motion.animateFloat(
+            initialValue = -1.5f,
+            targetValue = 1.5f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 1_100, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "download_arrow_bob",
+        )
+    val dotAlpha by
+        motion.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 1_000, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+            label = "download_dot_pulse",
+        )
+
+    Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        shape = RoundedCornerShape(24.dp),
+        color = BentoBlue,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = DarkInk,
+                contentColor = Color.White,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.download),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier =
+                            Modifier
+                                .size(17.dp)
+                                .offset(y = arrowOffsetY.dp),
+                    )
+                }
+            }
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = stringResource(R.string.github_downloads_title),
+                    style =
+                        MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.5.sp,
+                            letterSpacing = (-0.2).sp,
+                        ),
+                    color = DarkInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_bento_downloads_subtitle),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = MutedInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = DarkInk,
+                contentColor = Color.White,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MintAccent.copy(alpha = dotAlpha)),
+                    )
+                    Text(
+                        text = formattedCount,
+                        style =
+                            MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

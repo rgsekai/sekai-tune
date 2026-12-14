@@ -37,6 +37,7 @@ class OnboardingViewModel
         private val mutableEvents = MutableSharedFlow<OnboardingEvent>(extraBufferCapacity = 1)
         private val gitHubProfileFlow = MutableStateFlow<GitHubProfile?>(null)
         private val starsCountFlow = MutableStateFlow<Int?>(null)
+        private val totalDownloadsFlow = MutableStateFlow<Int?>(null)
         private var completionJob: Job? = null
 
         val events = mutableEvents.asSharedFlow()
@@ -58,6 +59,14 @@ class OnboardingViewModel
                     starsCountFlow.value = fresh
                 }
             }
+            viewModelScope.launch {
+                gitHubStatsRepository.getCachedDownloads()?.let { cached ->
+                    totalDownloadsFlow.value = cached
+                }
+                gitHubStatsRepository.fetchTotalDownloads()?.let { fresh ->
+                    totalDownloadsFlow.value = fresh
+                }
+            }
         }
 
         val screenState: StateFlow<OnboardingScreenState> =
@@ -65,11 +74,13 @@ class OnboardingViewModel
                 observeOnboardingDataUseCase(),
                 gitHubProfileFlow,
                 starsCountFlow,
-            ) { data, profile, stars ->
+                totalDownloadsFlow,
+            ) { data, profile, stars, downloads ->
                 val uiState =
                     buildOnboardingUiStateUseCase(data).copy(
                         gitHubProfile = profile,
                         starsCountFormatted = stars?.let(GitHubStatsRepository::formatCompactNumber),
+                        totalDownloadsCount = downloads,
                     )
                 OnboardingScreenState.Success(uiState) as OnboardingScreenState
             }.catch { emit(OnboardingScreenState.Error(R.string.onboarding_error_generic)) }

@@ -837,6 +837,7 @@
     <string name="onboarding_bento_github_stars">%1$s ★ · GitHub</string>
     <string name="onboarding_bento_support">Support</string>
     <string name="onboarding_bento_development">Development</string>
+    <string name="onboarding_bento_downloads_subtitle">Across all GitHub releases</string>
     <string name="onboarding_empty_title">Setup unavailable</string>
     <string name="onboarding_empty_subtitle">Continue to Sekai Tune.</string>
     <string name="onboarding_error_generic">Couldn\'t load setup</string>

@@ -35,6 +35,7 @@ data class OnboardingUiState(
     val socialLinks: ImmutableList<OnboardingSocialLinkUiModel>,
     val gitHubProfile: GitHubProfile? = null,
     val starsCountFormatted: String? = null,
+    val totalDownloadsCount: Int? = null,
 )
 
 @Immutable
