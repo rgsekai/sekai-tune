@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="100%" role="img" aria-label="Quick Links — Website, Report Bug, Request Feature">
   <defs>
     <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E1729" />
-      <stop offset="100%" stop-color="#13253E" />
+      <stop offset="0%" stop-color="#FAF9F5" />
+      <stop offset="50%" stop-color="#F6F7FB" />
+      <stop offset="100%" stop-color="#F3F8FA" />
     </linearGradient>
     <linearGradient id="barBlue" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#0284C7" />
@@ -47,13 +48,13 @@
 
   <g clip-path="url(#clip)">
     <rect x="2" y="2" width="556" height="516" rx="30" fill="url(#cardBg)" />
-    <polygon class="sp" points="492,24 512,44 492,64 472,44" fill="none" stroke="#244C70" stroke-width="1.5" />
-    <circle class="pd" cx="38" cy="42" r="5" fill="#38BDF8" />
+    <polygon class="sp" points="492,24 512,44 492,64 472,44" fill="none" stroke="#BAE6FD" stroke-width="1.5" />
+    <circle class="pd" cx="38" cy="42" r="5" fill="#0284C7" />
 
     <!-- Card Header -->
-    <text x="56" y="48" class="t" font-size="13.5" font-weight="700" letter-spacing="1.4" fill="#38BDF8">EXPLORE &amp; CONTRIBUTE</text>
-    <text x="32" y="92" class="t" font-size="36" font-weight="800" fill="#FFFFFF">Quick Links</text>
-    <text x="32" y="120" class="t" font-size="15.5" fill="#94A3B8">Website, bug reports &amp; feature ideas</text>
+    <text x="56" y="48" class="t" font-size="13.5" font-weight="700" letter-spacing="1.4" fill="#0284C7">EXPLORE &amp; CONTRIBUTE</text>
+    <text x="32" y="92" class="t" font-size="36" font-weight="800" fill="#111827">Quick Links</text>
+    <text x="32" y="120" class="t" font-size="15.5" fill="#475569">Website, bug reports &amp; feature ideas</text>
 
     <!-- Equalizer Bars -->
     <g opacity="0.95">
@@ -110,5 +111,5 @@
       </g>
     </g>
   </g>
-  <rect x="2" y="2" width="556" height="516" rx="30" fill="none" stroke="#24486B" stroke-width="1.5" />
+  <rect x="2" y="2" width="556" height="516" rx="30" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
 </svg>

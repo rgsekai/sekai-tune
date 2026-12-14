@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="100%" role="img" aria-label="Download Android — Universal, ARM64, FOSS APKs">
   <defs>
     <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0C1F24" />
-      <stop offset="100%" stop-color="#102D33" />
+      <stop offset="0%" stop-color="#FAF9F5" />
+      <stop offset="50%" stop-color="#F6F7FB" />
+      <stop offset="100%" stop-color="#F3F8FA" />
     </linearGradient>
     <linearGradient id="androidBar" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#10B981" />
@@ -45,7 +46,7 @@
 
   <g clip-path="url(#clip)">
     <rect x="2" y="2" width="556" height="516" rx="30" fill="url(#cardBg)" />
-    <circle class="sp" cx="492" cy="490" r="46" fill="none" stroke="#1A4B4E" stroke-width="1.5" stroke-dasharray="8 10" />
+    <circle class="sp" cx="492" cy="490" r="46" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="8 10" />
 
     <!-- Top Solid Layered Android Bar with Actual Android Robot Icon & Animation -->
     <g transform="translate(28, 22)">
@@ -76,9 +77,8 @@
           </g>
         </g>
 
-        <text x="108" y="42" class="t" font-size="13" font-weight="700" letter-spacing="1.4" fill="#D1FAE5">LATEST RELEASE · APK</text>
-        <text x="108" y="76" class="t" font-size="30" font-weight="800" fill="#FFFFFF">Download Android</text>
-        <text x="108" y="98" class="t" font-size="14" font-weight="500" fill="#ECFDF5">Tap to open official GitHub releases</text>
+        <text x="112" y="60" class="t" font-size="34" font-weight="800" fill="#FFFFFF">Android</text>
+        <text x="112" y="86" class="t" font-size="15.5" font-weight="500" fill="#D1FAE5">Available for</text>
 
         <!-- Bouncing Download Arrow -->
         <g transform="translate(450, 44)">
@@ -131,5 +131,5 @@
       </g>
     </g>
   </g>
-  <rect x="2" y="2" width="556" height="516" rx="30" fill="none" stroke="#1F5758" stroke-width="1.5" />
+  <rect x="2" y="2" width="556" height="516" rx="30" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
 </svg>
