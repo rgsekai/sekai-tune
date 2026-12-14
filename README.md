@@ -203,8 +203,8 @@ Sekai Tune is free, open-source software developed in personal time. If you enjo
 
 Follow updates and projects on GitHub:
 
-<p align="left">
-  <a href="https://github.com/rgsekai"><img src="https://img.shields.io/badge/GitHub-rgsekai-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Profile"></a>
+<p align="center">
+  <a href="https://github.com/rgsekai"><img src="docs/assets/profile-card.svg" width="100%" alt="GitHub Profile — Rinku (@rgsekai)"></a>
 </p>
 
 <img src="docs/assets/divider-wave.svg" width="100%" alt="">

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 210" width="100%" role="img" aria-label="GitHub Profile — Rinku (@rgsekai)">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAF9F5" />
+      <stop offset="50%" stop-color="#F6F7FB" />
+      <stop offset="100%" stop-color="#F3F8FA" />
+    </linearGradient>
+    <clipPath id="clip"><rect x="4" y="4" width="1192" height="202" rx="28" /></clipPath>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes pulse { 0%, 100% { opacity: 0.45; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } }
+      @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(5px); } }
+      .sp { animation: spin 28s linear infinite; transform-origin: 105px 105px; }
+      .pd { animation: pulse 3s ease-in-out infinite; transform-origin: 205px 38px; }
+      .arr { animation: nudge 2s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect x="4" y="4" width="1192" height="202" rx="28" fill="url(#cardBg)" />
+    <circle class="sp" cx="105" cy="105" r="78" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="8 10" />
+    <circle class="pd" cx="205" cy="38" r="4.5" fill="#0284C7" />
+
+    <!-- GitHub Octocat Badge -->
+    <rect x="49" y="49" width="112" height="112" rx="28" fill="#111827" />
+    <path transform="translate(73, 73) scale(2.66)" fill="#FFFFFF" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+
+    <!-- Profile Details -->
+    <text x="205" y="76" class="t" font-size="38" font-weight="800" fill="#111827">Rinku</text>
+    <text x="320" y="76" class="t" font-size="22" font-weight="600" fill="#0284C7">@rgsekai</text>
+    <text x="205" y="114" class="t" font-size="19" fill="#475569">Code for fun || Build for all</text>
+
+    <!-- Pastel Info Pills -->
+    <g transform="translate(205, 134)" class="t" font-size="14" font-weight="600">
+      <rect x="0" y="0" width="142" height="32" rx="16" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1" />
+      <text x="71" y="21" text-anchor="middle" fill="#0369A1">5 Public Repos</text>
+
+      <rect x="154" y="0" width="186" height="32" rx="16" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1" />
+      <text x="247" y="21" text-anchor="middle" fill="#15803D">Creator · Sekai Tune</text>
+    </g>
+
+    <!-- Right CTA Pill -->
+    <g transform="translate(888, 75)">
+      <rect width="268" height="60" rx="20" fill="#111827" />
+      <text x="32" y="37" class="t" font-size="18" font-weight="700" fill="#FFFFFF">GitHub Profile</text>
+      <g transform="translate(216, 18)">
+        <g class="arr">
+          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+    </g>
+  </g>
+  <rect x="4" y="4" width="1192" height="202" rx="28" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+</svg>
