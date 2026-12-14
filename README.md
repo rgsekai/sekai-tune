@@ -29,10 +29,6 @@
   <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-foss-mobile-universal-release.apk"><img src="https://img.shields.io/badge/APK-FOSS_(No_GMS)-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Download FOSS APK"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/rgsekai/sekai-tune/releases"><img src="https://img.shields.io/github/downloads/rgsekai/sekai-tune/total?style=for-the-badge&color=7C4DFF&labelColor=1e1e2e&logo=github&label=DOWNLOADS" alt="Total Downloads"></a>
-</p>
-
 When installing the APK, Android may display a Google Play Protect prompt stating *"App scan recommended"* for apps installed outside the Play Store; tapping **"Scan app"** is completely normal.
 
 > [!WARNING]  
