@@ -201,12 +201,10 @@ Sekai Tune is free, open-source software developed in personal time. If you enjo
 
 ## 🌐 Community & Social Media
 
-Join our community to stay updated, report feedback, or chat with other listeners:
+Follow updates and projects on GitHub:
 
 <p align="left">
-  <a href="https://discord.gg/HCeBT9yqQZ"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://t.me/+-mT3ps-V32g3ZWFl"><img src="https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
-  <a href="https://www.reddit.com/r/SekaiTune/s/uGzuuwpCzR"><img src="https://img.shields.io/badge/Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Reddit"></a>
+  <a href="https://github.com/rgsekai"><img src="https://img.shields.io/badge/GitHub-rgsekai-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Profile"></a>
 </p>
 
 <img src="docs/assets/divider-wave.svg" width="100%" alt="">
