@@ -1,9 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="100%" role="img" aria-label="Sekai Tune — Open-Source YouTube Music Client">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="100%" role="img" aria-label="Sekai Tune — Open-Source YouTube Music Client">
   <defs>
-    <!-- Solid Matte Material 3 Obsidian Theme (No Glassmorphism) -->
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#111216" />
-      <stop offset="100%" stop-color="#181A20" />
+    <!-- Solid Matte Bento Theme (No Glassmorphism) -->
+    <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0C10" />
+      <stop offset="100%" stop-color="#101218" />
+    </linearGradient>
+
+    <linearGradient id="tileBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#151720" />
+      <stop offset="100%" stop-color="#191C27" />
+    </linearGradient>
+
+    <linearGradient id="tileAccentBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161824" />
+      <stop offset="100%" stop-color="#1D192B" />
     </linearGradient>
 
     <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -25,8 +35,24 @@
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </linearGradient>
 
-    <clipPath id="cardClip">
-      <rect x="4" y="4" width="1192" height="532" rx="32" />
+    <clipPath id="outerClip">
+      <rect x="4" y="4" width="1192" height="572" rx="34" />
+    </clipPath>
+
+    <clipPath id="logoTileClip">
+      <rect x="24" y="24" width="280" height="320" rx="28" />
+    </clipPath>
+
+    <clipPath id="heroTileClip">
+      <rect x="324" y="24" width="852" height="224" rx="28" />
+    </clipPath>
+
+    <clipPath id="dlTileClip">
+      <rect x="24" y="364" width="830" height="192" rx="28" />
+    </clipPath>
+
+    <clipPath id="eqTileClip">
+      <rect x="874" y="364" width="302" height="192" rx="28" />
     </clipPath>
 
     <!-- Odometer Digit Window Clip (66px tall for big 56px digits) -->
@@ -34,10 +60,10 @@
       <rect x="0" y="0" width="280" height="66" />
     </clipPath>
 
-    <!-- Mask shaped exactly like the Sekai Tune logo -->
+    <!-- Mask shaped exactly like the Sekai Tune logo inside Logo Tile -->
     <mask id="logoMask">
-      <rect x="0" y="0" width="1200" height="540" fill="#000000" />
-      <g transform="translate(86, 86) scale(0.172)">
+      <rect x="0" y="0" width="1200" height="580" fill="#000000" />
+      <g transform="translate(76, 86) scale(0.172)">
         <path d="M768.4,218.823c0,0 4.361,439.435 -1.251,454.214c-2.67,7.03 -239.292,67.183 -157.316,-108.505c-40.589,-0.959 -79.958,12.251 -102.47,46.176c-37.523,56.545 -11.654,154.229 -85.959,200.825c-3.58,2.245 -36.814,-139.074 6.17,-148.759l-1.227,-343.077c0.265,-40.957 -3.173,-48.938 15.864,-53.348c52.176,-12.089 303.634,-69.373 303.634,-69.373c12.448,0 22.555,9.79 22.555,21.848Z" fill="#FFFFFF" />
         <ellipse cx="363.917" cy="718.866" rx="109.931" ry="108.158" fill="#FFFFFF" />
         <ellipse cx="661.192" cy="657.032" rx="107.207" ry="105.478" fill="#FFFFFF" />
@@ -53,7 +79,7 @@
       }
       @keyframes logoShimmer {
         0% { transform: translateX(-180px) skewX(-22deg); }
-        45%, 100% { transform: translateX(380px) skewX(-22deg); }
+        45%, 100% { transform: translateX(360px) skewX(-22deg); }
       }
 
       /* Background Geometric Shape Animations */
@@ -67,15 +93,15 @@
       }
       @keyframes driftShapeA {
         0%, 100% { transform: translate(0px, 0px); }
-        50% { transform: translate(18px, -18px); }
+        50% { transform: translate(14px, -14px); }
       }
       @keyframes driftShapeB {
         0%, 100% { transform: translate(0px, 0px); }
-        50% { transform: translate(-18px, 16px); }
+        50% { transform: translate(-14px, 12px); }
       }
       @keyframes pulseDot {
-        0%, 100% { opacity: 0.25; transform: scale(0.9); }
-        50% { opacity: 0.8; transform: scale(1.25); }
+        0%, 100% { opacity: 0.35; transform: scale(0.9); }
+        50% { opacity: 0.95; transform: scale(1.25); }
       }
 
       /* Download Icon Bounce */
@@ -92,28 +118,29 @@
       .d-pos-1 { animation: rollPos1 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards; }
       @keyframes rollPos2 { 0% { transform: translateY(0px); } 100% { transform: translateY(-576px); } }
       .d-pos-2 { animation: rollPos2 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
-      @keyframes rollPos3 { 0% { transform: translateY(0px); } 100% { transform: translateY(-448px); } }
+      @keyframes rollPos3 { 0% { transform: translateY(0px); } 100% { transform: translateY(-576px); } }
       .d-pos-3 { animation: rollPos3 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards; }
       /* ODOMETER_CSS_END */
 
-      @keyframes eq1 { 0%, 100% { height: 18px; y: 432px; } 50% { height: 54px; y: 396px; } }
-      @keyframes eq2 { 0%, 100% { height: 34px; y: 416px; } 50% { height: 16px; y: 434px; } }
-      @keyframes eq3 { 0%, 100% { height: 22px; y: 428px; } 50% { height: 64px; y: 386px; } }
-      @keyframes eq4 { 0%, 100% { height: 48px; y: 402px; } 50% { height: 20px; y: 430px; } }
-      @keyframes eq5 { 0%, 100% { height: 26px; y: 424px; } 50% { height: 58px; y: 392px; } }
-      @keyframes eq6 { 0%, 100% { height: 52px; y: 398px; } 50% { height: 24px; y: 426px; } }
-      @keyframes eq7 { 0%, 100% { height: 20px; y: 430px; } 50% { height: 44px; y: 406px; } }
+      /* Equalizer Bars inside Bottom-Right Bento Tile */
+      @keyframes eq1 { 0%, 100% { height: 22px; y: 478px; } 50% { height: 68px; y: 432px; } }
+      @keyframes eq2 { 0%, 100% { height: 42px; y: 458px; } 50% { height: 18px; y: 482px; } }
+      @keyframes eq3 { 0%, 100% { height: 28px; y: 472px; } 50% { height: 82px; y: 418px; } }
+      @keyframes eq4 { 0%, 100% { height: 60px; y: 440px; } 50% { height: 24px; y: 476px; } }
+      @keyframes eq5 { 0%, 100% { height: 34px; y: 466px; } 50% { height: 74px; y: 426px; } }
+      @keyframes eq6 { 0%, 100% { height: 64px; y: 436px; } 50% { height: 28px; y: 472px; } }
+      @keyframes eq7 { 0%, 100% { height: 24px; y: 476px; } 50% { height: 54px; y: 446px; } }
 
       .icon-float { animation: floatIcon 4.8s ease-in-out infinite; }
       .logo-sheen { animation: logoShimmer 3.6s ease-in-out infinite; }
-      .spin-1 { animation: spinSlow 24s linear infinite; transform-origin: 54px 54px; }
-      .spin-2 { animation: spinRev 28s linear infinite; transform-origin: 960px 64px; }
-      .spin-3 { animation: spinSlow 36s linear infinite; transform-origin: 1120px 150px; }
+      .spin-1 { animation: spinSlow 26s linear infinite; transform-origin: 164px 174px; }
+      .spin-2 { animation: spinRev 28s linear infinite; transform-origin: 1106px 76px; }
+      .spin-3 { animation: spinSlow 34s linear infinite; transform-origin: 1025px 460px; }
       .shape-a { animation: driftShapeA 8s ease-in-out infinite; }
       .shape-b { animation: driftShapeB 10s ease-in-out infinite; }
-      .dot-p1 { animation: pulseDot 4s ease-in-out infinite; transform-origin: 340px 56px; }
-      .dot-p2 { animation: pulseDot 5s ease-in-out 1.2s infinite; transform-origin: 1090px 260px; }
-      .dot-p3 { animation: pulseDot 4.5s ease-in-out 0.6s infinite; transform-origin: 60px 490px; }
+      .dot-p1 { animation: pulseDot 4s ease-in-out infinite; transform-origin: 266px 56px; }
+      .dot-p2 { animation: pulseDot 3s ease-in-out 0.5s infinite; transform-origin: 904px 306px; }
+      .dot-p3 { animation: pulseDot 4.5s ease-in-out 0.8s infinite; transform-origin: 460px 516px; }
       .dl-arrow { animation: dlBounce 1.8s ease-in-out infinite; }
 
       .b1 { animation: eq1 1.1s ease-in-out infinite; }
@@ -126,115 +153,127 @@
     </style>
   </defs>
 
-  <g clip-path="url(#cardClip)">
-    <!-- Solid Card Background -->
-    <rect x="4" y="4" width="1192" height="532" rx="32" fill="url(#bgGrad)" />
+  <g clip-path="url(#outerClip)">
+    <!-- Outer Bento Frame Background -->
+    <rect x="4" y="4" width="1192" height="572" rx="34" fill="url(#canvasBg)" />
 
-    <!-- Animated Geometric Background Shapes -->
-    <g fill="none" stroke-width="1.6">
-      <!-- Rotating Hollow Square Top-Left -->
-      <rect class="spin-1" x="34" y="34" width="40" height="40" rx="10" stroke="#282C3A" />
-      <!-- Drifting Circle Left -->
-      <circle class="shape-a" cx="54" cy="310" r="24" stroke="#252936" />
-      <!-- Rotating Diamond Top-Right -->
-      <polygon class="spin-2" points="960,42 982,64 960,86 938,64" stroke="#2A2E3D" />
-      <!-- Rotating Dashed Ring Right -->
-      <circle class="spin-3" cx="1120" cy="150" r="98" stroke="#222634" stroke-dasharray="10 12" />
-      <circle cx="1120" cy="150" r="62" stroke="#262A38" />
-      <!-- Drifting Triangle Bottom-Center -->
-      <polygon class="shape-b" points="600,486 624,524 576,524" stroke="#242836" />
-      <!-- Subtle Rounded Hexagon Bottom-Right -->
-      <polygon class="shape-a" points="1130,478 1152,490 1152,514 1130,526 1108,514 1108,490" stroke="#252936" />
-    </g>
+    <!-- BENTO TILE 1: Brand / Logo Tile (Top-Left) -->
+    <g clip-path="url(#logoTileClip)">
+      <rect x="24" y="24" width="280" height="320" rx="28" fill="url(#tileAccentBg)" />
+      <circle class="spin-1" cx="164" cy="174" r="108" fill="none" stroke="#282B3D" stroke-width="1.5" stroke-dasharray="10 12" />
+      <circle class="dot-p1" cx="266" cy="56" r="5" fill="#7C4DFF" />
 
-    <!-- Subtle Pulsing Accent Dots -->
-    <circle class="dot-p1" cx="340" cy="56" r="4.5" fill="#7C4DFF" />
-    <circle class="dot-p2" cx="1090" cy="260" r="4.5" fill="#FF4081" />
-    <circle class="dot-p3" cx="60" cy="490" r="4" fill="#00E676" />
-
-    <!-- Top Row: Solid Tonal Badge + Shimmering Sekai Tune Logo -->
-    <g class="icon-float">
-      <rect x="72" y="72" width="204" height="204" rx="48" fill="#1F222C" stroke="#2E3240" stroke-width="2" />
-
-      <!-- Base Logo -->
-      <g transform="translate(86, 86) scale(0.172)">
-        <path d="M768.4,218.823c0,0 4.361,439.435 -1.251,454.214c-2.67,7.03 -239.292,67.183 -157.316,-108.505c-40.589,-0.959 -79.958,12.251 -102.47,46.176c-37.523,56.545 -11.654,154.229 -85.959,200.825c-3.58,2.245 -36.814,-139.074 6.17,-148.759l-1.227,-343.077c0.265,-40.957 -3.173,-48.938 15.864,-53.348c52.176,-12.089 303.634,-69.373 303.634,-69.373c12.448,0 22.555,9.79 22.555,21.848Z" fill="#B8B8C8" />
-        <ellipse cx="363.917" cy="718.866" rx="109.931" ry="108.158" fill="#B8B8C8" />
-        <ellipse cx="661.192" cy="657.032" rx="107.207" ry="105.478" fill="#B8B8C8" />
-      </g>
-
-      <!-- Shimmer Sweep Masked Strictly to the Logo -->
-      <g mask="url(#logoMask)">
-        <rect class="logo-sheen" x="60" y="64" width="100" height="240" fill="url(#logoSheenGrad)" />
-      </g>
-    </g>
-
-    <!-- Title, Tagline & Feature Pills (Full Breathing Room) -->
-    <text x="320" y="138" class="font-main" font-size="70" font-weight="800" letter-spacing="-1.5" fill="url(#titleGrad)">Sekai Tune</text>
-    <text x="322" y="186" class="font-main" font-size="24" font-weight="500" fill="#D1D5DB">Open-source, privacy-first YouTube Music client for Android</text>
-    <text x="322" y="220" class="font-main" font-size="18.5" font-weight="400" fill="#9CA3AF">Jetpack Compose · Material 3 · Liquid Glass · Zero Ads &amp; Zero Telemetry</text>
-
-    <!-- Solid Material 3 Feature Pills -->
-    <g transform="translate(322, 248)" class="font-main" font-size="14.5" font-weight="600">
-      <rect x="0" y="0" width="124" height="34" rx="17" fill="#2A2244" stroke="#7C4DFF" stroke-width="1" />
-      <text x="62" y="22" text-anchor="middle" fill="#D9C7FF">Liquid Glass</text>
-
-      <rect x="136" y="0" width="112" height="34" rx="17" fill="#1F242D" stroke="#374151" stroke-width="1" />
-      <text x="192" y="22" text-anchor="middle" fill="#E5E7EB">Live Lyrics</text>
-
-      <rect x="260" y="0" width="120" height="34" rx="17" fill="#361E2B" stroke="#FF4081" stroke-width="1" />
-      <text x="320" y="22" text-anchor="middle" fill="#FFB3CE">Video Mode</text>
-
-      <rect x="392" y="0" width="150" height="34" rx="17" fill="#1A2E25" stroke="#00E676" stroke-width="1" />
-      <text x="467" y="22" text-anchor="middle" fill="#A8FFD0">Together Online</text>
-
-      <rect x="554" y="0" width="146" height="34" rx="17" fill="#2B241A" stroke="#FFAB40" stroke-width="1" />
-      <text x="627" y="22" text-anchor="middle" fill="#FFD599">Lossless Addons</text>
-    </g>
-
-    <!-- Bottom Wide Total Downloads Card -->
-    <g transform="translate(72, 344)">
-      <rect width="1056" height="134" rx="26" fill="#1A1D26" stroke="#2D3242" stroke-width="1.5" />
-
-      <!-- Large Animated Download Icon -->
-      <g transform="translate(32, 33)">
-        <rect width="68" height="68" rx="20" fill="#2A2244" stroke="#7C4DFF" stroke-width="1.5" />
-        <path d="M21 43 V48 H47 V43" fill="none" stroke="#D9C7FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        <g class="dl-arrow">
-          <line x1="34" y1="19" x2="34" y2="38" stroke="#00E676" stroke-width="3" stroke-linecap="round" />
-          <polyline points="25.5,30 34,38.5 42.5,30" fill="none" stroke="#00E676" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <g class="icon-float">
+        <g transform="translate(76, 86) scale(0.172)">
+          <path d="M768.4,218.823c0,0 4.361,439.435 -1.251,454.214c-2.67,7.03 -239.292,67.183 -157.316,-108.505c-40.589,-0.959 -79.958,12.251 -102.47,46.176c-37.523,56.545 -11.654,154.229 -85.959,200.825c-3.58,2.245 -36.814,-139.074 6.17,-148.759l-1.227,-343.077c0.265,-40.957 -3.173,-48.938 15.864,-53.348c52.176,-12.089 303.634,-69.373 303.634,-69.373c12.448,0 22.555,9.79 22.555,21.848Z" fill="#C4C7D9" />
+          <ellipse cx="363.917" cy="718.866" rx="109.931" ry="108.158" fill="#C4C7D9" />
+          <ellipse cx="661.192" cy="657.032" rx="107.207" ry="105.478" fill="#C4C7D9" />
+        </g>
+        <!-- Shimmer Sweep Masked Strictly to the Logo -->
+        <g mask="url(#logoMask)">
+          <rect class="logo-sheen" x="52" y="64" width="100" height="240" fill="url(#logoSheenGrad)" />
         </g>
       </g>
 
-      <!-- Download Labels -->
-      <text x="124" y="58" class="font-main" font-size="16" font-weight="700" letter-spacing="1.6" fill="#D1D5DB">TOTAL DOWNLOADS</text>
-      <text x="124" y="86" class="font-main" font-size="15" font-weight="400" fill="#8E95A5">Official GitHub Releases · Live Synced</text>
+      <rect x="84" y="288" width="160" height="30" rx="15" fill="#232636" stroke="#32374D" stroke-width="1" />
+      <text x="164" y="308" text-anchor="middle" class="font-main" font-size="12" font-weight="700" letter-spacing="1.2" fill="#B8BDD4">ANDROID · M3</text>
+    </g>
+    <rect x="24" y="24" width="280" height="320" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
 
-      <!-- Big Rolling Odometer Number -->
-      <!-- ODOMETER_DIGITS_START -->
-      <g transform="translate(650, 34)" clip-path="url(#digitClip)" class="font-main" font-size="56" font-weight="800" fill="#FFFFFF">
+    <!-- BENTO TILE 2: Title & Identity Tile (Top-Right) -->
+    <g clip-path="url(#heroTileClip)">
+      <rect x="324" y="24" width="852" height="224" rx="28" fill="url(#tileBg)" />
+      <!-- Animated Geometric Shapes -->
+      <polygon class="spin-2" points="1106,52 1130,76 1106,100 1082,76" fill="none" stroke="#292D3F" stroke-width="1.6" />
+      <circle class="shape-a" cx="1050" cy="188" r="28" fill="none" stroke="#242838" stroke-width="1.5" />
+      <rect class="shape-b" x="970" y="54" width="26" height="26" rx="7" fill="none" stroke="#272B3B" stroke-width="1.5" />
+
+      <text x="364" y="114" class="font-main" font-size="68" font-weight="800" letter-spacing="-1.5" fill="url(#titleGrad)">Sekai Tune</text>
+      <text x="366" y="162" class="font-main" font-size="24" font-weight="500" fill="#D1D5DB">Open-source, privacy-first YouTube Music client for Android</text>
+      <text x="366" y="198" class="font-main" font-size="17.5" font-weight="400" fill="#9CA3AF">Jetpack Compose · Material 3 · Zero Ads &amp; Zero Telemetry</text>
+    </g>
+    <rect x="324" y="24" width="852" height="224" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
+
+    <!-- BENTO ROW 2: 3 Highlight Mini-Tiles -->
+    <!-- Mini-Tile A -->
+    <rect x="324" y="268" width="270" height="76" rx="22" fill="#181A24" stroke="#2C3042" stroke-width="1.5" />
+    <rect x="344" y="288" width="36" height="36" rx="11" fill="#2A2244" stroke="#7C4DFF" stroke-width="1" />
+    <circle cx="362" cy="306" r="7" fill="#D9C7FF" />
+    <text x="394" y="302" class="font-main" font-size="16" font-weight="700" fill="#FFFFFF">Liquid Glass</text>
+    <text x="394" y="322" class="font-main" font-size="13" fill="#9CA3AF">9 Layouts · Dynamic M3</text>
+
+    <!-- Mini-Tile B -->
+    <rect x="615" y="268" width="270" height="76" rx="22" fill="#181A24" stroke="#2C3042" stroke-width="1.5" />
+    <rect x="635" y="288" width="36" height="36" rx="11" fill="#361E2B" stroke="#FF4081" stroke-width="1" />
+    <polygon points="649,298 649,314 662,306" fill="#FFB3CE" />
+    <text x="685" y="302" class="font-main" font-size="16" font-weight="700" fill="#FFFFFF">Video &amp; Lyrics</text>
+    <text x="685" y="322" class="font-main" font-size="13" fill="#9CA3AF">Word Sync · Canvas</text>
+
+    <!-- Mini-Tile C -->
+    <rect x="906" y="268" width="270" height="76" rx="22" fill="#181A24" stroke="#2C3042" stroke-width="1.5" />
+    <rect x="926" y="288" width="36" height="36" rx="11" fill="#1A2E25" stroke="#00E676" stroke-width="1" />
+    <circle class="dot-p2" cx="944" cy="306" r="5" fill="#00E676" />
+    <text x="976" y="302" class="font-main" font-size="16" font-weight="700" fill="#FFFFFF">Together &amp; FLAC</text>
+    <text x="976" y="322" class="font-main" font-size="13" fill="#9CA3AF">Live Rooms · Addons</text>
+
+    <!-- BENTO TILE 3: Wide Total Downloads Tile (Bottom-Left) -->
+    <g clip-path="url(#dlTileClip)">
+      <rect x="24" y="364" width="830" height="192" rx="28" fill="url(#tileBg)" />
+      <!-- Subtle Background Shapes -->
+      <polygon class="shape-b" points="460,498 484,536 436,536" fill="none" stroke="#252938" stroke-width="1.5" />
+      <circle class="shape-a" cx="810" cy="400" r="32" fill="none" stroke="#252938" stroke-width="1.5" />
+      <circle class="dot-p3" cx="460" cy="516" r="4" fill="#FF4081" />
+
+      <g transform="translate(24, 364)">
+        <!-- Large Animated Download Icon -->
+        <g transform="translate(36, 58)">
+          <rect width="76" height="76" rx="22" fill="#2A2244" stroke="#7C4DFF" stroke-width="1.5" />
+          <path d="M23 48 V53 H53 V48" fill="none" stroke="#D9C7FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          <g class="dl-arrow">
+            <line x1="38" y1="21" x2="38" y2="42" stroke="#00E676" stroke-width="3.2" stroke-linecap="round" />
+            <polyline points="28.5,33.5 38,43 47.5,33.5" fill="none" stroke="#00E676" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </g>
+
+        <!-- Download Labels -->
+        <text x="136" y="88" class="font-main" font-size="18" font-weight="700" letter-spacing="1.6" fill="#E5E7EB">TOTAL DOWNLOADS</text>
+        <text x="136" y="118" class="font-main" font-size="16" font-weight="400" fill="#8E95A5">Official GitHub Releases · Live Synced</text>
+
+        <!-- Big Rolling Odometer Number -->
+        <!-- ODOMETER_DIGITS_START -->
+        <g transform="translate(555, 62)" clip-path="url(#digitClip)" class="font-main" font-size="56" font-weight="800" fill="#FFFFFF">
         <g class="d-pos-0"><text x="0.0" y="52">0</text><text x="0.0" y="116">1</text><text x="0.0" y="180">2</text><text x="0.0" y="244">3</text><text x="0.0" y="308">4</text><text x="0.0" y="372">5</text><text x="0.0" y="436">6</text><text x="0.0" y="500">7</text><text x="0.0" y="564">8</text></g>
         <text x="35.0" y="52" fill="#7C4DFF">,</text>
         <g class="d-pos-1"><text x="53.0" y="52">0</text><text x="53.0" y="116">1</text></g>
         <g class="d-pos-2"><text x="88.0" y="52">0</text><text x="88.0" y="116">1</text><text x="88.0" y="180">2</text><text x="88.0" y="244">3</text><text x="88.0" y="308">4</text><text x="88.0" y="372">5</text><text x="88.0" y="436">6</text><text x="88.0" y="500">7</text><text x="88.0" y="564">8</text><text x="88.0" y="628">9</text></g>
-        <g class="d-pos-3"><text x="123.0" y="52">0</text><text x="123.0" y="116">1</text><text x="123.0" y="180">2</text><text x="123.0" y="244">3</text><text x="123.0" y="308">4</text><text x="123.0" y="372">5</text><text x="123.0" y="436">6</text><text x="123.0" y="500">7</text></g>
+        <g class="d-pos-3"><text x="123.0" y="52">0</text><text x="123.0" y="116">1</text><text x="123.0" y="180">2</text><text x="123.0" y="244">3</text><text x="123.0" y="308">4</text><text x="123.0" y="372">5</text><text x="123.0" y="436">6</text><text x="123.0" y="500">7</text><text x="123.0" y="564">8</text><text x="123.0" y="628">9</text></g>
         <text x="163.0" y="48" font-size="34" font-weight="700" fill="#00E676">+</text>
       </g>
       <!-- ODOMETER_DIGITS_END -->
+      </g>
     </g>
+    <rect x="24" y="364" width="830" height="192" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
 
-    <!-- Animated Equalizer Bars (Inside Right Side of Wide Card) -->
-    <g opacity="0.92">
-      <rect class="b1" x="984" y="432" width="10" height="18" rx="5" fill="url(#eqGrad)" />
-      <rect class="b2" x="1001" y="416" width="10" height="34" rx="5" fill="url(#eqGrad)" />
-      <rect class="b3" x="1018" y="428" width="10" height="22" rx="5" fill="url(#eqGrad)" />
-      <rect class="b4" x="1035" y="402" width="10" height="48" rx="5" fill="url(#eqGrad)" />
-      <rect class="b5" x="1052" y="424" width="10" height="26" rx="5" fill="url(#eqGrad)" />
-      <rect class="b6" x="1069" y="398" width="10" height="52" rx="5" fill="url(#eqGrad)" />
-      <rect class="b7" x="1086" y="430" width="10" height="20" rx="5" fill="url(#eqGrad)" />
+    <!-- BENTO TILE 4: Equalizer / Audio Spectrum Tile (Bottom-Right) -->
+    <g clip-path="url(#eqTileClip)">
+      <rect x="874" y="364" width="302" height="192" rx="28" fill="url(#tileAccentBg)" />
+      <circle class="spin-3" cx="1025" cy="460" r="82" fill="none" stroke="#272A3C" stroke-width="1.5" stroke-dasharray="8 10" />
+      <text x="1025" y="400" text-anchor="middle" class="font-main" font-size="12" font-weight="700" letter-spacing="1.4" fill="#9CA3AF">HI-RES AUDIO</text>
+
+      <!-- Centered Animated Equalizer Bars -->
+      <g opacity="0.95">
+        <rect class="b1" x="960" y="478" width="12" height="22" rx="6" fill="url(#eqGrad)" />
+        <rect class="b2" x="980" y="458" width="12" height="42" rx="6" fill="url(#eqGrad)" />
+        <rect class="b3" x="1000" y="472" width="12" height="28" rx="6" fill="url(#eqGrad)" />
+        <rect class="b4" x="1020" y="440" width="12" height="60" rx="6" fill="url(#eqGrad)" />
+        <rect class="b5" x="1040" y="466" width="12" height="34" rx="6" fill="url(#eqGrad)" />
+        <rect class="b6" x="1060" y="436" width="12" height="64" rx="6" fill="url(#eqGrad)" />
+        <rect class="b7" x="1080" y="476" width="12" height="24" rx="6" fill="url(#eqGrad)" />
+      </g>
     </g>
+    <rect x="874" y="364" width="302" height="192" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
   </g>
 
-  <!-- Crisp Solid Card Border -->
-  <rect x="4" y="4" width="1192" height="532" rx="32" fill="none" stroke="#2B2E3B" stroke-width="1.5" />
+  <!-- Crisp Outer Bento Frame Border -->
+  <rect x="4" y="4" width="1192" height="572" rx="34" fill="none" stroke="#232736" stroke-width="1.5" />
 </svg>

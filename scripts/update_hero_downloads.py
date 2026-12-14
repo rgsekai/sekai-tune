@@ -44,7 +44,7 @@ def build_odometer(total: int) -> tuple[str, str]:
 
     css_lines: list[str] = []
     svg_lines: list[str] = [
-        f'      <g transform="translate(650, 34)" clip-path="url(#digitClip)" class="font-main" font-size="{font_size}" font-weight="800" fill="#FFFFFF">'
+        f'        <g transform="translate(555, 62)" clip-path="url(#digitClip)" class="font-main" font-size="{font_size}" font-weight="800" fill="#FFFFFF">'
     ]
 
     x = 0.0
