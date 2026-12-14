@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rgsekai.sekaitune.MainActivity
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.data.stats.ListeningStats
 import moe.rgsekai.sekaitune.db.InternalDatabase
 import moe.rgsekai.sekaitune.db.MusicDatabase
 import moe.rgsekai.sekaitune.db.entities.ArtistEntity
@@ -211,7 +212,14 @@ class BackupRestoreViewModel
                             emptyList()
                         }
 
-                    val totalUnits = (if (includeSettings) 1 else 0) + (if (includeLibrary) 1 else 0) + dbFiles.size
+                    val listeningFiles =
+                        if (includeLibrary) {
+                            ListeningStats.flushAndGetFiles(context)
+                        } else {
+                            emptyList()
+                        }
+
+                    val totalUnits = (if (includeSettings) 1 else 0) + (if (includeLibrary) 1 else 0) + dbFiles.size + listeningFiles.size
                     val unitSpan = 100f / totalUnits.coerceAtLeast(1)
                     var completedUnits = 0
                     var lastPercent = -1
@@ -264,6 +272,32 @@ class BackupRestoreViewModel
                                         indeterminate = false,
                                     )
                                     zipStream.putNextEntry(ZipEntry(file.name))
+                                    FileInputStream(file).use { input ->
+                                        while (true) {
+                                            val read = input.read(buffer)
+                                            if (read <= 0) break
+                                            zipStream.write(buffer, 0, read)
+                                            bytesCopied += read
+                                            emit(
+                                                context.getString(R.string.backup_step_copying_file, file.name),
+                                                unitFraction = bytesCopied.toFloat() / fileSize.toFloat(),
+                                                indeterminate = false,
+                                            )
+                                        }
+                                    }
+                                    zipStream.closeEntry()
+                                    completedUnits++
+                                }
+
+                                listeningFiles.forEach { file ->
+                                    val fileSize = file.length().coerceAtLeast(1L)
+                                    var bytesCopied = 0L
+                                    emit(
+                                        context.getString(R.string.backup_step_copying_file, file.name),
+                                        unitFraction = 0f,
+                                        indeterminate = false,
+                                    )
+                                    zipStream.putNextEntry(ZipEntry("$LISTENING_STATS_DIR/${file.name}"))
                                     FileInputStream(file).use { input ->
                                         while (true) {
                                             val read = input.read(buffer)
@@ -343,7 +377,8 @@ class BackupRestoreViewModel
                                         name == InternalDatabase.DB_NAME ||
                                             name == "${InternalDatabase.DB_NAME}-wal" ||
                                             name == "${InternalDatabase.DB_NAME}-shm" ||
-                                            name == "${InternalDatabase.DB_NAME}-journal"
+                                            name == "${InternalDatabase.DB_NAME}-journal" ||
+                                            isSafeListeningStatsEntry(name)
                                     )
                                 )
                         }
@@ -367,6 +402,10 @@ class BackupRestoreViewModel
                         runCatching { database.awaitIdle() }
                         runCatching { database.checkpoint() }
                         runCatching { database.close() }
+                        val listeningDir = File(context.filesDir, LISTENING_STATS_DIR)
+                        if (restoreEntries.any(::isSafeListeningStatsEntry) && listeningDir.exists()) {
+                            listeningDir.listFiles()?.forEach { it.delete() }
+                        }
                         completedUnits++
                     }
 
@@ -408,11 +447,27 @@ class BackupRestoreViewModel
                                             zip.copyTo(out)
                                         }
                                     }
+
+                                    else -> {
+                                        if (isSafeListeningStatsEntry(name)) {
+                                            val fileName = name.removePrefix("$LISTENING_STATS_DIR/")
+                                            emit(context.getString(R.string.restore_step_restoring_file, fileName), indeterminate = true)
+                                            val listeningDir = File(context.filesDir, LISTENING_STATS_DIR)
+                                            if (!listeningDir.exists()) listeningDir.mkdirs()
+                                            FileOutputStream(File(listeningDir, fileName)).use { out ->
+                                                zip.copyTo(out)
+                                            }
+                                        }
+                                    }
                                 }
                                 completedUnits++
                                 entry = zip.nextEntry
                             }
                         }
+                    }
+
+                    if (includeLibrary) {
+                        ListeningStats.invalidateAfterRestore()
                     }
 
                     emitProgress(
@@ -803,7 +858,18 @@ class BackupRestoreViewModel
                 }
             }
 
+        private fun isSafeListeningStatsEntry(name: String): Boolean {
+            if (!name.startsWith("$LISTENING_STATS_DIR/")) return false
+            val fileName = name.removePrefix("$LISTENING_STATS_DIR/")
+            return fileName.isNotBlank() &&
+                fileName != "." &&
+                fileName != ".." &&
+                '/' !in fileName &&
+                '\\' !in fileName
+        }
+
         companion object {
+            const val LISTENING_STATS_DIR = "listening"
             const val SETTINGS_FILENAME = "settings.preferences_pb"
             const val SETTINGS_XML_FILENAME = "settings.xml"
             private const val BUFFER_SIZE = 64 * 1024

@@ -252,6 +252,25 @@ object ListeningStats {
         pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) }.join() }
     }
 
+    /** Flushes any pending in-memory stats and returns all persisted Replay files for backup. */
+    suspend fun flushAndGetFiles(context: Context): List<File> {
+        if (!ready) {
+            directory = File(context.filesDir, DIRECTORY)
+        }
+        flushAndAwait()
+        return directory.listFiles()?.filter { it.isFile }.orEmpty()
+    }
+
+    /** Clears in-memory buckets/caches after a backup restore replaces files on disk. */
+    fun invalidateAfterRestore() {
+        synchronized(lock) {
+            open = null
+            dirty = false
+            cached = null
+            version++
+        }
+    }
+
     /** The open month as bytes-to-be, or null when nothing has changed. */
     private fun pending(): Pair<String, StoredBucket>? {
         if (!ready) return null

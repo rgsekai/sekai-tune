@@ -412,28 +412,31 @@ private fun WelcomeScreenContent(
                     .fillMaxWidth()
                     .heightIn(min = minContentHeight)
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Spacer(modifier = Modifier.height(if (minContentHeight > 660.dp) 12.dp else 4.dp))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                OnboardingHeroHeader(uiState = uiState)
 
-            OnboardingHeroHeader(uiState = uiState)
-
-            Spacer(modifier = Modifier.height(if (minContentHeight > 660.dp) 24.dp else 18.dp))
-
-            OnboardingBentoGrid(
-                gitHubProfile = uiState.gitHubProfile,
-                starsCountFormatted = uiState.starsCountFormatted,
-                onProfileClick = onProfileClick,
-                onGiveStar = onGiveStar,
-                onSupport = onSupport,
-            )
-
-            Spacer(modifier = Modifier.height(if (minContentHeight > 660.dp) 24.dp else 18.dp))
+                OnboardingBentoGrid(
+                    gitHubProfile = uiState.gitHubProfile,
+                    starsCountFormatted = uiState.starsCountFormatted,
+                    onProfileClick = onProfileClick,
+                    onGiveStar = onGiveStar,
+                    onSupport = onSupport,
+                )
+            }
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 20.dp),
             ) {
                 PrimaryStartButton(onClick = onStartListening)
                 LoginWithGoogleButton(onClick = onLoginWithGoogle)
@@ -584,6 +587,7 @@ private fun OnboardingBentoGrid(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 232.dp)
                 .height(IntrinsicSize.Max),
     ) {
         CreatorBentoCard(
