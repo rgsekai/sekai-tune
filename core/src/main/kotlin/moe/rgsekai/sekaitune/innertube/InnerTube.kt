@@ -920,27 +920,49 @@ class InnerTube {
             )
         }
 
-    suspend fun initSongUpload(
-        filename: String,
-        contentLength: Long,
-        authState: PlaybackAuthState = currentAuthState(),
-    ): UploadSessionResponse = withRetry {
+    private fun HttpRequestBuilder.applyUploadAuthHeaders(authState: PlaybackAuthState) {
         val cookie = authState.cookie ?: error("User is not logged in")
         val loginCookieValue = youtubeLoginCookieValue(cookie) ?: error("Missing login cookie token")
         val currentTime = System.currentTimeMillis() / 1000
         val sapisidHash = sha1("$currentTime $loginCookieValue https://music.youtube.com")
 
+        header("User-Agent", YouTubeClient.USER_AGENT_WEB_REMIX)
+        header("X-Goog-AuthUser", "0")
+        authState.visitorData?.takeIf { it.isNotBlank() }?.let { header("X-Goog-Visitor-Id", it) }
+        header("Origin", "https://music.youtube.com")
+        header("Referer", "https://music.youtube.com/")
+        header("cookie", cookie)
+        header("Authorization", "SAPISIDHASH ${currentTime}_$sapisidHash")
+    }
+
+    private fun uploadContentTypeForFilename(filename: String): String =
+        when (filename.substringAfterLast(".", "").lowercase()) {
+            "mp3" -> "audio/mpeg"
+            "m4a", "aac" -> "audio/mp4"
+            "flac" -> "audio/flac"
+            "ogg", "opus" -> "audio/ogg"
+            "wav" -> "audio/wav"
+            "wma" -> "audio/x-ms-wma"
+            else -> "application/octet-stream"
+        }
+
+    suspend fun initSongUpload(
+        filename: String,
+        contentLength: Long,
+        authState: PlaybackAuthState = currentAuthState(),
+    ): UploadSessionResponse = withRetry {
         System.err.println("UPLOAD_LOG: initSongUpload -> filename=$filename, contentLength=$contentLength")
 
         val response: HttpResponse = httpClient.post("https://upload.youtube.com/upload/usermusic/http?authuser=0") {
+            timeout {
+                requestTimeoutMillis = 30_000L
+                socketTimeoutMillis = 30_000L
+            }
+            applyUploadAuthHeaders(authState)
             header("X-Goog-Upload-Command", "start")
             header("X-Goog-Upload-Protocol", "resumable")
             header("X-Goog-Upload-Header-Content-Length", contentLength.toString())
-            header("X-Goog-AuthUser", "0")
-            header("Origin", "https://music.youtube.com")
-            header("Referer", "https://music.youtube.com/")
-            header("cookie", cookie)
-            header("Authorization", "SAPISIDHASH ${currentTime}_$sapisidHash")
+            header("X-Goog-Upload-Header-Content-Type", uploadContentTypeForFilename(filename))
             contentType(ContentType.Application.FormUrlEncoded.withCharset(Charsets.UTF_8))
             val encodedFilename = URLEncoder.encode(filename, "UTF-8")
             setBody("filename=$encodedFilename")
@@ -961,18 +983,13 @@ class InnerTube {
         uploadUrl: String,
         authState: PlaybackAuthState = currentAuthState(),
     ): Long = withContext(Dispatchers.IO) {
-        val cookie = authState.cookie ?: error("User is not logged in")
-        val loginCookieValue = youtubeLoginCookieValue(cookie) ?: error("Missing login cookie token")
-        val currentTime = System.currentTimeMillis() / 1000
-        val sapisidHash = sha1("$currentTime $loginCookieValue https://music.youtube.com")
-
         val response = httpClient.post(uploadUrl) {
+            timeout {
+                requestTimeoutMillis = 30_000L
+                socketTimeoutMillis = 30_000L
+            }
+            applyUploadAuthHeaders(authState)
             header("X-Goog-Upload-Command", "query")
-            header("X-Goog-AuthUser", "0")
-            header("Origin", "https://music.youtube.com")
-            header("Referer", "https://music.youtube.com/")
-            header("cookie", cookie)
-            header("Authorization", "SAPISIDHASH ${currentTime}_$sapisidHash")
         }
         val sizeReceived = response.headers["X-Goog-Upload-Size-Received"]
             ?: response.headers["x-goog-upload-size-received"]
@@ -986,11 +1003,6 @@ class InnerTube {
         content: () -> InputStream,
         authState: PlaybackAuthState = currentAuthState(),
     ): HttpResponse = withContext(Dispatchers.IO) {
-        val cookie = authState.cookie ?: error("User is not logged in")
-        val loginCookieValue = youtubeLoginCookieValue(cookie) ?: error("Missing login cookie token")
-        val currentTime = System.currentTimeMillis() / 1000
-        val sapisidHash = sha1("$currentTime $loginCookieValue https://music.youtube.com")
-
         val remainingLength = (contentLength - offset).coerceAtLeast(0L)
         System.err.println("UPLOAD_LOG: uploadSongData starting POST to $uploadUrl (offset=$offset, remaining=$remainingLength, total=$contentLength)")
 
@@ -999,17 +1011,13 @@ class InnerTube {
                 requestTimeoutMillis = 600_000L
                 socketTimeoutMillis = 600_000L
             }
+            applyUploadAuthHeaders(authState)
             header("X-Goog-Upload-Command", "upload, finalize")
             header("X-Goog-Upload-Offset", offset.toString())
-            header("X-Goog-AuthUser", "0")
-            header("Origin", "https://music.youtube.com")
-            header("Referer", "https://music.youtube.com/")
-            header("cookie", cookie)
-            header("Authorization", "SAPISIDHASH ${currentTime}_$sapisidHash")
             setBody(
                 object : OutgoingContent.ReadChannelContent() {
                     override val contentLength: Long = remainingLength
-                    override val contentType: ContentType = ContentType.Application.FormUrlEncoded
+                    override val contentType: ContentType = ContentType.Application.OctetStream
                     override fun readFrom(): ByteReadChannel = content().toByteReadChannel(Dispatchers.IO)
                 }
             )

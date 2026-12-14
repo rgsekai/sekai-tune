@@ -2687,36 +2687,66 @@ object YouTube {
                 System.err.println("UPLOAD_LOG: Resuming upload for $filename at offset $offset / $contentLength")
             }
 
-            val currentOffset = offset
             val currentUploadUrl = uploadUrl
+            var currentOffset = offset
+            val maxAttempts = 3
+            var lastError: Exception? = null
+            var uploaded = false
 
-            val response =
-                innerTube.uploadSongData(
-                    uploadUrl = currentUploadUrl,
-                    contentLength = contentLength,
-                    offset = currentOffset,
-                    content = {
-                        val stream = content()
-                        if (currentOffset > 0L) {
-                            var skipped = 0L
-                            while (skipped < currentOffset) {
-                                val n = stream.skip(currentOffset - skipped)
-                                if (n <= 0) break
-                                skipped += n
-                            }
-                        }
-                        UploadProgressInputStream(stream, totalLength = contentLength, initialBytesRead = currentOffset) { progress, bytes ->
-                            onProgress?.invoke(0.02f + progress * 0.98f, bytes)
-                        }
-                    },
-                )
+            for (attempt in 1..maxAttempts) {
+                try {
+                    if (attempt > 1) {
+                        currentOffset = runCatching { innerTube.queryUploadOffset(currentUploadUrl) }.getOrDefault(currentOffset)
+                    }
+                    val attemptOffset = currentOffset
+                    val response =
+                        innerTube.uploadSongData(
+                            uploadUrl = currentUploadUrl,
+                            contentLength = contentLength,
+                            offset = attemptOffset,
+                            content = {
+                                val stream = content()
+                                if (attemptOffset > 0L) {
+                                    var skipped = 0L
+                                    val discard = ByteArray(8192)
+                                    while (skipped < attemptOffset) {
+                                        val remaining = attemptOffset - skipped
+                                        val n = stream.skip(remaining)
+                                        if (n > 0) {
+                                            skipped += n
+                                        } else {
+                                            val read = stream.read(discard, 0, minOf(discard.size.toLong(), remaining).toInt())
+                                            if (read < 0) break
+                                            skipped += read
+                                        }
+                                    }
+                                }
+                                UploadProgressInputStream(stream, totalLength = contentLength, initialBytesRead = attemptOffset) { progress, bytes ->
+                                    onProgress?.invoke(0.02f + progress * 0.98f, bytes)
+                                }
+                            },
+                        )
 
-            val status = response.headers["X-Goog-Upload-Status"] ?: response.headers["x-goog-upload-status"]
-            val uploaded = status == "final"
-            if (uploaded) {
-                onProgress?.invoke(1f, contentLength)
-            } else {
-                error("Upload failed with status: $status")
+                    val status = response.headers["X-Goog-Upload-Status"] ?: response.headers["x-goog-upload-status"]
+                    if (status == "final") {
+                        onProgress?.invoke(1f, contentLength)
+                        uploaded = true
+                        break
+                    } else {
+                        error("Upload failed with status: $status")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                    if (attempt < maxAttempts) {
+                        kotlinx.coroutines.delay(1500L * attempt)
+                    }
+                }
+            }
+
+            if (!uploaded) {
+                throw (lastError ?: IllegalStateException("Upload failed"))
             }
             uploaded
         }

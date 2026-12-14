@@ -73,6 +73,9 @@ class AutoPlaylistViewModel
     ) : ViewModel() {
         val playlist = savedStateHandle.get<String>("playlist")!!
 
+        private val applicationScope = downloadUtil.applicationScope
+        private val appContext = context.applicationContext
+
         private val _isRefreshing = MutableStateFlow(false)
         val isRefreshing = _isRefreshing.asStateFlow()
 
@@ -201,15 +204,11 @@ class AutoPlaylistViewModel
             }
         }
 
-        private var uploadJob: Job? = null
-
-        private val _isUploading = MutableStateFlow(false)
         val isUploading = _isUploading.asStateFlow()
 
         private val _uploadEvent = MutableSharedFlow<UploadEvent>()
         val uploadEvent = _uploadEvent.asSharedFlow()
 
-        private val _uploadProgress = MutableStateFlow<List<UploadProgressItem>>(emptyList())
         val uploadProgress = _uploadProgress.asStateFlow()
 
         private fun AutoPlaylistSongSortType.toSongSortType(): SongSortType =
@@ -376,7 +375,7 @@ class AutoPlaylistViewModel
         private fun processUploadQueue() {
             if (uploadJob?.isActive == true) return
 
-            uploadJob = viewModelScope.launch(Dispatchers.IO) {
+            uploadJob = applicationScope.launch(Dispatchers.IO) {
                 _isUploading.value = true
                 var successCount = 0
 
@@ -428,7 +427,7 @@ class AutoPlaylistViewModel
                             filename = nextItem.filename,
                             contentLength = nextItem.totalBytes,
                             content = {
-                                context.contentResolver.openInputStream(nextItem.uri)
+                                appContext.contentResolver.openInputStream(nextItem.uri)
                                     ?: error("Unable to open stream for ${nextItem.filename}")
                             },
                             existingUploadUrl = nextItem.uploadUrl,
@@ -588,6 +587,12 @@ class AutoPlaylistViewModel
             } catch (_: Exception) {
                 0L
             }
+        }
+
+        companion object {
+            private var uploadJob: Job? = null
+            private val _isUploading = MutableStateFlow(false)
+            private val _uploadProgress = MutableStateFlow<List<UploadProgressItem>>(emptyList())
         }
     }
 
