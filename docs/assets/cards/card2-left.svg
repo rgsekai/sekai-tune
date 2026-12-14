@@ -5,18 +5,6 @@
       <stop offset="50%" stop-color="#F6F7FB" />
       <stop offset="100%" stop-color="#F3F8FA" />
     </linearGradient>
-    <linearGradient id="barBlue" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0284C7" />
-      <stop offset="100%" stop-color="#0369A1" />
-    </linearGradient>
-    <linearGradient id="barRose" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#E11D48" />
-      <stop offset="100%" stop-color="#BE123C" />
-    </linearGradient>
-    <linearGradient id="barAmber" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#D97706" />
-      <stop offset="100%" stop-color="#B45309" />
-    </linearGradient>
     <linearGradient id="eqGrad" x1="0%" y1="100%" x2="0%" y2="0%">
       <stop offset="0%" stop-color="#38BDF8" />
       <stop offset="55%" stop-color="#FB7185" />
@@ -64,49 +52,49 @@
       <rect class="e4" x="498" y="58" width="8" height="38" rx="4" fill="url(#eqGrad)" />
     </g>
 
-    <!-- Solid Bar 1: Website -->
+    <!-- Subtle Pastel Bar 1: Website -->
     <g transform="translate(28, 152)">
-      <rect width="504" height="102" rx="22" fill="url(#barBlue)" />
-      <rect x="16" y="15" width="72" height="72" rx="18" fill="#075985" />
+      <rect width="504" height="102" rx="22" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
+      <rect x="16" y="15" width="72" height="72" rx="18" fill="#0284C7" />
       <circle cx="52" cy="51" r="16" fill="none" stroke="#FFFFFF" stroke-width="2.4" />
       <ellipse cx="52" cy="51" rx="7.5" ry="16" fill="none" stroke="#BAE6FD" stroke-width="2" />
       <line x1="36" y1="51" x2="68" y2="51" stroke="#BAE6FD" stroke-width="2" />
-      <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#FFFFFF">Website</text>
-      <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#E0F2FE">sekaitune.vercel.app</text>
+      <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">Website</text>
+      <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#0369A1">sekaitune.vercel.app</text>
       <g transform="translate(450, 39)">
         <g class="a1">
-          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#0369A1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
         </g>
       </g>
     </g>
 
-    <!-- Solid Bar 2: Report Bug -->
+    <!-- Subtle Pastel Bar 2: Report Bug -->
     <g transform="translate(28, 270)">
-      <rect width="504" height="102" rx="22" fill="url(#barRose)" />
-      <rect x="16" y="15" width="72" height="72" rx="18" fill="#9F1239" />
+      <rect width="504" height="102" rx="22" fill="#FFE4E6" stroke="#FECDD3" stroke-width="1.5" />
+      <rect x="16" y="15" width="72" height="72" rx="18" fill="#E11D48" />
       <circle cx="52" cy="54" r="11" fill="none" stroke="#FFFFFF" stroke-width="2.4" />
       <path d="M47 41 L52 36 L57 41 M38 50 H42 M62 50 H66 M38 58 H42 M62 58 H66" fill="none" stroke="#FECDD3" stroke-width="2.2" stroke-linecap="round" />
-      <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#FFFFFF">Report Bug</text>
-      <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#FFE4E6">Open a GitHub issue</text>
+      <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">Report Bug</text>
+      <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#BE123C">Open a GitHub issue</text>
       <g transform="translate(450, 39)">
         <g class="a2">
-          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#BE123C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
         </g>
       </g>
     </g>
 
-    <!-- Solid Bar 3: Request Feature -->
+    <!-- Subtle Pastel Bar 3: Request Feature -->
     <g transform="translate(28, 388)">
-      <rect width="504" height="102" rx="22" fill="url(#barAmber)" />
-      <rect x="16" y="15" width="72" height="72" rx="18" fill="#92400E" />
+      <rect width="504" height="102" rx="22" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
+      <rect x="16" y="15" width="72" height="72" rx="18" fill="#D97706" />
       <g transform="translate(16, 15)">
         <path class="star" d="M36 18 L41 31 L54 36 L41 41 L36 54 L31 41 L18 36 L31 31 Z" fill="#FFFFFF" />
       </g>
-      <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#FFFFFF">Request Feature</text>
-      <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#FEF3C7">Suggest new ideas &amp; improvements</text>
+      <text x="106" y="46" class="t" font-size="22" font-weight="800" fill="#111827">Request Feature</text>
+      <text x="106" y="72" class="t" font-size="15" font-weight="500" fill="#B45309">Suggest new ideas &amp; improvements</text>
       <g transform="translate(450, 39)">
         <g class="a3">
-          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
         </g>
       </g>
     </g>

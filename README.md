@@ -2,8 +2,6 @@
 
   <img src="docs/assets/hero-banner.svg" width="100%" alt="Sekai Tune — Open-Source YouTube Music Client">
 
-  <br /><br />
-
   <p align="center">
     <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/card2-left.svg" width="49%" alt="Quick Links — Website, Report Bug, Request Feature"></a>
     <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="docs/assets/cards/card2-right.svg" width="49%" alt="Download Android — Universal, ARM64, FOSS APKs"></a>
