@@ -37,21 +37,21 @@ def fetch_total_downloads(repo: str, token: str | None) -> int:
 def build_odometer(total: int) -> tuple[str, str]:
     formatted = f"{total:,}"
     digit_count = sum(1 for ch in formatted if ch.isdigit())
-    font_size = 36 if digit_count <= 4 else (31 if digit_count == 5 else 26)
-    char_w = 23 if digit_count <= 4 else (19.5 if digit_count == 5 else 16.5)
-    comma_w = 12 if digit_count <= 4 else 10
-    row_h = 44
+    font_size = 56 if digit_count <= 4 else (48 if digit_count == 5 else 42)
+    char_w = 35.0 if digit_count <= 4 else (30.0 if digit_count == 5 else 26.0)
+    comma_w = 18.0 if digit_count <= 4 else 15.0
+    row_h = 64
 
     css_lines: list[str] = []
     svg_lines: list[str] = [
-        f'      <g transform="translate(24, 68)" clip-path="url(#digitClip)" class="font-main" font-size="{font_size}" font-weight="800" fill="#FFFFFF">'
+        f'      <g transform="translate(650, 34)" clip-path="url(#digitClip)" class="font-main" font-size="{font_size}" font-weight="800" fill="#FFFFFF">'
     ]
 
     x = 0.0
     digit_idx = 0
     for ch in formatted:
         if ch == ",":
-            svg_lines.append(f'        <text x="{x:.1f}" y="34" fill="#7C4DFF">,</text>')
+            svg_lines.append(f'        <text x="{x:.1f}" y="52" fill="#7C4DFF">,</text>')
             x += comma_w
         else:
             target = int(ch)
@@ -62,13 +62,13 @@ def build_odometer(total: int) -> tuple[str, str]:
             css_lines.append(f"      @keyframes rollPos{digit_idx} {{ 0% {{ transform: translateY(0px); }} 100% {{ transform: translateY({offset}px); }} }}")
             css_lines.append(f"      .{cls} {{ animation: rollPos{digit_idx} {dur:.1f}s cubic-bezier(0.22, 1, 0.36, 1) {delay:.1f}s forwards; }}")
 
-            digits_svg = "".join(f'<text x="{x:.1f}" y="{34 + d * row_h}">{d}</text>' for d in range(target + 1))
+            digits_svg = "".join(f'<text x="{x:.1f}" y="{52 + d * row_h}">{d}</text>' for d in range(target + 1))
             svg_lines.append(f'        <g class="{cls}">{digits_svg}</g>')
             x += char_w
             digit_idx += 1
 
-    plus_size = 22 if digit_count <= 4 else 19
-    svg_lines.append(f'        <text x="{x + 3:.1f}" y="32" font-size="{plus_size}" font-weight="700" fill="#00E676">+</text>')
+    plus_size = 34 if digit_count <= 4 else 28
+    svg_lines.append(f'        <text x="{x + 5:.1f}" y="48" font-size="{plus_size}" font-weight="700" fill="#00E676">+</text>')
     svg_lines.append("      </g>")
 
     return "\n".join(css_lines), "\n".join(svg_lines)
