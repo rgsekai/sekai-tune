@@ -6,49 +6,40 @@
       <stop offset="100%" stop-color="#F3F8FA" />
     </linearGradient>
     <clipPath id="clip"><rect x="4" y="4" width="1192" height="202" rx="28" /></clipPath>
+    <clipPath id="avatarClip"><circle cx="105" cy="105" r="56" /></clipPath>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
       @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       @keyframes pulse { 0%, 100% { opacity: 0.45; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } }
-      @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(5px); } }
       .sp { animation: spin 28s linear infinite; transform-origin: 105px 105px; }
-      .pd { animation: pulse 3s ease-in-out infinite; transform-origin: 205px 38px; }
-      .arr { animation: nudge 2s ease-in-out infinite; }
+      .pd { animation: pulse 3s ease-in-out infinite; transform-origin: 152px 58px; }
     </style>
   </defs>
 
   <g clip-path="url(#clip)">
     <rect x="4" y="4" width="1192" height="202" rx="28" fill="url(#cardBg)" />
-    <circle class="sp" cx="105" cy="105" r="78" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="8 10" />
-    <circle class="pd" cx="205" cy="38" r="4.5" fill="#0284C7" />
+    <circle class="sp" cx="105" cy="105" r="72" fill="none" stroke="#BAE6FD" stroke-width="1.5" stroke-dasharray="8 10" />
 
-    <!-- GitHub Octocat Badge -->
-    <rect x="49" y="49" width="112" height="112" rx="28" fill="#111827" />
-    <path transform="translate(73, 73) scale(2.66)" fill="#FFFFFF" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-
-    <!-- Profile Details -->
-    <text x="205" y="76" class="t" font-size="38" font-weight="800" fill="#111827">Rinku</text>
-    <text x="320" y="76" class="t" font-size="22" font-weight="600" fill="#0284C7">@rgsekai</text>
-    <text x="205" y="114" class="t" font-size="19" fill="#475569">Code for fun || Build for all</text>
-
-    <!-- Pastel Info Pills -->
-    <g transform="translate(205, 134)" class="t" font-size="14" font-weight="600">
-      <rect x="0" y="0" width="142" height="32" rx="16" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1" />
-      <text x="71" y="21" text-anchor="middle" fill="#0369A1">5 Public Repos</text>
-
-      <rect x="154" y="0" width="186" height="32" rx="16" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1" />
-      <text x="247" y="21" text-anchor="middle" fill="#15803D">Creator · Sekai Tune</text>
+    <!-- Dynamic Real GitHub Profile Avatar -->
+    <g clip-path="url(#avatarClip)">
+      <!-- PROFILE_AVATAR_START -->
+      <image x="49" y="49" width="112" height="112" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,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" />
+      <!-- PROFILE_AVATAR_END -->
     </g>
+    <circle cx="105" cy="105" r="56" fill="none" stroke="#E2E8F0" stroke-width="2" />
+    <circle class="pd" cx="152" cy="58" r="5" fill="#10B981" />
 
-    <!-- Right CTA Pill -->
-    <g transform="translate(888, 75)">
-      <rect width="268" height="60" rx="20" fill="#111827" />
-      <text x="32" y="37" class="t" font-size="18" font-weight="700" fill="#FFFFFF">GitHub Profile</text>
-      <g transform="translate(216, 18)">
-        <g class="arr">
-          <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        </g>
-      </g>
+    <!-- Profile Name, Handle & Bio -->
+    <!-- PROFILE_TEXT_START -->
+    <text x="196" y="92" class="t" font-size="38" font-weight="800" fill="#111827">Rinku</text>
+    <text x="323" y="92" class="t" font-size="22" font-weight="600" fill="#0284C7">@rgsekai</text>
+    <text x="196" y="130" class="t" font-size="19" fill="#475569">Code for fun || Build for all</text>
+    <!-- PROFILE_TEXT_END -->
+
+    <!-- Follow Button -->
+    <g transform="translate(952, 75)">
+      <rect width="204" height="60" rx="20" fill="#111827" />
+      <text x="102" y="37" text-anchor="middle" class="t" font-size="19" font-weight="700" fill="#FFFFFF">+ Follow</text>
     </g>
   </g>
   <rect x="4" y="4" width="1192" height="202" rx="28" fill="none" stroke="#E2E8F0" stroke-width="1.5" />

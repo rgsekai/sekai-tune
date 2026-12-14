@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fetch total GitHub release downloads and update the odometer in docs/assets/hero-banner.svg."""
 
+import base64
+import html
 import json
 import os
 import re
@@ -8,7 +10,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
-SVG_PATH = Path(__file__).resolve().parent.parent / "docs" / "assets" / "hero-banner.svg"
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SVG_PATH = ROOT_DIR / "docs" / "assets" / "hero-banner.svg"
+PROFILE_SVG_PATH = ROOT_DIR / "docs" / "assets" / "profile-card.svg"
 
 
 def fetch_total_downloads(repo: str, token: str | None) -> int:
@@ -105,7 +109,58 @@ def main() -> int:
         print(f"Updated hero-banner.svg with total downloads: {total:,}")
     else:
         print(f"No change needed (total downloads: {total:,})")
+
+    update_profile_card(repo, token)
     return 0
+
+
+def update_profile_card(repo: str, token: str | None) -> None:
+    if not PROFILE_SVG_PATH.exists():
+        return
+    owner = repo.split("/", 1)[0]
+    req = urllib.request.Request(f"https://api.github.com/users/{owner}")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("User-Agent", "sekai-tune-download-sync")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        user = json.loads(resp.read().decode("utf-8"))
+
+    login = user.get("login") or owner
+    name = user.get("name") or login
+    bio = user.get("bio") or ""
+    avatar_url = user.get("avatar_url") or f"https://github.com/{login}.png?size=200"
+    sep = "&" if "?" in avatar_url else "?"
+    avatar_req = urllib.request.Request(f"{avatar_url}{sep}s=200")
+    avatar_req.add_header("User-Agent", "sekai-tune-download-sync")
+    with urllib.request.urlopen(avatar_req, timeout=20) as resp:
+        ctype = resp.headers.get_content_type() or "image/png"
+        b64 = base64.b64encode(resp.read()).decode("ascii")
+
+    avatar_tag = f'<image x="49" y="49" width="112" height="112" preserveAspectRatio="xMidYMid slice" href="data:{ctype};base64,{b64}" />'
+    name_x_handle = 196 + max(len(name) * 23, 80) + 12
+    text_block = (
+        f'<text x="196" y="92" class="t" font-size="38" font-weight="800" fill="#111827">{html.escape(name)}</text>\n'
+        f'    <text x="{name_x_handle}" y="92" class="t" font-size="22" font-weight="600" fill="#0284C7">@{html.escape(login)}</text>\n'
+        f'    <text x="196" y="130" class="t" font-size="19" fill="#475569">{html.escape(bio)}</text>'
+    )
+
+    profile_text = PROFILE_SVG_PATH.read_text(encoding="utf-8")
+    new_profile, m1 = re.subn(
+        r"<!-- PROFILE_AVATAR_START -->.*?<!-- PROFILE_AVATAR_END -->",
+        f"<!-- PROFILE_AVATAR_START -->\n      {avatar_tag}\n      <!-- PROFILE_AVATAR_END -->",
+        profile_text,
+        flags=re.DOTALL,
+    )
+    new_profile, m2 = re.subn(
+        r"<!-- PROFILE_TEXT_START -->.*?<!-- PROFILE_TEXT_END -->",
+        f"<!-- PROFILE_TEXT_START -->\n    {text_block}\n    <!-- PROFILE_TEXT_END -->",
+        new_profile,
+        flags=re.DOTALL,
+    )
+    if m1 == 1 and m2 == 1 and new_profile != profile_text:
+        PROFILE_SVG_PATH.write_text(new_profile, encoding="utf-8")
+        print(f"Updated profile-card.svg for @{login}")
 
 
 if __name__ == "__main__":
