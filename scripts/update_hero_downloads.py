@@ -44,7 +44,7 @@ def build_odometer(total: int) -> tuple[str, str]:
 
     css_lines: list[str] = []
     svg_lines: list[str] = [
-        f'        <g transform="translate(555, 62)" clip-path="url(#digitClip)" class="font-main" font-size="{font_size}" font-weight="800" fill="#FFFFFF">'
+        f'        <g transform="translate(620, 48)" clip-path="url(#digitClip)" class="font-main" font-size="{font_size}" font-weight="800" fill="#FFFFFF">'
     ]
 
     x = 0.0
@@ -68,7 +68,7 @@ def build_odometer(total: int) -> tuple[str, str]:
             digit_idx += 1
 
     plus_size = 34 if digit_count <= 4 else 28
-    svg_lines.append(f'        <text x="{x + 5:.1f}" y="48" font-size="{plus_size}" font-weight="700" fill="#00E676">+</text>')
+    svg_lines.append(f'        <text x="{x + 5:.1f}" y="48" font-size="{plus_size}" font-weight="700" fill="#34D399">+</text>')
     svg_lines.append("      </g>")
 
     return "\n".join(css_lines), "\n".join(svg_lines)
