@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 136" width="100%" role="img" aria-label="Download FOSS APK">
   <defs>
     <clipPath id="clip">
-      <path d="M2,0 L558,0 L558,106 Q558,136 528,136 L32,136 Q2,136 2,106 Z" />
+      <path d="M0,0 L558,0 L558,106 Q558,136 528,136 L0,136 Z" />
     </clipPath>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
@@ -9,15 +9,15 @@
       .dl { animation: dl 2s ease-in-out 0.6s infinite; }
     </style>
   </defs>
-  <!-- Outer Card Shell Bottom -->
+  <!-- Outer Card Shell Bottom (Right Half) -->
   <g clip-path="url(#clip)">
     <rect x="0" y="0" width="560" height="136" fill="#F3F8FA" />
   </g>
-  <path d="M2,0 L2,106 Q2,134 32,134 L528,134 Q558,134 558,106 L558,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+  <path d="M0,134 L528,134 Q558,134 558,106 L558,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
 
   <!-- Second-Layer Inner Card Bottom -->
-  <path d="M18,0 L18,94 Q18,118 42,118 L518,118 Q542,118 542,94 L542,0 Z" fill="#FFFFFF" />
-  <path d="M18,0 L18,94 Q18,118 42,118 L518,118 Q542,118 542,94 L542,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+  <path d="M12,0 L12,94 Q12,118 32,118 L518,118 Q542,118 542,94 L542,0 Z" fill="#FFFFFF" />
+  <path d="M12,0 L12,94 Q12,118 32,118 L518,118 Q542,118 542,94 L542,0" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
 
   <!-- Variant 3: FOSS APK -->
   <g transform="translate(30, 8)">

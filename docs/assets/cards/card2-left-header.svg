@@ -2,7 +2,7 @@
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FAF9F5" />
-      <stop offset="100%" stop-color="#F5F7FA" />
+      <stop offset="100%" stop-color="#F6F7FB" />
     </linearGradient>
     <linearGradient id="eq" x1="0%" y1="100%" x2="0%" y2="0%">
       <stop offset="0%" stop-color="#38BDF8" />
@@ -10,7 +10,7 @@
       <stop offset="100%" stop-color="#FBBF24" />
     </linearGradient>
     <clipPath id="clip">
-      <path d="M2,32 Q2,2 32,2 L528,2 Q558,2 558,32 L558,138 L2,138 Z" />
+      <path d="M2,32 Q2,2 32,2 L560,2 L560,138 L2,138 Z" />
     </clipPath>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
@@ -41,6 +41,7 @@
       <rect class="e3" x="484" y="74" width="8" height="22" rx="4" fill="url(#eq)" />
       <rect class="e4" x="498" y="58" width="8" height="38" rx="4" fill="url(#eq)" />
     </g>
+    <line x1="559" y1="24" x2="559" y2="138" stroke="#E2E8F0" stroke-width="1.5" />
   </g>
-  <path d="M2,138 L2,32 Q2,2 32,2 L528,2 Q558,2 558,32 L558,138" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+  <path d="M2,138 L2,32 Q2,2 32,2 L560,2" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
 </svg>

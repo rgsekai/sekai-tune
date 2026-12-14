@@ -6,16 +6,16 @@
       .arr { animation: nudge 2s ease-in-out 0.25s infinite; }
     </style>
   </defs>
-  <!-- Outer Card Shell -->
-  <rect x="2" y="0" width="556" height="116" fill="#F5F7FA" />
+  <!-- Outer Card Shell (Left Half of Single Sheet) -->
+  <rect x="2" y="0" width="558" height="116" fill="#F5F7FA" />
   <line x1="2" y1="0" x2="2" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
-  <line x1="558" y1="0" x2="558" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
+  <line x1="559" y1="0" x2="559" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
 
   <!-- Second-Layer Inner Card Middle -->
-  <rect x="18" y="0" width="524" height="116" fill="#FFFFFF" />
+  <rect x="18" y="0" width="530" height="116" fill="#FFFFFF" />
   <line x1="18" y1="0" x2="18" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
-  <line x1="542" y1="0" x2="542" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
-  <line x1="42" y1="115" x2="518" y2="115" stroke="#EEF2F6" stroke-width="1.5" />
+  <line x1="548" y1="0" x2="548" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
+  <line x1="42" y1="115" x2="528" y2="115" stroke="#EEF2F6" stroke-width="1.5" />
 
   <!-- Item: Report Bug -->
   <g transform="translate(30, 7)">

@@ -6,15 +6,15 @@
       .arr { animation: nudge 2s ease-in-out infinite; }
     </style>
   </defs>
-  <!-- Outer Card Shell -->
-  <rect x="2" y="0" width="556" height="124" fill="#F5F7FA" />
+  <!-- Outer Card Shell (Left Half of Single Sheet) -->
+  <rect x="2" y="0" width="558" height="124" fill="#F5F7FA" />
   <line x1="2" y1="0" x2="2" y2="124" stroke="#E2E8F0" stroke-width="1.5" />
-  <line x1="558" y1="0" x2="558" y2="124" stroke="#E2E8F0" stroke-width="1.5" />
+  <line x1="559" y1="0" x2="559" y2="124" stroke="#E2E8F0" stroke-width="1.5" />
 
   <!-- Second-Layer Inner Card Top -->
-  <path d="M18,124 L18,24 Q18,0 42,0 L518,0 Q542,0 542,24 L542,124 Z" fill="#FFFFFF" />
-  <path d="M18,124 L18,24 Q18,0 42,0 L518,0 Q542,0 542,24 L542,124" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
-  <line x1="42" y1="123" x2="518" y2="123" stroke="#EEF2F6" stroke-width="1.5" />
+  <path d="M18,124 L18,24 Q18,0 42,0 L528,0 Q548,0 548,24 L548,124 Z" fill="#FFFFFF" />
+  <path d="M18,124 L18,24 Q18,0 42,0 L528,0 Q548,0 548,24 L548,124" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+  <line x1="42" y1="123" x2="528" y2="123" stroke="#EEF2F6" stroke-width="1.5" />
 
   <!-- Item: Website -->
   <g transform="translate(30, 14)">

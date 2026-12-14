@@ -6,16 +6,15 @@
       .dl { animation: dl 2s ease-in-out 0.3s infinite; }
     </style>
   </defs>
-  <!-- Outer Card Shell -->
-  <rect x="2" y="0" width="556" height="116" fill="#F5F7FA" />
-  <line x1="2" y1="0" x2="2" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
+  <!-- Outer Card Shell (Right Half of Single Sheet) -->
+  <rect x="0" y="0" width="558" height="116" fill="#F5F7FA" />
   <line x1="558" y1="0" x2="558" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
 
   <!-- Second-Layer Inner Card Middle -->
-  <rect x="18" y="0" width="524" height="116" fill="#FFFFFF" />
-  <line x1="18" y1="0" x2="18" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
+  <rect x="12" y="0" width="530" height="116" fill="#FFFFFF" />
+  <line x1="12" y1="0" x2="12" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
   <line x1="542" y1="0" x2="542" y2="116" stroke="#E2E8F0" stroke-width="1.5" />
-  <line x1="42" y1="115" x2="518" y2="115" stroke="#EEF2F6" stroke-width="1.5" />
+  <line x1="32" y1="115" x2="518" y2="115" stroke="#EEF2F6" stroke-width="1.5" />
 
   <!-- Variant 2: ARM64 APK -->
   <g transform="translate(30, 7)">
