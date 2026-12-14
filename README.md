@@ -5,17 +5,8 @@
   <br /><br />
 
   <p align="center">
-    <img src="docs/assets/cards/card2-left-header.svg" width="49%" alt="Quick Links">
-    <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="docs/assets/cards/btn-download-android.svg" width="49%" alt="Download Android Latest APK"></a>
-    <br />
-    <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/btn-website.svg" width="49%" alt="Visit Website"></a>
-    <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-universal-release.apk"><img src="docs/assets/cards/btn-variant-universal.svg" width="49%" alt="Download Universal APK"></a>
-    <br />
-    <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=bug_report.yml"><img src="docs/assets/cards/btn-bug.svg" width="49%" alt="Report Bug"></a>
-    <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-arm64-release.apk"><img src="docs/assets/cards/btn-variant-arm64.svg" width="49%" alt="Download ARM64 APK"></a>
-    <br />
-    <a href="https://github.com/rgsekai/sekai-tune/issues/new?template=feature_request.yml"><img src="docs/assets/cards/btn-feature.svg" width="49%" alt="Request Feature"></a>
-    <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-foss-mobile-universal-release.apk"><img src="docs/assets/cards/btn-variant-foss.svg" width="49%" alt="Download FOSS APK"></a>
+    <a href="https://sekaitune.vercel.app/"><img src="docs/assets/cards/card2-left.svg" width="49%" alt="Quick Links — Website, Report Bug, Request Feature"></a>
+    <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="docs/assets/cards/card2-right.svg" width="49%" alt="Download Android — Universal, ARM64, FOSS APKs"></a>
   </p>
 
   <p>
@@ -37,6 +28,12 @@
   <a href="https://rookieenough.github.io/Orion-Data/redirect.html?id=sekai-tune">
     <img src="docs/assets/orion-badge.png" alt="Get it on Orion Store" height="60">
   </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-universal-release.apk"><img src="https://img.shields.io/badge/APK-Universal_(GMS)-0284C7?style=for-the-badge&logo=android&logoColor=white" alt="Download Universal APK"></a>
+  <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-gms-mobile-arm64-release.apk"><img src="https://img.shields.io/badge/APK-ARM64_(GMS)-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download ARM64 APK"></a>
+  <a href="https://github.com/rgsekai/sekai-tune/releases/latest/download/app-foss-mobile-universal-release.apk"><img src="https://img.shields.io/badge/APK-FOSS_(No_GMS)-0D9488?style=for-the-badge&logo=android&logoColor=white" alt="Download FOSS APK"></a>
 </p>
 
 <p align="center">

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="100%" role="img" aria-label="Download Android — Universal, ARM64, FOSS APKs">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0C1F24" />
+      <stop offset="100%" stop-color="#102D33" />
+    </linearGradient>
+    <linearGradient id="androidBar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="barUni" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0369A1" />
+    </linearGradient>
+    <linearGradient id="barArm" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D97706" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+    <linearGradient id="barFoss" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#0F766E" />
+    </linearGradient>
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="clip"><rect x="2" y="2" width="556" height="516" rx="30" /></clipPath>
+    <clipPath id="androidClip"><rect x="0" y="0" width="504" height="114" rx="24" /></clipPath>
+    <style>
+      .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes dl { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(4px); } }
+      @keyframes botBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+      @keyframes sweep { 0% { transform: translateX(-180px) skewX(-20deg); } 50%, 100% { transform: translateX(620px) skewX(-20deg); } }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .dl1 { animation: dl 1.8s ease-in-out infinite; }
+      .dl2 { animation: dl 2.0s ease-in-out 0.2s infinite; }
+      .dl3 { animation: dl 2.0s ease-in-out 0.4s infinite; }
+      .dl4 { animation: dl 2.0s ease-in-out 0.6s infinite; }
+      .bot { animation: botBob 2.8s ease-in-out infinite; }
+      .sw { animation: sweep 4.8s ease-in-out infinite; }
+      .sp { animation: spin 28s linear infinite; transform-origin: 492px 490px; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect x="2" y="2" width="556" height="516" rx="30" fill="url(#cardBg)" />
+    <circle class="sp" cx="492" cy="490" r="46" fill="none" stroke="#1A4B4E" stroke-width="1.5" stroke-dasharray="8 10" />
+
+    <!-- Top Solid Layered Android Bar with Actual Android Robot Icon & Animation -->
+    <g transform="translate(28, 22)">
+      <!-- Solid Layered Back Shadow Layer -->
+      <rect x="6" y="8" width="492" height="114" rx="24" fill="#065F46" />
+      <g clip-path="url(#androidClip)">
+        <rect x="0" y="0" width="504" height="114" rx="24" fill="url(#androidBar)" />
+        <rect class="sw" x="0" y="0" width="130" height="114" fill="url(#sheen)" />
+
+        <!-- Solid Inner Icon Layer -->
+        <rect x="16" y="19" width="76" height="76" rx="20" fill="#047857" />
+
+        <!-- Actual Animated Android Robot Head Icon -->
+        <g transform="translate(30, 34)">
+          <g class="bot">
+            <!-- Left & Right Antennae -->
+            <line x1="15" y1="9" x2="10" y2="1" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" />
+            <line x1="33" y1="9" x2="38" y2="1" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" />
+            <!-- Dome Head -->
+            <path d="M6 27 A18 18 0 0 1 42 27 Z" fill="#FFFFFF" />
+            <!-- Eyes -->
+            <circle cx="16.5" cy="19.5" r="2.2" fill="#047857" />
+            <circle cx="31.5" cy="19.5" r="2.2" fill="#047857" />
+            <!-- Solid Body & Arms -->
+            <rect x="6" y="30" width="36" height="14" rx="4" fill="#FFFFFF" />
+            <rect x="0" y="30" width="4.5" height="12" rx="2.25" fill="#A7F3D0" />
+            <rect x="43.5" y="30" width="4.5" height="12" rx="2.25" fill="#A7F3D0" />
+          </g>
+        </g>
+
+        <text x="108" y="42" class="t" font-size="13" font-weight="700" letter-spacing="1.4" fill="#D1FAE5">LATEST RELEASE · APK</text>
+        <text x="108" y="76" class="t" font-size="30" font-weight="800" fill="#FFFFFF">Download Android</text>
+        <text x="108" y="98" class="t" font-size="14" font-weight="500" fill="#ECFDF5">Tap to open official GitHub releases</text>
+
+        <!-- Bouncing Download Arrow -->
+        <g transform="translate(450, 44)">
+          <g class="dl1">
+            <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- Solid Variant Bar 1: Universal APK -->
+    <g transform="translate(28, 158)">
+      <rect width="504" height="100" rx="22" fill="url(#barUni)" />
+      <rect x="16" y="14" width="72" height="72" rx="18" fill="#075985" />
+      <text x="52" y="57" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#FFFFFF">UNI</text>
+      <text x="106" y="45" class="t" font-size="22" font-weight="800" fill="#FFFFFF">Universal APK</text>
+      <text x="106" y="71" class="t" font-size="15" font-weight="500" fill="#E0F2FE">GMS · All Architectures</text>
+      <g transform="translate(450, 38)">
+        <g class="dl2">
+          <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+    </g>
+
+    <!-- Solid Variant Bar 2: ARM64 APK -->
+    <g transform="translate(28, 274)">
+      <rect width="504" height="100" rx="22" fill="url(#barArm)" />
+      <rect x="16" y="14" width="72" height="72" rx="18" fill="#92400E" />
+      <text x="52" y="57" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#FFFFFF">64</text>
+      <text x="106" y="45" class="t" font-size="22" font-weight="800" fill="#FFFFFF">ARM64 APK</text>
+      <text x="106" y="71" class="t" font-size="15" font-weight="500" fill="#FEF3C7">GMS · Optimized 64-bit</text>
+      <g transform="translate(450, 38)">
+        <g class="dl3">
+          <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+    </g>
+
+    <!-- Solid Variant Bar 3: FOSS APK -->
+    <g transform="translate(28, 390)">
+      <rect width="504" height="100" rx="22" fill="url(#barFoss)" />
+      <rect x="16" y="14" width="72" height="72" rx="18" fill="#115E59" />
+      <text x="52" y="56" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#FFFFFF">FOSS</text>
+      <text x="106" y="45" class="t" font-size="22" font-weight="800" fill="#FFFFFF">FOSS APK</text>
+      <text x="106" y="71" class="t" font-size="15" font-weight="500" fill="#CCFBF1">Google-Free · Universal</text>
+      <g transform="translate(450, 38)">
+        <g class="dl4">
+          <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+    </g>
+  </g>
+  <rect x="2" y="2" width="556" height="516" rx="30" fill="none" stroke="#1F5758" stroke-width="1.5" />
+</svg>
