@@ -1,37 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="100%" role="img" aria-label="Sekai Tune — Open-Source YouTube Music Client">
   <defs>
-    <!-- Solid Matte Bento Theme (No Glassmorphism) -->
+    <!-- Colourful Matte Bento Theme (Oceanic Blue, Teal, Coral, Amber — Zero Purple) -->
     <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B0C10" />
-      <stop offset="100%" stop-color="#101218" />
+      <stop offset="0%" stop-color="#0E1729" />
+      <stop offset="50%" stop-color="#112238" />
+      <stop offset="100%" stop-color="#0D2636" />
     </linearGradient>
 
     <linearGradient id="tileBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#151720" />
-      <stop offset="100%" stop-color="#191C27" />
+      <stop offset="0%" stop-color="#152640" />
+      <stop offset="100%" stop-color="#1C3454" />
     </linearGradient>
 
     <linearGradient id="tileAccentBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#161824" />
-      <stop offset="100%" stop-color="#1D192B" />
+      <stop offset="0%" stop-color="#112E42" />
+      <stop offset="100%" stop-color="#134254" />
+    </linearGradient>
+
+    <linearGradient id="dlTileBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#142942" />
+      <stop offset="100%" stop-color="#173852" />
+    </linearGradient>
+
+    <linearGradient id="eqTileBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B2A40" />
+      <stop offset="100%" stop-color="#2E2430" />
     </linearGradient>
 
     <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#E5E7EB" />
+      <stop offset="100%" stop-color="#BAE6FD" />
     </linearGradient>
 
     <linearGradient id="eqGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#7C4DFF" />
-      <stop offset="55%" stop-color="#FF4081" />
-      <stop offset="100%" stop-color="#FFAB40" />
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="55%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#FBBF24" />
     </linearGradient>
 
     <!-- Shimmer Gradient for the Sekai Tune Logo -->
     <linearGradient id="logoSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
       <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.95" />
-      <stop offset="55%" stop-color="#FFAB40" stop-opacity="0.85" />
+      <stop offset="55%" stop-color="#FBBF24" stop-opacity="0.88" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </linearGradient>
 
@@ -160,8 +171,8 @@
     <!-- BENTO TILE 1: Brand / Logo Tile (Top-Left) -->
     <g clip-path="url(#logoTileClip)">
       <rect x="24" y="24" width="280" height="320" rx="28" fill="url(#tileAccentBg)" />
-      <circle class="spin-1" cx="164" cy="174" r="108" fill="none" stroke="#282B3D" stroke-width="1.5" stroke-dasharray="10 12" />
-      <circle class="dot-p1" cx="266" cy="56" r="5" fill="#7C4DFF" />
+      <circle class="spin-1" cx="164" cy="174" r="108" fill="none" stroke="#22526B" stroke-width="1.5" stroke-dasharray="10 12" />
+      <circle class="dot-p1" cx="266" cy="56" r="5" fill="#38BDF8" />
 
       <g class="icon-float">
         <g transform="translate(76, 86) scale(0.172)">
@@ -175,75 +186,75 @@
         </g>
       </g>
 
-      <rect x="84" y="288" width="160" height="30" rx="15" fill="#232636" stroke="#32374D" stroke-width="1" />
-      <text x="164" y="308" text-anchor="middle" class="font-main" font-size="12" font-weight="700" letter-spacing="1.2" fill="#B8BDD4">ANDROID · M3</text>
+      <rect x="84" y="288" width="160" height="30" rx="15" fill="#174459" stroke="#2B6782" stroke-width="1" />
+      <text x="164" y="308" text-anchor="middle" class="font-main" font-size="12" font-weight="700" letter-spacing="1.2" fill="#BAE6FD">ANDROID · M3</text>
     </g>
-    <rect x="24" y="24" width="280" height="320" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
+    <rect x="24" y="24" width="280" height="320" rx="28" fill="none" stroke="#264D6B" stroke-width="1.5" />
 
     <!-- BENTO TILE 2: Title & Identity Tile (Top-Right) -->
     <g clip-path="url(#heroTileClip)">
       <rect x="324" y="24" width="852" height="224" rx="28" fill="url(#tileBg)" />
       <!-- Animated Geometric Shapes -->
-      <polygon class="spin-2" points="1106,52 1130,76 1106,100 1082,76" fill="none" stroke="#292D3F" stroke-width="1.6" />
-      <circle class="shape-a" cx="1050" cy="188" r="28" fill="none" stroke="#242838" stroke-width="1.5" />
-      <rect class="shape-b" x="970" y="54" width="26" height="26" rx="7" fill="none" stroke="#272B3B" stroke-width="1.5" />
+      <polygon class="spin-2" points="1106,52 1130,76 1106,100 1082,76" fill="none" stroke="#2A4A6E" stroke-width="1.6" />
+      <circle class="shape-a" cx="1050" cy="188" r="28" fill="none" stroke="#264566" stroke-width="1.5" />
+      <rect class="shape-b" x="970" y="54" width="26" height="26" rx="7" fill="none" stroke="#2B4C70" stroke-width="1.5" />
 
       <text x="364" y="114" class="font-main" font-size="68" font-weight="800" letter-spacing="-1.5" fill="url(#titleGrad)">Sekai Tune</text>
-      <text x="366" y="162" class="font-main" font-size="24" font-weight="500" fill="#D1D5DB">Open-source, privacy-first YouTube Music client for Android</text>
-      <text x="366" y="198" class="font-main" font-size="17.5" font-weight="400" fill="#9CA3AF">Jetpack Compose · Material 3 · Zero Ads &amp; Zero Telemetry</text>
+      <text x="366" y="162" class="font-main" font-size="24" font-weight="500" fill="#E2E8F0">Open-source, privacy-first YouTube Music client for Android</text>
+      <text x="366" y="198" class="font-main" font-size="17.5" font-weight="400" fill="#94A3B8">Jetpack Compose · Material 3 · Zero Ads &amp; Zero Telemetry</text>
     </g>
-    <rect x="324" y="24" width="852" height="224" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
+    <rect x="324" y="24" width="852" height="224" rx="28" fill="none" stroke="#264366" stroke-width="1.5" />
 
     <!-- BENTO ROW 2: 3 Highlight Mini-Tiles -->
     <!-- Mini-Tile A -->
-    <rect x="324" y="268" width="270" height="76" rx="22" fill="#181A24" stroke="#2C3042" stroke-width="1.5" />
-    <rect x="344" y="288" width="36" height="36" rx="11" fill="#2A2244" stroke="#7C4DFF" stroke-width="1" />
-    <circle cx="362" cy="306" r="7" fill="#D9C7FF" />
+    <rect x="324" y="268" width="270" height="76" rx="22" fill="#142B3E" stroke="#255170" stroke-width="1.5" />
+    <rect x="344" y="288" width="36" height="36" rx="11" fill="#133D59" stroke="#38BDF8" stroke-width="1" />
+    <circle cx="362" cy="306" r="7" fill="#7DD3FC" />
     <text x="394" y="302" class="font-main" font-size="16" font-weight="700" fill="#FFFFFF">Liquid Glass</text>
-    <text x="394" y="322" class="font-main" font-size="13" fill="#9CA3AF">9 Layouts · Dynamic M3</text>
+    <text x="394" y="322" class="font-main" font-size="13" fill="#94A3B8">9 Layouts · Dynamic M3</text>
 
     <!-- Mini-Tile B -->
-    <rect x="615" y="268" width="270" height="76" rx="22" fill="#181A24" stroke="#2C3042" stroke-width="1.5" />
-    <rect x="635" y="288" width="36" height="36" rx="11" fill="#361E2B" stroke="#FF4081" stroke-width="1" />
-    <polygon points="649,298 649,314 662,306" fill="#FFB3CE" />
+    <rect x="615" y="268" width="270" height="76" rx="22" fill="#291E2B" stroke="#592C42" stroke-width="1.5" />
+    <rect x="635" y="288" width="36" height="36" rx="11" fill="#421E30" stroke="#FB7185" stroke-width="1" />
+    <polygon points="649,298 649,314 662,306" fill="#FDA4AF" />
     <text x="685" y="302" class="font-main" font-size="16" font-weight="700" fill="#FFFFFF">Video &amp; Lyrics</text>
-    <text x="685" y="322" class="font-main" font-size="13" fill="#9CA3AF">Word Sync · Canvas</text>
+    <text x="685" y="322" class="font-main" font-size="13" fill="#CBD5E1">Word Sync · Canvas</text>
 
     <!-- Mini-Tile C -->
-    <rect x="906" y="268" width="270" height="76" rx="22" fill="#181A24" stroke="#2C3042" stroke-width="1.5" />
-    <rect x="926" y="288" width="36" height="36" rx="11" fill="#1A2E25" stroke="#00E676" stroke-width="1" />
-    <circle class="dot-p2" cx="944" cy="306" r="5" fill="#00E676" />
+    <rect x="906" y="268" width="270" height="76" rx="22" fill="#132D2B" stroke="#1E524B" stroke-width="1.5" />
+    <rect x="926" y="288" width="36" height="36" rx="11" fill="#143D36" stroke="#34D399" stroke-width="1" />
+    <circle class="dot-p2" cx="944" cy="306" r="5" fill="#34D399" />
     <text x="976" y="302" class="font-main" font-size="16" font-weight="700" fill="#FFFFFF">Together &amp; FLAC</text>
-    <text x="976" y="322" class="font-main" font-size="13" fill="#9CA3AF">Live Rooms · Addons</text>
+    <text x="976" y="322" class="font-main" font-size="13" fill="#94A3B8">Live Rooms · Addons</text>
 
     <!-- BENTO TILE 3: Wide Total Downloads Tile (Bottom-Left) -->
     <g clip-path="url(#dlTileClip)">
-      <rect x="24" y="364" width="830" height="192" rx="28" fill="url(#tileBg)" />
+      <rect x="24" y="364" width="830" height="192" rx="28" fill="url(#dlTileBg)" />
       <!-- Subtle Background Shapes -->
-      <polygon class="shape-b" points="460,498 484,536 436,536" fill="none" stroke="#252938" stroke-width="1.5" />
-      <circle class="shape-a" cx="810" cy="400" r="32" fill="none" stroke="#252938" stroke-width="1.5" />
-      <circle class="dot-p3" cx="460" cy="516" r="4" fill="#FF4081" />
+      <polygon class="shape-b" points="460,498 484,536 436,536" fill="none" stroke="#244A69" stroke-width="1.5" />
+      <circle class="shape-a" cx="810" cy="400" r="32" fill="none" stroke="#244A69" stroke-width="1.5" />
+      <circle class="dot-p3" cx="460" cy="516" r="4" fill="#FBBF24" />
 
       <g transform="translate(24, 364)">
         <!-- Large Animated Download Icon -->
         <g transform="translate(36, 58)">
-          <rect width="76" height="76" rx="22" fill="#2A2244" stroke="#7C4DFF" stroke-width="1.5" />
-          <path d="M23 48 V53 H53 V48" fill="none" stroke="#D9C7FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          <rect width="76" height="76" rx="22" fill="#123A54" stroke="#38BDF8" stroke-width="1.5" />
+          <path d="M23 48 V53 H53 V48" fill="none" stroke="#BAE6FD" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
           <g class="dl-arrow">
-            <line x1="38" y1="21" x2="38" y2="42" stroke="#00E676" stroke-width="3.2" stroke-linecap="round" />
-            <polyline points="28.5,33.5 38,43 47.5,33.5" fill="none" stroke="#00E676" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="38" y1="21" x2="38" y2="42" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" />
+            <polyline points="28.5,33.5 38,43 47.5,33.5" fill="none" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
           </g>
         </g>
 
         <!-- Download Labels -->
-        <text x="136" y="88" class="font-main" font-size="18" font-weight="700" letter-spacing="1.6" fill="#E5E7EB">TOTAL DOWNLOADS</text>
-        <text x="136" y="118" class="font-main" font-size="16" font-weight="400" fill="#8E95A5">Official GitHub Releases · Live Synced</text>
+        <text x="136" y="88" class="font-main" font-size="18" font-weight="700" letter-spacing="1.6" fill="#E2E8F0">TOTAL DOWNLOADS</text>
+        <text x="136" y="118" class="font-main" font-size="16" font-weight="400" fill="#94A3B8">Official GitHub Releases · Live Synced</text>
 
         <!-- Big Rolling Odometer Number -->
         <!-- ODOMETER_DIGITS_START -->
         <g transform="translate(555, 62)" clip-path="url(#digitClip)" class="font-main" font-size="56" font-weight="800" fill="#FFFFFF">
         <g class="d-pos-0"><text x="0.0" y="52">0</text><text x="0.0" y="116">1</text><text x="0.0" y="180">2</text><text x="0.0" y="244">3</text><text x="0.0" y="308">4</text><text x="0.0" y="372">5</text><text x="0.0" y="436">6</text><text x="0.0" y="500">7</text><text x="0.0" y="564">8</text></g>
-        <text x="35.0" y="52" fill="#7C4DFF">,</text>
+        <text x="35.0" y="52" fill="#38BDF8">,</text>
         <g class="d-pos-1"><text x="53.0" y="52">0</text><text x="53.0" y="116">1</text></g>
         <g class="d-pos-2"><text x="88.0" y="52">0</text><text x="88.0" y="116">1</text><text x="88.0" y="180">2</text><text x="88.0" y="244">3</text><text x="88.0" y="308">4</text><text x="88.0" y="372">5</text><text x="88.0" y="436">6</text><text x="88.0" y="500">7</text><text x="88.0" y="564">8</text><text x="88.0" y="628">9</text></g>
         <g class="d-pos-3"><text x="123.0" y="52">0</text><text x="123.0" y="116">1</text><text x="123.0" y="180">2</text><text x="123.0" y="244">3</text><text x="123.0" y="308">4</text><text x="123.0" y="372">5</text><text x="123.0" y="436">6</text><text x="123.0" y="500">7</text><text x="123.0" y="564">8</text><text x="123.0" y="628">9</text></g>
@@ -252,13 +263,13 @@
       <!-- ODOMETER_DIGITS_END -->
       </g>
     </g>
-    <rect x="24" y="364" width="830" height="192" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
+    <rect x="24" y="364" width="830" height="192" rx="28" fill="none" stroke="#254A69" stroke-width="1.5" />
 
     <!-- BENTO TILE 4: Equalizer / Audio Spectrum Tile (Bottom-Right) -->
     <g clip-path="url(#eqTileClip)">
-      <rect x="874" y="364" width="302" height="192" rx="28" fill="url(#tileAccentBg)" />
-      <circle class="spin-3" cx="1025" cy="460" r="82" fill="none" stroke="#272A3C" stroke-width="1.5" stroke-dasharray="8 10" />
-      <text x="1025" y="400" text-anchor="middle" class="font-main" font-size="12" font-weight="700" letter-spacing="1.4" fill="#9CA3AF">HI-RES AUDIO</text>
+      <rect x="874" y="364" width="302" height="192" rx="28" fill="url(#eqTileBg)" />
+      <circle class="spin-3" cx="1025" cy="460" r="82" fill="none" stroke="#364159" stroke-width="1.5" stroke-dasharray="8 10" />
+      <text x="1025" y="400" text-anchor="middle" class="font-main" font-size="12" font-weight="700" letter-spacing="1.4" fill="#CBD5E1">HI-RES AUDIO</text>
 
       <!-- Centered Animated Equalizer Bars -->
       <g opacity="0.95">
@@ -271,9 +282,9 @@
         <rect class="b7" x="1080" y="476" width="12" height="24" rx="6" fill="url(#eqGrad)" />
       </g>
     </g>
-    <rect x="874" y="364" width="302" height="192" rx="28" fill="none" stroke="#282C3C" stroke-width="1.5" />
+    <rect x="874" y="364" width="302" height="192" rx="28" fill="none" stroke="#364159" stroke-width="1.5" />
   </g>
 
   <!-- Crisp Outer Bento Frame Border -->
-  <rect x="4" y="4" width="1192" height="572" rx="34" fill="none" stroke="#232736" stroke-width="1.5" />
+  <rect x="4" y="4" width="1192" height="572" rx="34" fill="none" stroke="#1E3A54" stroke-width="1.5" />
 </svg>

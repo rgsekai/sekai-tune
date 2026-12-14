@@ -51,7 +51,7 @@ def build_odometer(total: int) -> tuple[str, str]:
     digit_idx = 0
     for ch in formatted:
         if ch == ",":
-            svg_lines.append(f'        <text x="{x:.1f}" y="52" fill="#7C4DFF">,</text>')
+            svg_lines.append(f'        <text x="{x:.1f}" y="52" fill="#38BDF8">,</text>')
             x += comma_w
         else:
             target = int(ch)
