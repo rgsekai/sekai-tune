@@ -2488,11 +2488,13 @@ class MainActivity : ComponentActivity() {
                                                     } else {
                                                         Modifier
                                                     },
-                                                ).nestedScroll(
+                                                ).then(
                                                     if (isLibraryRoute) {
-                                                        libraryHeaderNestedScroll
+                                                        Modifier
+                                                            .nestedScroll(libraryHeaderNestedScroll)
+                                                            .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                                                     } else {
-                                                        topAppBarScrollBehavior.nestedScrollConnection
+                                                        Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                                                     },
                                                 ),
                                     ) {
