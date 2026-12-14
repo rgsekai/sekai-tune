@@ -1,48 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="100%" role="img" aria-label="Sekai Tune Key Features">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="100%" role="img" aria-label="Sekai Tune Key Features">
   <defs>
     <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#131324" />
-      <stop offset="100%" stop-color="#0C0D18" />
+      <stop offset="0%" stop-color="#FAF9F5" />
+      <stop offset="50%" stop-color="#F6F7FB" />
+      <stop offset="100%" stop-color="#F3F8FA" />
     </linearGradient>
-    <linearGradient id="cardBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05" />
-    </linearGradient>
-    <radialGradient id="gPurple" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#7C4DFF" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="#7C4DFF" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="gCyan" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.38" />
-      <stop offset="100%" stop-color="#00E5FF" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="gPink" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FF4081" stop-opacity="0.38" />
-      <stop offset="100%" stop-color="#FF4081" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="gGreen" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#00E676" stop-opacity="0.35" />
-      <stop offset="100%" stop-color="#00E676" stop-opacity="0" />
-    </radialGradient>
-
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
-      @keyframes breathe {
-        0%, 100% { opacity: 0.55; transform: scale(1); }
-        50% { opacity: 1; transform: scale(1.08); }
-      }
-      @keyframes liveDot {
-        0%, 100% { opacity: 0.4; r: 4; }
-        50% { opacity: 1; r: 6; }
-      }
-      @keyframes lyric1 { 0%, 40%, 100% { opacity: 0.35; } 15%, 30% { opacity: 1; } }
-      @keyframes lyric2 { 0%, 30%, 70%, 100% { opacity: 0.35; } 45%, 60% { opacity: 1; } }
-      @keyframes lyric3 { 0%, 60%, 100% { opacity: 0.35; } 75%, 90% { opacity: 1; } }
-      @keyframes barA { 0%, 100% { height: 10px; y: 36px; } 50% { height: 24px; y: 22px; } }
-      @keyframes barB { 0%, 100% { height: 20px; y: 26px; } 50% { height: 10px; y: 36px; } }
-      @keyframes barC { 0%, 100% { height: 14px; y: 32px; } 50% { height: 26px; y: 20px; } }
+      @keyframes liveDot { 0%, 100% { opacity: 0.45; r: 4.5; } 50% { opacity: 1; r: 6.5; } }
+      @keyframes lyric1 { 0%, 40%, 100% { opacity: 0.4; } 15%, 30% { opacity: 1; } }
+      @keyframes lyric2 { 0%, 30%, 70%, 100% { opacity: 0.4; } 45%, 60% { opacity: 1; } }
+      @keyframes lyric3 { 0%, 60%, 100% { opacity: 0.4; } 75%, 90% { opacity: 1; } }
+      @keyframes barA { 0%, 100% { height: 12px; y: 36px; } 50% { height: 26px; y: 22px; } }
+      @keyframes barB { 0%, 100% { height: 22px; y: 26px; } 50% { height: 12px; y: 36px; } }
+      @keyframes barC { 0%, 100% { height: 16px; y: 32px; } 50% { height: 28px; y: 20px; } }
 
-      .orb-breathe { animation: breathe 5s ease-in-out infinite; }
       .dot-live { animation: liveDot 1.8s ease-in-out infinite; }
       .l1 { animation: lyric1 4.2s ease-in-out infinite; }
       .l2 { animation: lyric2 4.2s ease-in-out infinite; }
@@ -53,83 +25,80 @@
     </style>
   </defs>
 
-  <!-- Card 1: Liquid Glass & Material You -->
+  <!-- LEFT SINGLE CARD: Visuals, Lyrics & Playback -->
   <g transform="translate(8, 8)">
-    <rect width="382" height="192" rx="22" fill="url(#cardBg)" stroke="url(#cardBorder)" stroke-width="1.5" />
-    <circle class="orb-breathe" cx="315" cy="48" r="68" fill="url(#gPurple)" style="transform-origin: 315px 48px;" />
-    <rect x="24" y="24" width="44" height="44" rx="14" fill="#7C4DFF" fill-opacity="0.20" stroke="#7C4DFF" stroke-opacity="0.55" />
-    <rect x="35" y="35" width="22" height="22" rx="7" fill="#D9C7FF" fill-opacity="0.9" />
-    <rect x="40" y="40" width="12" height="12" rx="4" fill="#7C4DFF" />
-    <text x="24" y="102" class="t" font-size="20" font-weight="700" fill="#FFFFFF">Liquid Glass &amp; Material 3</text>
-    <text x="24" y="130" class="t" font-size="14" fill="#A0A0BE">Real-time frosted glass, depth blur,</text>
-    <text x="24" y="150" class="t" font-size="14" fill="#A0A0BE">chromatic refraction &amp; dynamic colors.</text>
-    <text x="24" y="174" class="t" font-size="12" font-weight="600" fill="#B794FF">9 PLAYER LAYOUTS · 8 BACKGROUNDS</text>
+    <rect width="580" height="424" rx="28" fill="url(#cardBg)" stroke="#E2E8F0" stroke-width="1.5" />
+    <text x="28" y="42" class="t" font-size="13" font-weight="700" letter-spacing="1.4" fill="#0284C7">EXPERIENCE &amp; DESIGN</text>
+
+    <!-- Row 1: Liquid Glass & Material 3 -->
+    <g transform="translate(24, 62)">
+      <rect width="532" height="104" rx="20" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
+      <rect x="16" y="16" width="72" height="72" rx="18" fill="#0284C7" />
+      <rect x="34" y="34" width="36" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.9" />
+      <rect x="43" y="43" width="18" height="18" rx="5" fill="#0284C7" />
+      <text x="106" y="46" class="t" font-size="20" font-weight="800" fill="#111827">Liquid Glass &amp; Material 3</text>
+      <text x="106" y="72" class="t" font-size="14.5" fill="#0369A1">Frosted glass, depth blur, 9 layouts &amp; dynamic colors</text>
+    </g>
+
+    <!-- Row 2: Word-by-Word Live Lyrics -->
+    <g transform="translate(24, 180)">
+      <rect width="532" height="104" rx="20" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
+      <rect x="16" y="16" width="72" height="72" rx="18" fill="#D97706" />
+      <g transform="translate(34, 34)">
+        <rect class="l1" x="4" y="4" width="28" height="5" rx="2.5" fill="#FFFFFF" />
+        <rect class="l2" x="4" y="16" width="20" height="5" rx="2.5" fill="#FFFFFF" />
+        <rect class="l3" x="4" y="28" width="25" height="5" rx="2.5" fill="#FFFFFF" />
+      </g>
+      <text x="106" y="46" class="t" font-size="20" font-weight="800" fill="#111827">Word-by-Word Lyrics</text>
+      <text x="106" y="72" class="t" font-size="14.5" fill="#B45309">Synced glow lyrics with translation &amp; romanization</text>
+    </g>
+
+    <!-- Row 3: Video Mode & Canvas -->
+    <g transform="translate(24, 298)">
+      <rect width="532" height="104" rx="20" fill="#FFE4E6" stroke="#FECDD3" stroke-width="1.5" />
+      <rect x="16" y="16" width="72" height="72" rx="18" fill="#E11D48" />
+      <polygon points="44,38 44,66 66,52" fill="#FFFFFF" />
+      <text x="106" y="46" class="t" font-size="20" font-weight="800" fill="#111827">Video Mode &amp; Canvas</text>
+      <text x="106" y="72" class="t" font-size="14.5" fill="#BE123C">Inline &amp; full-screen video + Spotify/Apple/TIDAL canvas</text>
+    </g>
   </g>
 
-  <!-- Card 2: Live Synced Lyrics -->
-  <g transform="translate(409, 8)">
-    <rect width="382" height="192" rx="22" fill="url(#cardBg)" stroke="url(#cardBorder)" stroke-width="1.5" />
-    <circle class="orb-breathe" cx="315" cy="48" r="68" fill="url(#gCyan)" style="transform-origin: 315px 48px;" />
-    <rect x="24" y="24" width="44" height="44" rx="14" fill="#00E5FF" fill-opacity="0.16" stroke="#00E5FF" stroke-opacity="0.50" />
-    <!-- Animated Lyric Bars -->
-    <rect class="l1" x="34" y="34" width="24" height="4" rx="2" fill="#A6F6FF" />
-    <rect class="l2" x="34" y="44" width="18" height="4" rx="2" fill="#A6F6FF" />
-    <rect class="l3" x="34" y="54" width="22" height="4" rx="2" fill="#A6F6FF" />
-    <text x="24" y="102" class="t" font-size="20" font-weight="700" fill="#FFFFFF">Word-by-Word Lyrics</text>
-    <text x="24" y="130" class="t" font-size="14" fill="#A0A0BE">Glowing synced lyrics with instant</text>
-    <text x="24" y="150" class="t" font-size="14" fill="#A0A0BE">translation &amp; romanization support.</text>
-    <text x="24" y="174" class="t" font-size="12" font-weight="600" fill="#6BEBFF">BETTERLYRICS · LRCLIB · KUGOU · SIMP</text>
-  </g>
+  <!-- RIGHT SINGLE CARD: Social, Audio & Privacy -->
+  <g transform="translate(612, 8)">
+    <rect width="580" height="424" rx="28" fill="url(#cardBg)" stroke="#E2E8F0" stroke-width="1.5" />
+    <text x="28" y="42" class="t" font-size="13" font-weight="700" letter-spacing="1.4" fill="#0D9488">SOCIAL, AUDIO &amp; PRIVACY</text>
 
-  <!-- Card 3: Video Mode & Canvas -->
-  <g transform="translate(810, 8)">
-    <rect width="382" height="192" rx="22" fill="url(#cardBg)" stroke="url(#cardBorder)" stroke-width="1.5" />
-    <circle class="orb-breathe" cx="315" cy="48" r="68" fill="url(#gPink)" style="transform-origin: 315px 48px;" />
-    <rect x="24" y="24" width="44" height="44" rx="14" fill="#FF4081" fill-opacity="0.18" stroke="#FF4081" stroke-opacity="0.50" />
-    <polygon points="41,37 41,55 56,46" fill="#FFB3CE" />
-    <text x="24" y="102" class="t" font-size="20" font-weight="700" fill="#FFFFFF">Video Mode &amp; Canvas</text>
-    <text x="24" y="130" class="t" font-size="14" fill="#A0A0BE">Inline or full-screen music videos</text>
-    <text x="24" y="150" class="t" font-size="14" fill="#A0A0BE">plus animated Spotify/Apple/TIDAL canvas.</text>
-    <text x="24" y="174" class="t" font-size="12" font-weight="600" fill="#FF85B0">LYRIC-SYNCED VIDEO TIMELINE</text>
-  </g>
+    <!-- Row 1: Together Online -->
+    <g transform="translate(24, 62)">
+      <rect width="532" height="104" rx="20" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1.5" />
+      <rect x="16" y="16" width="72" height="72" rx="18" fill="#10B981" />
+      <circle cx="52" cy="52" r="14" fill="none" stroke="#FFFFFF" stroke-width="2.4" />
+      <circle class="dot-live" cx="52" cy="52" r="5" fill="#FFFFFF" />
+      <text x="106" y="46" class="t" font-size="20" font-weight="800" fill="#111827">Together Online</text>
+      <text x="106" y="72" class="t" font-size="14.5" fill="#15803D">Real-time shared listening rooms &amp; buddy invites</text>
+    </g>
 
-  <!-- Card 4: Together Online -->
-  <g transform="translate(8, 220)">
-    <rect width="382" height="192" rx="22" fill="url(#cardBg)" stroke="url(#cardBorder)" stroke-width="1.5" />
-    <circle class="orb-breathe" cx="315" cy="48" r="68" fill="url(#gGreen)" style="transform-origin: 315px 48px;" />
-    <rect x="24" y="24" width="44" height="44" rx="14" fill="#00E676" fill-opacity="0.16" stroke="#00E676" stroke-opacity="0.50" />
-    <circle cx="46" cy="46" r="10" fill="none" stroke="#A8FFD0" stroke-width="2" />
-    <circle class="dot-live" cx="46" cy="46" r="4" fill="#00E676" />
-    <text x="24" y="102" class="t" font-size="20" font-weight="700" fill="#FFFFFF">Together Online</text>
-    <text x="24" y="130" class="t" font-size="14" fill="#A0A0BE">Host or join live listening rooms with</text>
-    <text x="24" y="150" class="t" font-size="14" fill="#A0A0BE">friends, buddy list &amp; instant invites.</text>
-    <text x="24" y="174" class="t" font-size="12" font-weight="600" fill="#69F0AE">REAL-TIME SYNCED PLAYBACK</text>
-  </g>
+    <!-- Row 2: Lossless & Addons -->
+    <g transform="translate(24, 180)">
+      <rect width="532" height="104" rx="20" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
+      <rect x="16" y="16" width="72" height="72" rx="18" fill="#0284C7" />
+      <g transform="translate(34, 24)">
+        <rect class="ba" x="4" y="36" width="6" height="12" rx="3" fill="#FFFFFF" />
+        <rect class="bb" x="15" y="26" width="6" height="22" rx="3" fill="#BAE6FD" />
+        <rect class="bc" x="26" y="32" width="6" height="16" rx="3" fill="#FFFFFF" />
+      </g>
+      <text x="106" y="46" class="t" font-size="20" font-weight="800" fill="#111827">Lossless &amp; Custom Addons</text>
+      <text x="106" y="72" class="t" font-size="14.5" fill="#0369A1">FLAC &amp; Hi-Res streaming via BitChord-compatible addons</text>
+    </g>
 
-  <!-- Card 5: Addons & Lossless Audio -->
-  <g transform="translate(409, 220)">
-    <rect width="382" height="192" rx="22" fill="url(#cardBg)" stroke="url(#cardBorder)" stroke-width="1.5" />
-    <circle class="orb-breathe" cx="315" cy="48" r="68" fill="url(#gPurple)" style="transform-origin: 315px 48px;" />
-    <rect x="24" y="24" width="44" height="44" rx="14" fill="#7C4DFF" fill-opacity="0.20" stroke="#7C4DFF" stroke-opacity="0.55" />
-    <rect class="ba" x="35" y="36" width="5" height="10" rx="2.5" fill="#D9C7FF" />
-    <rect class="bb" x="43.5" y="26" width="5" height="20" rx="2.5" fill="#00E5FF" />
-    <rect class="bc" x="52" y="32" width="5" height="14" rx="2.5" fill="#D9C7FF" />
-    <text x="24" y="102" class="t" font-size="20" font-weight="700" fill="#FFFFFF">Lossless &amp; Addons</text>
-    <text x="24" y="130" class="t" font-size="14" fill="#A0A0BE">Stream FLAC &amp; Hi-Res audio via custom</text>
-    <text x="24" y="150" class="t" font-size="14" fill="#A0A0BE">REST addons &amp; EBU R128 normalization.</text>
-    <text x="24" y="174" class="t" font-size="12" font-weight="600" fill="#B794FF">BITCHORD PROTOCOL COMPATIBLE</text>
-  </g>
-
-  <!-- Card 6: Privacy-First & Zero Ads -->
-  <g transform="translate(810, 220)">
-    <rect width="382" height="192" rx="22" fill="url(#cardBg)" stroke="url(#cardBorder)" stroke-width="1.5" />
-    <circle class="orb-breathe" cx="315" cy="48" r="68" fill="url(#gCyan)" style="transform-origin: 315px 48px;" />
-    <rect x="24" y="24" width="44" height="44" rx="14" fill="#00E5FF" fill-opacity="0.16" stroke="#00E5FF" stroke-opacity="0.50" />
-    <path d="M46 33 L56 37 V45 C56 51.5 51.6 56.8 46 58.5 C40.4 56.8 36 51.5 36 45 V37 L46 33 Z" fill="none" stroke="#A6F6FF" stroke-width="2" stroke-linejoin="round" />
-    <path d="M42.5 46 L45 48.5 L50 43.5" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-    <text x="24" y="102" class="t" font-size="20" font-weight="700" fill="#FFFFFF">Privacy-First &amp; Ad-Free</text>
-    <text x="24" y="130" class="t" font-size="14" fill="#A0A0BE">Zero in-app ads, zero telemetry, and</text>
-    <text x="24" y="150" class="t" font-size="14" fill="#A0A0BE">local-first library, history &amp; backups.</text>
-    <text x="24" y="174" class="t" font-size="12" font-weight="600" fill="#6BEBFF">OPEN SOURCE · GPL-3.0</text>
+    <!-- Row 3: Privacy-First & Ad-Free -->
+    <g transform="translate(24, 298)">
+      <rect width="532" height="104" rx="20" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1.5" />
+      <rect x="16" y="16" width="72" height="72" rx="18" fill="#0D9488" />
+      <path d="M52 34 L66 40 V50 C66 59 59.8 66.5 52 69 C44.2 66.5 38 59 38 50 V40 L52 34 Z" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" />
+      <path d="M47 52 L50.5 55.5 L57.5 48.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="106" y="46" class="t" font-size="20" font-weight="800" fill="#111827">Privacy-First &amp; Ad-Free</text>
+      <text x="106" y="72" class="t" font-size="14.5" fill="#0F766E">Zero in-app ads, zero telemetry &amp; local ZIP backups</text>
+    </g>
   </g>
 </svg>

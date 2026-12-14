@@ -1,25 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Visit Website">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#111F33" />
-      <stop offset="100%" stop-color="#152B44" />
-    </linearGradient>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
       @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(5px); } }
       .arr { animation: nudge 2s ease-in-out infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="url(#bg)" stroke="#234869" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#123A54" stroke="#38BDF8" stroke-width="1.4" />
-  <circle cx="56" cy="56" r="15" fill="none" stroke="#7DD3FC" stroke-width="2.2" />
-  <ellipse cx="56" cy="56" rx="7" ry="15" fill="none" stroke="#7DD3FC" stroke-width="1.8" />
-  <line x1="41" y1="56" x2="71" y2="56" stroke="#7DD3FC" stroke-width="1.8" />
-  <text x="108" y="50" class="t" font-size="22" font-weight="700" fill="#FFFFFF">Website</text>
-  <text x="108" y="76" class="t" font-size="15.5" fill="#94A3B8">sekaitune.vercel.app</text>
+  <rect x="2" y="2" width="556" height="108" rx="22" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
+  <rect x="24" y="24" width="64" height="64" rx="18" fill="#0284C7" />
+  <circle cx="56" cy="56" r="15" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+  <ellipse cx="56" cy="56" rx="7" ry="15" fill="none" stroke="#BAE6FD" stroke-width="1.8" />
+  <line x1="41" y1="56" x2="71" y2="56" stroke="#BAE6FD" stroke-width="1.8" />
+  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">Website</text>
+  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#0369A1">sekaitune.vercel.app</text>
   <g transform="translate(502, 44)">
     <g class="arr">
-      <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#0369A1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
     </g>
   </g>
 </svg>

@@ -1,25 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Request a Feature">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1E1C16" />
-      <stop offset="100%" stop-color="#2E2618" />
-    </linearGradient>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
-      @keyframes twinkle { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.12); opacity: 1; } }
+      @keyframes twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
       @keyframes nudge { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(5px); } }
       .star { animation: twinkle 2.8s ease-in-out infinite; transform-origin: 56px 56px; }
-      .arr { animation: nudge 2s ease-in-out infinite; }
+      .arr { animation: nudge 2s ease-in-out 0.5s infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="url(#bg)" stroke="#574321" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#3B2D17" stroke="#FBBF24" stroke-width="1.4" />
-  <path class="star" d="M56 39 L60.5 51.5 L73 56 L60.5 60.5 L56 73 L51.5 60.5 L39 56 L51.5 51.5 Z" fill="#FDE68A" />
-  <text x="108" y="50" class="t" font-size="22" font-weight="700" fill="#FFFFFF">Request Feature</text>
-  <text x="108" y="76" class="t" font-size="15.5" fill="#CBD5E1">Suggest new ideas &amp; improvements</text>
+  <rect x="2" y="2" width="556" height="108" rx="22" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
+  <rect x="24" y="24" width="64" height="64" rx="18" fill="#D97706" />
+  <path class="star" d="M56 39 L60.5 51.5 L73 56 L60.5 60.5 L56 73 L51.5 60.5 L39 56 L51.5 51.5 Z" fill="#FFFFFF" />
+  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">Request Feature</text>
+  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#B45309">Suggest new ideas &amp; improvements</text>
   <g transform="translate(502, 44)">
     <g class="arr">
-      <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#FBBF24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M2 12 H22 M15 5 L22 12 L15 19" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
     </g>
   </g>
 </svg>

@@ -1,23 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Download ARM64 APK">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1A1B24" />
-      <stop offset="100%" stop-color="#272420" />
-    </linearGradient>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
       @keyframes dl { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(4px); } }
       .dl { animation: dl 2s ease-in-out 0.3s infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="url(#bg)" stroke="#4F4028" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#3B2D17" stroke="#FBBF24" stroke-width="1.4" />
-  <text x="56" y="62" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#FDE68A">64</text>
-  <text x="108" y="50" class="t" font-size="22" font-weight="700" fill="#FFFFFF">ARM64 APK</text>
-  <text x="108" y="76" class="t" font-size="15.5" fill="#CBD5E1">GMS · Optimized 64-bit</text>
+  <rect x="2" y="2" width="556" height="108" rx="22" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
+  <rect x="24" y="24" width="64" height="64" rx="18" fill="#D97706" />
+  <text x="56" y="62" text-anchor="middle" class="t" font-size="18" font-weight="800" fill="#FFFFFF">64</text>
+  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">ARM64 APK</text>
+  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#B45309">GMS · Optimized 64-bit</text>
   <g transform="translate(502, 42)">
     <g class="dl">
-      <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
     </g>
   </g>
 </svg>

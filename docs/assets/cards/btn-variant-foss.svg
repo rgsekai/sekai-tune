@@ -1,23 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="100%" role="img" aria-label="Download FOSS APK">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E2120" />
-      <stop offset="100%" stop-color="#132F2B" />
-    </linearGradient>
     <style>
       .t { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
       @keyframes dl { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(4px); } }
       .dl { animation: dl 2s ease-in-out 0.6s infinite; }
     </style>
   </defs>
-  <rect x="2" y="2" width="556" height="108" rx="22" fill="url(#bg)" stroke="#1E524B" stroke-width="1.5" />
-  <rect x="24" y="24" width="64" height="64" rx="18" fill="#143D36" stroke="#34D399" stroke-width="1.4" />
-  <text x="56" y="61" text-anchor="middle" class="t" font-size="14" font-weight="800" fill="#A7F3D0">FOSS</text>
-  <text x="108" y="50" class="t" font-size="22" font-weight="700" fill="#FFFFFF">FOSS APK</text>
-  <text x="108" y="76" class="t" font-size="15.5" fill="#94A3B8">Google-Free · Universal</text>
+  <rect x="2" y="2" width="556" height="108" rx="22" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="1.5" />
+  <rect x="24" y="24" width="64" height="64" rx="18" fill="#0D9488" />
+  <text x="56" y="61" text-anchor="middle" class="t" font-size="16" font-weight="800" fill="#FFFFFF">FOSS</text>
+  <text x="108" y="50" class="t" font-size="22" font-weight="800" fill="#111827">FOSS APK</text>
+  <text x="108" y="76" class="t" font-size="15.5" font-weight="500" fill="#0F766E">Google-Free · Universal</text>
   <g transform="translate(502, 42)">
     <g class="dl">
-      <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M3 19 V23 H21 V19 M12 3 V16 M7 11 L12 16 L17 11" fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
     </g>
   </g>
 </svg>
