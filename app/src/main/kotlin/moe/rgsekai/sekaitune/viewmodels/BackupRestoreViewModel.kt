@@ -47,6 +47,7 @@ import moe.rgsekai.sekaitune.playback.PlaybackPersistenceManager
 import moe.rgsekai.sekaitune.utils.dataStore
 import moe.rgsekai.sekaitune.utils.reportException
 import org.xmlpull.v1.XmlPullParser
+import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStreamReader
