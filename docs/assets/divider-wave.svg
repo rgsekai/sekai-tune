@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 24" width="100%" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7C4DFF" stop-opacity="0" />
+      <stop offset="20%" stop-color="#7C4DFF" stop-opacity="0.35" />
+      <stop offset="50%" stop-color="#00E5FF" stop-opacity="0.65" />
+      <stop offset="80%" stop-color="#7C4DFF" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#7C4DFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#7C4DFF" stop-opacity="0" />
+    </linearGradient>
+    <style>
+      @keyframes slideGlow {
+        0% { transform: translateX(-280px); opacity: 0; }
+        15% { opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translateX(1200px); opacity: 0; }
+      }
+      .glow-bar { animation: slideGlow 4.5s ease-in-out infinite; }
+    </style>
+  </defs>
+  <rect x="0" y="11" width="1200" height="2" rx="1" fill="url(#lineGrad)" />
+  <rect class="glow-bar" x="0" y="10" width="240" height="4" rx="2" fill="url(#pulseGrad)" />
+</svg>

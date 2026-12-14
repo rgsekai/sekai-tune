@@ -1,8 +1,8 @@
 <div align="center">
 
-  <img src="sekai_tune.svg" width="180" height="180" alt="Sekai Tune Logo">
+  <img src="docs/assets/hero-banner.svg" width="100%" alt="Sekai Tune — Open-Source YouTube Music Client">
 
-  <h1>Sekai Tune</h1>
+  <br />
 
   <p>
     <a href="https://github.com/rgsekai/sekai-tune/releases/latest"><img src="https://img.shields.io/badge/Download-Latest_APK-7C4DFF?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK"></a>
@@ -20,7 +20,7 @@
 
 </div>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 📥 Download
 
@@ -42,7 +42,7 @@ When installing the APK, Android may display a Google Play Protect prompt statin
 > [!WARNING]  
 > **Note:** The official repository releases above and Orion Store are the only trusted download sources. We are not responsible for any modified or unofficial packages distributed elsewhere.
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 📸 Showcase
 
@@ -57,9 +57,13 @@ When installing the APK, Android may display a Google Play Protect prompt statin
 
 </div>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## ✨ Features
+
+<p align="center">
+  <img src="docs/assets/feature-bento.svg" width="100%" alt="Sekai Tune Key Features">
+</p>
 
 <details>
 <summary><b>🎵 Playback &amp; Library</b></summary>
@@ -122,7 +126,7 @@ When installing the APK, Android may display a Google Play Protect prompt statin
 
 </details>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 <details>
 <summary><b>🛠️ Building from Source</b></summary>
@@ -157,7 +161,7 @@ cd sekai-tune
 
 </details>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 🧩 Addons & Lossless Audio
 
@@ -175,7 +179,7 @@ Sekai Tune's addon protocol is **fully compatible with third-party client addons
 Want to build or host your own addon? Check out our complete guide:
 👉 [**Sekai Tune Addon Developer Guide**](docs/SEKAI_TUNE_ADDON_DEVELOPER_GUIDE.md)
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 🔒 Privacy
 
@@ -189,7 +193,7 @@ Sekai Tune is built with privacy as a foundational principle:
 
 For complete details on data handling and external endpoints, read our [Privacy Notice](PRIVACY.md).
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 💖 Support the Project
 
@@ -201,7 +205,7 @@ Sekai Tune is free, open-source software developed in personal time. If you enjo
   </a>
 </p>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 🌐 Community & Social Media
 
@@ -213,7 +217,7 @@ Join our community to stay updated, report feedback, or chat with other listener
   <a href="https://www.reddit.com/r/SekaiTune/s/uGzuuwpCzR"><img src="https://img.shields.io/badge/Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Reddit"></a>
 </p>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 <details>
 <summary><b>📜 Open-Source Acknowledgments</b></summary>
@@ -233,7 +237,7 @@ Sekai Tune is built on the shoulders of the open-source community:
 
 </details>
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## 📄 License
 
@@ -243,7 +247,7 @@ Sekai Tune is built on the shoulders of the open-source community:
 
 This project is licensed under the **GNU General Public License v3.0** (GPL-3.0). See the [LICENSE](LICENSE) file for complete license terms.
 
----
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## ⚖️ Legal Disclaimer
 
