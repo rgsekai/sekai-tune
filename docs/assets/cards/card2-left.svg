@@ -52,9 +52,12 @@
       <rect class="e4" x="498" y="58" width="8" height="38" rx="4" fill="url(#eqGrad)" />
     </g>
 
+    <!-- Second-Layer Inner Card for 3 Left Items -->
+    <rect x="18" y="138" width="524" height="362" rx="24" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1.5" />
+
     <!-- Subtle Pastel Bar 1: Website -->
-    <g transform="translate(28, 152)">
-      <rect width="504" height="102" rx="22" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
+    <g transform="translate(30, 152)">
+      <rect width="500" height="102" rx="20" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="1.5" />
       <rect x="16" y="15" width="72" height="72" rx="18" fill="#0284C7" />
       <circle cx="52" cy="51" r="16" fill="none" stroke="#FFFFFF" stroke-width="2.4" />
       <ellipse cx="52" cy="51" rx="7.5" ry="16" fill="none" stroke="#BAE6FD" stroke-width="2" />
@@ -69,8 +72,8 @@
     </g>
 
     <!-- Subtle Pastel Bar 2: Report Bug -->
-    <g transform="translate(28, 270)">
-      <rect width="504" height="102" rx="22" fill="#FFE4E6" stroke="#FECDD3" stroke-width="1.5" />
+    <g transform="translate(30, 268)">
+      <rect width="500" height="102" rx="20" fill="#FFE4E6" stroke="#FECDD3" stroke-width="1.5" />
       <rect x="16" y="15" width="72" height="72" rx="18" fill="#E11D48" />
       <circle cx="52" cy="54" r="11" fill="none" stroke="#FFFFFF" stroke-width="2.4" />
       <path d="M47 41 L52 36 L57 41 M38 50 H42 M62 50 H66 M38 58 H42 M62 58 H66" fill="none" stroke="#FECDD3" stroke-width="2.2" stroke-linecap="round" />
@@ -84,8 +87,8 @@
     </g>
 
     <!-- Subtle Pastel Bar 3: Request Feature -->
-    <g transform="translate(28, 388)">
-      <rect width="504" height="102" rx="22" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
+    <g transform="translate(30, 384)">
+      <rect width="500" height="102" rx="20" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1.5" />
       <rect x="16" y="15" width="72" height="72" rx="18" fill="#D97706" />
       <g transform="translate(16, 15)">
         <path class="star" d="M36 18 L41 31 L54 36 L41 41 L36 54 L31 41 L18 36 L31 31 Z" fill="#FFFFFF" />
