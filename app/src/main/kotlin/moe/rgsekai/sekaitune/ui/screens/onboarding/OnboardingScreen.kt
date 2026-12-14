@@ -422,8 +422,8 @@ private fun WelcomeScreenContent(
                     .heightIn(min = minContentHeight)
                     .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.Top,
+                    .padding(top = 12.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
