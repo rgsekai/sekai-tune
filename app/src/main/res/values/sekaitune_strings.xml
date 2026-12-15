@@ -886,6 +886,102 @@
     <string name="fx_speed_desc">Adjust playback tempo and pitch</string>
     <string name="fx_volume_title">Exponential volume</string>
     <string name="fx_volume_desc">Logarithmic volume curve for finer control at low levels</string>
+
+    <!-- Radio -->
+    <string name="radio_search_stations">Search radio stations</string>
+    <string name="radio_favorites">Favorites</string>
+    <string name="radio_results">Results</string>
+    <string name="radio_top_stations">Top stations</string>
+    <string name="radio_failed_to_load">Failed to load stations</string>
+    <string name="radio_no_stations_found">No stations found</string>
+    <string name="radio_filter_country">Country</string>
+    <string name="radio_filter_genre">Genre</string>
+    <string name="radio_filter_sort">Sort</string>
+    <string name="radio_bitrate_with_country"> · %1$d kbps</string>
+    <string name="radio_bitrate">%1$d kbps</string>
+    <string name="radio_remove_favorite">Remove favorite</string>
+    <string name="radio_add_favorite">Add favorite</string>
+
+    <!-- Buddy List -->
+    <string name="buddy_list_remove_title">Remove Buddy</string>
+    <string name="buddy_list_remove_confirm">Are you sure you want to remove %1$s as a buddy?</string>
+    <string name="buddy_list_invite_title">Invite Buddy</string>
+    <string name="buddy_list_invite_fallback_name">your buddy</string>
+    <string name="buddy_list_invite_confirm">Invite %1$s to your active Together Online session?</string>
+    <string name="buddy_list_tab_buddies_count">Buddies (%1$d)</string>
+    <string name="buddy_list_tab_requests">Requests</string>
+    <string name="buddy_list_tab_requests_count">Requests (%1$d)</string>
+    <string name="buddy_list_empty_title">No buddies yet</string>
+    <string name="buddy_list_empty_subtitle">Add someone from an active session to save them as a buddy.</string>
+    <string name="buddy_list_fallback_name">Buddy</string>
+    <string name="buddy_list_in_session">In this session</string>
+    <string name="buddy_list_mutual_buddy">Mutual Buddy</string>
+    <string name="buddy_list_requests_empty_title">No pending requests</string>
+    <string name="buddy_list_requests_empty_subtitle">Incoming and outgoing buddy requests will appear here.</string>
+    <string name="buddy_list_incoming_requests_count">Incoming Requests (%1$d)</string>
+    <string name="buddy_list_unknown_user">Unknown User</string>
+    <string name="buddy_list_wants_to_be_buddies">Wants to be buddies</string>
+    <string name="buddy_list_accept">Accept</string>
+    <string name="buddy_list_outgoing_requests_count">Outgoing Requests (%1$d)</string>
+    <string name="buddy_list_request_fallback_name">Buddy Request</string>
+    <string name="buddy_list_pending_approval">Pending approval</string>
+
+    <!-- Equalizer -->
+    <string name="eq_tab_graph">Graph</string>
+    <string name="eq_tab_autoeq">AutoEQ</string>
+    <string name="eq_save_preset_title">Save preset</string>
+    <string name="eq_save_preset_hint">My earbuds</string>
+    <string name="eq_delete_preset_title">Delete “%1$s”?</string>
+    <string name="eq_delete_preset_message">This will permanently remove your custom preset.</string>
+    <string name="eq_status_on_flat">On · Flat</string>
+    <string name="eq_status_on_single">On · %1$s</string>
+    <string name="eq_status_on_combined">On · %1$s + %2$s</string>
+    <string name="eq_output_section">Output</string>
+    <string name="eq_preamp">Preamp</string>
+    <string name="eq_auto_preamp_title">Auto preamp</string>
+    <string name="eq_auto_preamp_lowering">Lowering by %1$s dB, the limiter catches the rest</string>
+    <string name="eq_auto_preamp_no_lowering">Nothing to lower, the limiter catches any peaks</string>
+    <string name="eq_auto_preamp_off">Off: louder, but big boosts get squashed on loud songs</string>
+
+    <!-- AutoEQ -->
+    <string name="autoeq_headphone_correction">Headphone correction</string>
+    <string name="autoeq_frequency_response">FREQUENCY RESPONSE</string>
+    <string name="autoeq_legend_original">Original</string>
+    <string name="autoeq_legend_target">Target</string>
+    <string name="autoeq_legend_corrected">Corrected</string>
+    <string name="autoeq_pick_headphones">Pick your headphones below</string>
+    <string name="autoeq_loading_model">Loading %1$s…</string>
+    <string name="autoeq_by_source">by %1$s</string>
+    <plurals name="autoeq_filter_count">
+        <item quantity="one">%1$d filter</item>
+        <item quantity="other">%1$d filters</item>
+    </plurals>
+    <string name="autoeq_apply_correction">Apply correction</string>
+    <string name="autoeq_apply_correction_desc">Flattens these headphones toward the target, under your own curve</string>
+    <string name="autoeq_filter_bands">Filter bands</string>
+    <plurals name="autoeq_band_count">
+        <item quantity="one">%1$d band</item>
+        <item quantity="other">%1$d bands</item>
+    </plurals>
+    <string name="autoeq_correct_up_to">Correct up to</string>
+    <string name="autoeq_freq_khz">%1$d kHz</string>
+    <string name="autoeq_bass">Bass</string>
+    <string name="autoeq_tilt">Tilt</string>
+    <string name="autoeq_use_fit">Use AutoEq\'s fit</string>
+    <string name="autoeq_form_iem">IEM</string>
+    <string name="autoeq_form_bud">BUD</string>
+    <string name="autoeq_database_title">Database</string>
+    <string name="autoeq_database_subtitle">AutoEq · measured by reviewers</string>
+    <plurals name="autoeq_model_count">
+        <item quantity="one">%1$s model</item>
+        <item quantity="other">%1$s models</item>
+    </plurals>
+    <string name="autoeq_no_match">No headphones match “%1$s”</string>
+    <string name="autoeq_search_hint">Search model (e.g. HD 600)</string>
+    <plurals name="autoeq_profile_count">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
+    </plurals>
 </resources>
 
 
