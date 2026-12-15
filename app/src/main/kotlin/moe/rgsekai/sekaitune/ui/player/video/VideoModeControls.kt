@@ -274,6 +274,7 @@ internal fun BoxScope.VideoTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Playback speed
+                val playbackSpeedLabel = stringResource(R.string.player_playback_speed)
                 PressScaleActionButton(
                     icon = R.drawable.speed,
                     tint = Color.White,
@@ -283,7 +284,7 @@ internal fun BoxScope.VideoTopBar(
                         state.touched()
                         if (state.controlsShown) onOpenSpeed() else state.toggleControls()
                     },
-                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.player_playback_speed) },
+                    modifier = Modifier.semantics { contentDescription = playbackSpeedLabel },
                 )
 
                 // PiP mode
