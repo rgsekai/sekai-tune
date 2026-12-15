@@ -29,6 +29,17 @@ To protect the integrity and security of the repository:
 
 ---
 
+## Translating
+
+Translations are managed through [Weblate](https://hosted.weblate.org/engage/sekai-tune/) across Sekai Tune's Android string resource files (`strings.xml`, `sekaitune_strings.xml`, `replay_strings.xml`, `sekaitune_device_link_strings.xml`, and `sekaitune_car_strings.xml`):
+
+- **No bulk machine translation:** Never use machine translation for a whole string; translate naturally for your language.
+- **Preserve formatting:** Keep placeholders (`%1$s`, `%d`, etc.) and line breaks (`\n`) unchanged.
+- **Escape apostrophes:** Escape apostrophes as `\'` in XML string values.
+- **Skip identical strings:** Only translate strings that differ from English.
+
+---
+
 ## Licensing & Contributions
 
 Sekai Tune is released under the **GNU General Public License v3.0** (GPL-3.0). By submitting a pull request or patch to this repository, you agree that your contributions will be licensed under the terms of the [GPL-3.0 License](LICENSE).
