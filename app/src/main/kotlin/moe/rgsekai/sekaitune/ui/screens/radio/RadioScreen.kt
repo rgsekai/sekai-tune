@@ -411,7 +411,7 @@ private fun RadioFilterBar(
             FilterChip(
                 selected = isCustomSort,
                 onClick = { onOpenFilter(RadioFilterType.SORT) },
-                label = { Text(if (isCustomSort) selectedSort.label else stringResource(R.string.radio_filter_sort)) },
+                label = { Text(if (isCustomSort) stringResource(selectedSort.labelRes) else stringResource(R.string.radio_filter_sort)) },
             )
         }
         if (hasActiveFilter) {
@@ -489,10 +489,11 @@ private fun RadioFilterSheet(
             )
 
             if (type == RadioFilterType.SORT) {
-                val sortItems = remember(filterQuery) {
+                val sortLabels = RadioSortOrder.entries.associateWith { stringResource(it.labelRes) }
+                val sortItems = remember(filterQuery, sortLabels) {
                     val q = filterQuery.trim()
                     if (q.isEmpty()) RadioSortOrder.entries else RadioSortOrder.entries.filter {
-                        it.label.contains(q, ignoreCase = true)
+                        sortLabels.getValue(it).contains(q, ignoreCase = true)
                     }
                 }
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -506,7 +507,7 @@ private fun RadioFilterSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = sort.label,
+                                text = sortLabels.getValue(sort),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

@@ -291,7 +291,7 @@ fun MusicTogetherScreen(
                                 },
                                 onError = { e ->
                                     if (e !is androidx.credentials.exceptions.GetCredentialCancellationException) {
-                                        Toast.makeText(context, e.localizedMessage ?: "Sign-in failed", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, e.localizedMessage ?: context.getString(R.string.auth_sign_in_failed), Toast.LENGTH_SHORT).show()
                                     }
                                 },
                             )
@@ -629,7 +629,7 @@ private fun MusicTogetherDialogs(
                     }
                 },
             ) {
-                Text("Send buddy request to ${dialog.participantName}?")
+                Text(stringResource(R.string.together_send_buddy_request_confirm, dialog.participantName))
             }
         }
     }
@@ -665,7 +665,7 @@ private fun AccountAndNoteCard(
                             placeholder = painterResource(R.drawable.person),
                             error = painterResource(R.drawable.person),
                             fallback = painterResource(R.drawable.person),
-                            contentDescription = "Profile Picture",
+                            contentDescription = stringResource(R.string.account_profile_picture),
                             contentScale = ContentScale.Crop,
                             modifier =
                                 Modifier
@@ -687,7 +687,7 @@ private fun AccountAndNoteCard(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = firebaseUser.displayName ?: "Google User",
+                            text = firebaseUser.displayName ?: stringResource(R.string.account_google_user),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -712,7 +712,7 @@ private fun AccountAndNoteCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Logout,
-                            contentDescription = "Sign Out",
+                            contentDescription = stringResource(R.string.account_sign_out),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp),
                         )
@@ -740,12 +740,12 @@ private fun AccountAndNoteCard(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = "Sign in with Google",
+                            text = stringResource(R.string.account_sign_in_google),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "Link your account to sync settings",
+                            text = stringResource(R.string.account_link_sync_settings),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -790,7 +790,7 @@ private fun AccountAndNoteCard(
                     tint = MaterialTheme.colorScheme.error,
                 )
             },
-            title = { Text("Sign Out") },
+            title = { Text(stringResource(R.string.account_sign_out)) },
             buttons = {
                 TextButton(
                     onClick = { showLogoutDialog = false },
@@ -805,12 +805,12 @@ private fun AccountAndNoteCard(
                     },
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text("Sign Out", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.account_sign_out), color = MaterialTheme.colorScheme.error)
                 }
             },
         ) {
             Text(
-                text = "Are you sure you want to sign out of your Google account? Your app settings will stop syncing and Online sessions will require sign-in.",
+                text = stringResource(R.string.account_sign_out_confirm),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -934,12 +934,12 @@ private fun StatusCard(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                text = "Sign in with Google",
+                                text = stringResource(R.string.account_sign_in_google),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "Link your account to use Online sessions",
+                                text = stringResource(R.string.together_link_account_online),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -949,7 +949,7 @@ private fun StatusCard(
                                 onClick = onSignInWithGoogle,
                                 shapes = ButtonDefaults.shapes(),
                             ) {
-                                Text(text = "Sign in")
+                                Text(text = stringResource(R.string.account_sign_in))
                             }
                         }
                     }

@@ -79,11 +79,11 @@ fun LyricsAnimationSettings(navController: NavController) {
                         ),
                     ).padding(bottom = SettingsDimensions.ScreenBottomPadding),
         ) {
-            PreferenceGroup(title = "Animation Tuning") {
+            PreferenceGroup(title = stringResource(R.string.lyrics_animation_tuning)) {
                 item {
                     PreferenceEntry(
-                        title = { Text("Line Bounce Effect") },
-                        description = "Enable bounce animation for line-synced (LRC) lyrics",
+                        title = { Text(stringResource(R.string.lyrics_line_bounce_title)) },
+                        description = stringResource(R.string.lyrics_line_bounce_desc),
                         icon = { Icon(painterResource(R.drawable.animation), null) },
                         trailingContent = {
                             Switch(
@@ -96,8 +96,8 @@ fun LyricsAnimationSettings(navController: NavController) {
 
                 item {
                     PreferenceEntry(
-                        title = { Text("Bounce Amplitude") },
-                        description = "Adjust the bounce effect when a word is sung (${(bounceFactor * 100).toInt()}%)",
+                        title = { Text(stringResource(R.string.lyrics_bounce_amplitude_title)) },
+                        description = stringResource(R.string.lyrics_bounce_amplitude_desc, (bounceFactor * 100).toInt()),
                         icon = { Icon(painterResource(R.drawable.animation), null) },
                         content = {
                             PillSlider(
@@ -111,8 +111,8 @@ fun LyricsAnimationSettings(navController: NavController) {
 
                 item {
                     PreferenceEntry(
-                        title = { Text("Glow Intensity") },
-                        description = "Adjust the glow brightness of the sung word (${(glowFactor * 100).toInt()}%)",
+                        title = { Text(stringResource(R.string.lyrics_glow_intensity_title)) },
+                        description = stringResource(R.string.lyrics_glow_intensity_desc, (glowFactor * 100).toInt()),
                         icon = { Icon(painterResource(R.drawable.lyrics), null) },
                         content = {
                             PillSlider(
@@ -126,8 +126,8 @@ fun LyricsAnimationSettings(navController: NavController) {
 
                 item {
                     PreferenceEntry(
-                        title = { Text("Fill Transition Smoothness") },
-                        description = "Adjust the gradient edge width of the liquid fill effect (${fillTransitionWidth.toInt()} dp)",
+                        title = { Text(stringResource(R.string.lyrics_fill_transition_title)) },
+                        description = stringResource(R.string.lyrics_fill_transition_desc, fillTransitionWidth.toInt()),
                         icon = { Icon(painterResource(R.drawable.lyrics), null) },
                         content = {
                             PillSlider(

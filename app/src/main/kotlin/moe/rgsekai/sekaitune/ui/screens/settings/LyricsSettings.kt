@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -601,7 +602,11 @@ fun LyricsSettings(
             item {
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.lyrics_providers)) },
-                    description = "$enabledProvidersCount active • " + stringResource(if (providersExpanded) R.string.tap_to_collapse else R.string.tap_to_expand),
+                    description = stringResource(
+                        R.string.lyrics_providers_active_state,
+                        enabledProvidersCount,
+                        stringResource(if (providersExpanded) R.string.tap_to_collapse else R.string.tap_to_expand),
+                    ),
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     trailingContent = {
                         Icon(
@@ -686,7 +691,7 @@ fun LyricsSettings(
 
             item(visible = providersExpanded && enablePaxsenixLyrics) {
                 SwitchPreference(
-                    title = { Text("Paxsenix: Apple Music") },
+                    title = { Text(stringResource(R.string.lyrics_provider_paxsenix_apple_music)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enablePaxsenixAppleMusicLyrics,
                     onCheckedChange = onEnablePaxsenixAppleMusicLyricsChange,
@@ -695,7 +700,7 @@ fun LyricsSettings(
 
             item(visible = providersExpanded && enablePaxsenixLyrics) {
                 SwitchPreference(
-                    title = { Text("Paxsenix: NetEase") },
+                    title = { Text(stringResource(R.string.lyrics_provider_paxsenix_netease)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enablePaxsenixNeteaseLyrics,
                     onCheckedChange = onEnablePaxsenixNeteaseLyricsChange,
@@ -704,7 +709,7 @@ fun LyricsSettings(
 
             item(visible = providersExpanded && enablePaxsenixLyrics) {
                 SwitchPreference(
-                    title = { Text("Paxsenix: Spotify") },
+                    title = { Text(stringResource(R.string.lyrics_provider_paxsenix_spotify)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enablePaxsenixSpotifyLyrics,
                     onCheckedChange = onEnablePaxsenixSpotifyLyricsChange,
@@ -713,7 +718,7 @@ fun LyricsSettings(
 
             item(visible = providersExpanded && enablePaxsenixLyrics) {
                 SwitchPreference(
-                    title = { Text("Paxsenix: Musixmatch") },
+                    title = { Text(stringResource(R.string.lyrics_provider_paxsenix_musixmatch)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enablePaxsenixMusixmatchLyrics,
                     onCheckedChange = onEnablePaxsenixMusixmatchLyricsChange,
@@ -722,7 +727,7 @@ fun LyricsSettings(
 
             item(visible = providersExpanded && enablePaxsenixLyrics) {
                 SwitchPreference(
-                    title = { Text("Paxsenix: YouTube") },
+                    title = { Text(stringResource(R.string.lyrics_provider_paxsenix_youtube)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enablePaxsenixYouTubeLyrics,
                     onCheckedChange = onEnablePaxsenixYouTubeLyricsChange,
@@ -798,6 +803,7 @@ fun LyricsSettings(
             }
 
             item(visible = preloadQueueLyricsEnabled) {
+                val offLabel = stringResource(R.string.action_off)
                 NumberPickerPreference(
                     title = { Text(stringResource(R.string.queue_lyrics_preload_count)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
@@ -805,7 +811,7 @@ fun LyricsSettings(
                     onValueChange = onQueueLyricsPreloadCountChange,
                     minValue = 0,
                     maxValue = 10,
-                    valueText = { if (it == 0) "Off" else it.toString() },
+                    valueText = { if (it == 0) offLabel else it.toString() },
                 )
             }
         }
@@ -1316,7 +1322,7 @@ private fun PaxsenixProviderRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "${providerStats.hits} hits",
+                text = pluralStringResource(R.plurals.lyrics_provider_hits, providerStats.hits, providerStats.hits),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

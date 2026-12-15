@@ -24,8 +24,8 @@ class AudioDownloadWorker(
         val taggedArtist = tags.firstOrNull { it.startsWith("artist:") }?.removePrefix("artist:")
 
         val songId = taggedSongId ?: inputData.getString("SONG_ID") ?: return@withContext Result.failure()
-        val songTitle = taggedTitle ?: inputData.getString("SONG_TITLE") ?: "Unknown Title"
-        val songArtist = taggedArtist ?: inputData.getString("SONG_ARTIST") ?: "Unknown Artist"
+        val songTitle = taggedTitle ?: inputData.getString("SONG_TITLE") ?: applicationContext.getString(R.string.download_unknown_title)
+        val songArtist = taggedArtist ?: inputData.getString("SONG_ARTIST") ?: applicationContext.getString(R.string.download_unknown_artist)
         val currentSongNumber = inputData.getInt("CURRENT_SONG_NUMBER", 1)
         val totalSongs = inputData.getInt("TOTAL_SONGS", 1)
 
@@ -34,7 +34,7 @@ class AudioDownloadWorker(
         val channelId = "sekai_tune_downloads"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Downloads", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(channelId, applicationContext.getString(R.string.download_channel_name), NotificationManager.IMPORTANCE_LOW)
             notificationManager.createNotificationChannel(channel)
         }
 
@@ -56,19 +56,19 @@ class AudioDownloadWorker(
         )
 
         val notificationTitle = if (totalSongs > 1) {
-            "[$currentSongNumber/$totalSongs] Downloading: $songTitle"
+            applicationContext.getString(R.string.download_notification_title_numbered, currentSongNumber, totalSongs, songTitle)
         } else {
-            "Downloading: $songTitle"
+            applicationContext.getString(R.string.download_notification_title, songTitle)
         }
 
         val notificationBuilder = NotificationCompat.Builder(applicationContext, channelId)
             .setContentTitle(notificationTitle)
-            .setContentText("Resolving audio stream...")
+            .setContentText(applicationContext.getString(R.string.download_resolving_stream))
             .setSmallIcon(R.drawable.download)
             .setOngoing(true)
             .setProgress(100, 0, true)
-            .addAction(R.drawable.pause, "Pause", pauseIntent)
-            .addAction(R.drawable.close, "Cancel", cancelIntent)
+            .addAction(R.drawable.pause, applicationContext.getString(R.string.pause), pauseIntent)
+            .addAction(R.drawable.close, applicationContext.getString(R.string.cancel), cancelIntent)
 
         val foregroundInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
@@ -111,7 +111,7 @@ class AudioDownloadWorker(
             },
             onDownloadProgress = { percent, bytesWritten, totalBytes, etaSec ->
                 notificationBuilder.setProgress(100, percent, false)
-                notificationBuilder.setContentText("Downloading... $percent% (ETA: ${etaSec}s)")
+                notificationBuilder.setContentText(applicationContext.getString(R.string.download_progress_eta, percent, etaSec))
                 try { notificationManager.notify(foregroundNotificationId, notificationBuilder.build()) } catch (_: Exception) {}
 
                 setProgressAsync(
@@ -131,7 +131,7 @@ class AudioDownloadWorker(
         when (result) {
             is DeviceExportResult.Success -> {
                 notificationManager.cancel(pausedNotificationId)
-                notificationBuilder.setContentText("Download Complete!")
+                notificationBuilder.setContentText(applicationContext.getString(R.string.device_download_complete))
                 notificationBuilder.setProgress(100, 100, false)
                 notificationBuilder.setOngoing(false)
                 try { notificationManager.notify(foregroundNotificationId, notificationBuilder.build()) } catch (_: Exception) {}
@@ -142,7 +142,7 @@ class AudioDownloadWorker(
                 Result.failure()
             }
             is DeviceExportResult.Failure -> {
-                notificationBuilder.setContentText("Download Failed: ${result.errorMessage}")
+                notificationBuilder.setContentText(applicationContext.getString(R.string.download_failed_with_reason, result.errorMessage))
                 notificationBuilder.setProgress(0, 0, false)
                 notificationBuilder.setOngoing(false)
                 try { notificationManager.notify(foregroundNotificationId, notificationBuilder.build()) } catch (_: Exception) {}
