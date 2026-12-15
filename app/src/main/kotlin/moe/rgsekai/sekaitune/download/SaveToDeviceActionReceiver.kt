@@ -99,7 +99,7 @@ class SaveToDeviceActionReceiver : BroadcastReceiver() {
             val channelId = "sekai_tune_downloads"
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(channelId, "Downloads", NotificationManager.IMPORTANCE_LOW)
+                val channel = NotificationChannel(channelId, context.getString(R.string.download_channel_name), NotificationManager.IMPORTANCE_LOW)
                 notificationManager.createNotificationChannel(channel)
             }
 
@@ -108,14 +108,14 @@ class SaveToDeviceActionReceiver : BroadcastReceiver() {
             val cancelIntent = createCancelPendingIntent(context, songId, pausedNotificationId)
 
             val notification = NotificationCompat.Builder(context, channelId)
-                .setContentTitle("Paused: $title")
-                .setContentText("$artist • Download paused ($progress%)")
+                .setContentTitle(context.getString(R.string.download_paused_title, title))
+                .setContentText(context.getString(R.string.download_paused_subtitle, artist, progress))
                 .setSmallIcon(R.drawable.download)
                 .setProgress(100, progress, false)
                 .setOngoing(false)
                 .setAutoCancel(true)
-                .addAction(R.drawable.play, "Resume", resumeIntent)
-                .addAction(R.drawable.close, "Cancel", cancelIntent)
+                .addAction(R.drawable.play, context.getString(R.string.download_action_resume), resumeIntent)
+                .addAction(R.drawable.close, context.getString(R.string.cancel), cancelIntent)
                 .build()
 
             try {

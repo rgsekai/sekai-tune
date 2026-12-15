@@ -199,6 +199,25 @@ Sekai Tune is free, open-source software developed in personal time. If you enjo
 
 <img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
+<!-- TODO: confirm the Weblate project slug after registration -->
+## 🌍 Globalization
+
+Sekai Tune belongs to everyone. Help us localize the experience for your region.
+
+<p align="left">
+  <a href="https://hosted.weblate.org/engage/sekai-tune/">
+    <img src="https://img.shields.io/badge/Translate-Weblate-144D3F?style=for-the-badge&logo=weblate&logoColor=white" alt="Translate on Weblate">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://hosted.weblate.org/engage/sekai-tune/">
+    <img src="https://hosted.weblate.org/widget/sekai-tune/multi-auto.svg" alt="Translation status">
+  </a>
+</p>
+
+<img src="docs/assets/divider-wave.svg" width="100%" alt="">
+
 ## 🌐 Community & Social Media
 
 Follow updates and projects on GitHub:

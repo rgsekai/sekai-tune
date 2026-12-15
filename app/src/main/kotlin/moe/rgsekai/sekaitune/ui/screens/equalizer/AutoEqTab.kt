@@ -63,6 +63,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -97,7 +99,7 @@ fun AutoEqTab(viewModel: EqualizerViewModel, eq: EqSettings) {
     val error by viewModel.error.collectAsState()
     val correction = eq.correction
 
-    EqSectionLabel("Headphone correction")
+    EqSectionLabel(stringResource(R.string.autoeq_headphone_correction))
     EqCard(padding = 12.dp) {
         Row(
             Modifier
@@ -106,18 +108,18 @@ fun AutoEqTab(viewModel: EqualizerViewModel, eq: EqSettings) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "FREQUENCY RESPONSE",
+                stringResource(R.string.autoeq_frequency_response),
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 letterSpacing = 1.2.sp,
                 color = EqColors.Secondary,
                 modifier = Modifier.weight(1f),
             )
-            Legend(OriginalColor, "Original")
+            Legend(OriginalColor, stringResource(R.string.autoeq_legend_original))
             Spacer(Modifier.width(10.dp))
-            Legend(TargetColor, "Target")
+            Legend(TargetColor, stringResource(R.string.autoeq_legend_target))
             Spacer(Modifier.width(10.dp))
-            Legend(CorrectedColor, "Corrected")
+            Legend(CorrectedColor, stringResource(R.string.autoeq_legend_corrected))
         }
         Spacer(Modifier.height(8.dp))
         ResponseGraph(
@@ -234,7 +236,7 @@ private fun ResponseGraph(measurement: AutoEqMeasurement?, correction: AutoEqCor
     }
     if (measurement == null) {
         Text(
-            if (correction == null) "Pick your headphones below" else "Loading ${correction.model}…",
+            if (correction == null) stringResource(R.string.autoeq_pick_headphones) else stringResource(R.string.autoeq_loading_model, correction.model),
             fontSize = 12.sp,
             color = EqColors.Faint,
             modifier = Modifier.padding(top = 10.dp, start = 6.dp),
@@ -264,7 +266,11 @@ private fun SelectedHeadphone(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOfNotNull("by ${correction.source}", correction.rig, "${correction.filters.size} filters").joinToString(" · "),
+                    listOfNotNull(
+                        stringResource(R.string.autoeq_by_source, correction.source),
+                        correction.rig,
+                        pluralStringResource(R.plurals.autoeq_filter_count, correction.filters.size, correction.filters.size),
+                    ).joinToString(" · "),
                     fontSize = 12.sp,
                     color = EqColors.Secondary,
                     maxLines = 1,
@@ -278,8 +284,8 @@ private fun SelectedHeadphone(
         }
         Spacer(Modifier.height(8.dp))
         EqToggleRow(
-            title = "Apply correction",
-            subtitle = "Flattens these headphones toward the target, under your own curve",
+            title = stringResource(R.string.autoeq_apply_correction),
+            subtitle = stringResource(R.string.autoeq_apply_correction_desc),
             checked = enabled,
             onCheckedChange = viewModel::setCorrectionEnabled,
         )
@@ -287,22 +293,22 @@ private fun SelectedHeadphone(
 
         val tuning = correction.tuning
         Column(Modifier.graphicsLayer { alpha = if (canTune) 1f else 0.4f }) {
-            EqSectionLabel("Filter bands")
+            EqSectionLabel(stringResource(R.string.autoeq_filter_bands))
             EqChips(
-                chips = AutoEqTuning.BandChoices.map { EqChipItem(it.toString(), "$it bands") },
+                chips = AutoEqTuning.BandChoices.map { EqChipItem(it.toString(), pluralStringResource(R.plurals.autoeq_band_count, it, it)) },
                 selectedKey = tuning.bands.toString(),
                 onSelect = { key -> if (canTune) viewModel.tune { it.copy(bands = key.toInt()) } },
             )
             Spacer(Modifier.height(12.dp))
-            EqSectionLabel("Correct up to")
+            EqSectionLabel(stringResource(R.string.autoeq_correct_up_to))
             EqChips(
-                chips = AutoEqTuning.MaxHzChoices.map { EqChipItem(it.toString(), "${it / 1000} kHz") },
+                chips = AutoEqTuning.MaxHzChoices.map { EqChipItem(it.toString(), stringResource(R.string.autoeq_freq_khz, it / 1000)) },
                 selectedKey = tuning.maxHz.toString(),
                 onSelect = { key -> if (canTune) viewModel.tune { it.copy(maxHz = key.toInt()) } },
             )
             Spacer(Modifier.height(12.dp))
             EqSlider(
-                label = "Bass",
+                label = stringResource(R.string.autoeq_bass),
                 valueText = (if (tuning.bassDb > 0) "+" else "") + String.format("%.0f dB", tuning.bassDb),
                 value = tuning.bassDb.toFloat(),
                 onValueChange = { v -> if (canTune) viewModel.tune { it.copy(bassDb = Math.round(v).toDouble()) } },
@@ -310,7 +316,7 @@ private fun SelectedHeadphone(
             )
             Spacer(Modifier.height(6.dp))
             EqSlider(
-                label = "Tilt",
+                label = stringResource(R.string.autoeq_tilt),
                 valueText = (if (tuning.tiltDbPerOctave > 0) "+" else "") + String.format("%.1f dB/oct", tuning.tiltDbPerOctave),
                 value = tuning.tiltDbPerOctave.toFloat(),
                 onValueChange = { v -> if (canTune) viewModel.tune { it.copy(tiltDbPerOctave = Math.round(v * 10) / 10.0) } },
@@ -320,12 +326,12 @@ private fun SelectedHeadphone(
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!tuning.isDefault) {
-                EqTextAction("Use AutoEq's fit", R.drawable.refresh) {
+                EqTextAction(stringResource(R.string.autoeq_use_fit), R.drawable.refresh) {
                     if (canTune) viewModel.tune { AutoEqTuning() }
                 }
             }
             Spacer(Modifier.weight(1f))
-            EqTextAction("Remove", R.drawable.close) { viewModel.clearCorrection() }
+            EqTextAction(stringResource(R.string.sources_remove), R.drawable.close) { viewModel.clearCorrection() }
         }
     }
 }
@@ -342,7 +348,7 @@ private fun FormGlyph(form: HeadphoneForm) {
         Icon(painterResource(R.drawable.headset_applemusic), null, tint = Color.White, modifier = Modifier.size(20.dp))
         if (form != HeadphoneForm.OverEar) {
             Text(
-                if (form == HeadphoneForm.InEar) "IEM" else "BUD",
+                stringResource(if (form == HeadphoneForm.InEar) R.string.autoeq_form_iem else R.string.autoeq_form_bud),
                 fontWeight = FontWeight.Bold,
                 fontSize = 7.sp,
                 color = Color.White,
@@ -369,13 +375,13 @@ private fun Database(viewModel: EqualizerViewModel, selectedPath: String?, loadi
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Database", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White)
-                Text("AutoEq · measured by reviewers", fontSize = 12.sp, color = EqColors.Secondary)
+                Text(stringResource(R.string.autoeq_database_title), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White)
+                Text(stringResource(R.string.autoeq_database_subtitle), fontSize = 12.sp, color = EqColors.Secondary)
             }
             val ready = index as? AutoEqIndex.Ready
             if (ready != null) {
                 Text(
-                    "${String.format("%,d", ready.models.size)} models",
+                    pluralStringResource(R.plurals.autoeq_model_count, ready.models.size, String.format("%,d", ready.models.size)),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = EqColors.Secondary,
@@ -418,12 +424,12 @@ private fun Database(viewModel: EqualizerViewModel, selectedPath: String?, loadi
                 ) {
                     Text(state.message, fontSize = 14.sp, color = EqColors.Secondary)
                     Spacer(Modifier.height(12.dp))
-                    EqTextAction("Try again", R.drawable.refresh) { viewModel.loadIndex(refresh = true) }
+                    EqTextAction(stringResource(R.string.remote_settings_retry), R.drawable.refresh) { viewModel.loadIndex(refresh = true) }
                 }
                 is AutoEqIndex.Ready -> {
                     if (results.isEmpty()) {
                         Text(
-                            "No headphones match “$query”",
+                            stringResource(R.string.autoeq_no_match, query),
                             fontSize = 14.sp,
                             color = EqColors.Secondary,
                             modifier = Modifier.align(Alignment.Center),
@@ -475,7 +481,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     ) {
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
-                Text("Search model (e.g. HD 600)", fontSize = 15.sp, color = EqColors.Faint)
+                Text(stringResource(R.string.autoeq_search_hint), fontSize = 15.sp, color = EqColors.Faint)
             }
             BasicTextField(
                 value = query,
@@ -489,7 +495,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         if (query.isNotEmpty()) {
             Icon(
                 painter = painterResource(R.drawable.close),
-                contentDescription = "Clear",
+                contentDescription = stringResource(R.string.clear),
                 tint = EqColors.Secondary,
                 modifier = Modifier
                     .size(18.dp)
@@ -530,7 +536,7 @@ private fun ModelRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (model.entries.size == 1) model.entries.first().sourceLabel else "${model.entries.size} profiles",
+                    if (model.entries.size == 1) model.entries.first().sourceLabel else pluralStringResource(R.plurals.autoeq_profile_count, model.entries.size, model.entries.size),
                     fontSize = 12.sp,
                     color = EqColors.Secondary,
                     maxLines = 1,

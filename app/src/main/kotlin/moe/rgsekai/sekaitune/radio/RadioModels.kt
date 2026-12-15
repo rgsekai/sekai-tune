@@ -7,9 +7,11 @@
 
 package moe.rgsekai.sekaitune.radio
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.db.entities.RadioStationEntity
 
 @Serializable
@@ -72,15 +74,15 @@ data class RadioFilterOption(
 )
 
 enum class RadioSortOrder(
-    val label: String,
+    @StringRes val labelRes: Int,
     val apiOrder: String,
     val reverse: Boolean,
 ) {
-    POPULAR("Popular", "clickcount", true),
-    TRENDING("Trending", "clicktrend", true),
-    MOST_VOTED("Most voted", "votes", true),
-    HIGHEST_BITRATE("Highest bitrate", "bitrate", true),
-    NAME_AZ("Name A-Z", "name", false),
+    POPULAR(R.string.radio_sort_popular, "clickcount", true),
+    TRENDING(R.string.radio_sort_trending, "clicktrend", true),
+    MOST_VOTED(R.string.radio_sort_most_voted, "votes", true),
+    HIGHEST_BITRATE(R.string.radio_sort_highest_bitrate, "bitrate", true),
+    NAME_AZ(R.string.radio_sort_name_az, "name", false),
 }
 
 @Immutable

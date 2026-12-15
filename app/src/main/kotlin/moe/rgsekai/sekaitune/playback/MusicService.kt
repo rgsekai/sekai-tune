@@ -3610,10 +3610,10 @@ class MusicService :
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     val channel = NotificationChannel(
                         AOD_NOTIFICATION_CHANNEL_ID,
-                        "AOD Lockscreen",
+                        getString(R.string.aod_lockscreen_notification_title),
                         NotificationManager.IMPORTANCE_HIGH,
                     ).apply {
-                        description = "Full-screen lockscreen takeover for AOD"
+                        description = getString(R.string.aod_lockscreen_notification_channel_desc)
                         setSound(null, null)
                         enableVibration(false)
                         lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -3631,7 +3631,7 @@ class MusicService :
                 val notification = NotificationCompat.Builder(this@MusicService, AOD_NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.small_icon)
                     .setContentTitle(getString(R.string.app_name))
-                    .setContentText("AOD Lockscreen")
+                    .setContentText(getString(R.string.aod_lockscreen_notification_title))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)
                     .setFullScreenIntent(pendingIntent, true)
@@ -8018,7 +8018,7 @@ class MusicService :
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         if (currentMediaId.startsWith(RadioMediaIdPrefix)) {
             Timber.tag("MusicService").w(error, "Radio playback failed for %s", currentMediaId)
-            Toast.makeText(this@MusicService, "Station is not available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@MusicService, getString(R.string.radio_station_unavailable), Toast.LENGTH_SHORT).show()
             player.stop()
             return
         }

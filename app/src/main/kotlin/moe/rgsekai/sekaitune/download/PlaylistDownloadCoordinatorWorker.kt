@@ -37,7 +37,7 @@ class PlaylistDownloadCoordinatorWorker(
         val channelId = "sekai_tune_downloads"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Downloads", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(channelId, applicationContext.getString(R.string.download_channel_name), NotificationManager.IMPORTANCE_LOW)
             notificationManager.createNotificationChannel(channel)
         }
 
@@ -49,8 +49,8 @@ class PlaylistDownloadCoordinatorWorker(
         }
 
         val initialBuilder = NotificationCompat.Builder(applicationContext, channelId)
-            .setContentTitle("Preparing downloads...")
-            .setContentText("$initialPending songs queued")
+            .setContentTitle(applicationContext.getString(R.string.download_preparing))
+            .setContentText(applicationContext.resources.getQuantityString(R.plurals.download_songs_queued, initialPending, initialPending))
             .setSmallIcon(R.drawable.download)
             .setOngoing(true)
             .setProgress(100, 0, true)
@@ -98,13 +98,13 @@ class PlaylistDownloadCoordinatorWorker(
             )
 
             val notificationBuilder = NotificationCompat.Builder(applicationContext, channelId)
-                .setContentTitle("[$currentNumber/$totalBatch] Downloading: ${next.title}")
-                .setContentText("Resolving audio stream...")
+                .setContentTitle(applicationContext.getString(R.string.download_notification_title_numbered, currentNumber, totalBatch, next.title))
+                .setContentText(applicationContext.getString(R.string.download_resolving_stream))
                 .setSmallIcon(R.drawable.download)
                 .setOngoing(true)
                 .setProgress(100, 0, true)
-                .addAction(R.drawable.pause, "Pause", pauseIntent)
-                .addAction(R.drawable.close, "Cancel", cancelIntent)
+                .addAction(R.drawable.pause, applicationContext.getString(R.string.pause), pauseIntent)
+                .addAction(R.drawable.close, applicationContext.getString(R.string.cancel), cancelIntent)
 
             try {
                 notificationManager.notify(COORDINATOR_NOTIFICATION_ID, notificationBuilder.build())
@@ -129,7 +129,7 @@ class PlaylistDownloadCoordinatorWorker(
                 onDownloadProgress = { percent, _, _, etaSec ->
                     queueStore.updateProgress(next.songId, percent, "downloading")
                     notificationBuilder.setProgress(100, percent, false)
-                    notificationBuilder.setContentText("Downloading... $percent% (ETA: ${etaSec}s)")
+                    notificationBuilder.setContentText(applicationContext.getString(R.string.download_progress_eta, percent, etaSec))
                     try {
                         notificationManager.notify(COORDINATOR_NOTIFICATION_ID, notificationBuilder.build())
                     } catch (_: Exception) {}
@@ -156,13 +156,13 @@ class PlaylistDownloadCoordinatorWorker(
 
         if (!isStopped) {
             val summaryTitle = if (failedCount > 0) {
-                "Downloads finished ($completedCount saved, $failedCount failed)"
+                applicationContext.getString(R.string.download_batch_finished_with_failures, completedCount, failedCount)
             } else {
-                "Downloads complete ($completedCount saved)"
+                applicationContext.getString(R.string.download_batch_complete, completedCount)
             }
             val summaryNotification = NotificationCompat.Builder(applicationContext, channelId)
                 .setContentTitle(summaryTitle)
-                .setContentText("Saved to Music/Sekai Tune")
+                .setContentText(applicationContext.getString(R.string.download_saved_to_folder))
                 .setSmallIcon(R.drawable.download)
                 .setOngoing(false)
                 .setAutoCancel(true)

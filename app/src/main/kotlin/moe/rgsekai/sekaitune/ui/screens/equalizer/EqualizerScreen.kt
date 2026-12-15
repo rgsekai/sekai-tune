@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,8 +68,6 @@ import moe.rgsekai.sekaitune.eq.EqSettings
 import moe.rgsekai.sekaitune.viewmodels.EqualizerViewModel
 import moe.rgsekai.sekaitune.viewmodels.isFlat
 import kotlin.math.roundToInt
-
-private val Tabs = listOf("Graph", "Bands", "AutoEQ")
 
 @Composable
 fun EqualizerScreen(
@@ -110,7 +109,7 @@ fun EqualizerScreen(
                 IconButton(onClick = { navController.navigateUp() }) {
                     Icon(
                         painter = painterResource(R.drawable.arrow_back),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.back_button_desc),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
                     )
@@ -118,7 +117,7 @@ fun EqualizerScreen(
             }
             Spacer(Modifier.width(16.dp))
             Text(
-                text = "Equalizer",
+                text = stringResource(R.string.equalizer),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -134,7 +133,7 @@ fun EqualizerScreen(
             Spacer(Modifier.height(8.dp))
             EqCard(padding = 10.dp) {
                 EqToggleRow(
-                    title = "Equalizer",
+                    title = stringResource(R.string.equalizer),
                     subtitle = statusLine(eq, presets),
                     checked = eq.enabled,
                     onCheckedChange = viewModel::setEnabled,
@@ -142,7 +141,15 @@ fun EqualizerScreen(
                 )
             }
             Spacer(Modifier.height(14.dp))
-            EqSegmented(options = Tabs, selectedIndex = tab, onSelect = { tab = it })
+            EqSegmented(
+                options = listOf(
+                    stringResource(R.string.eq_tab_graph),
+                    stringResource(R.string.eq_bands),
+                    stringResource(R.string.eq_tab_autoeq),
+                ),
+                selectedIndex = tab,
+                onSelect = { tab = it },
+            )
             Spacer(Modifier.height(18.dp))
 
             val dim = animatedDim(!eq.enabled)
@@ -209,12 +216,12 @@ fun EqualizerScreen(
     if (savingPreset) {
         AlertDialog(
             onDismissRequest = { savingPreset = false },
-            title = { Text("Save preset", fontWeight = FontWeight.Bold, color = Color.White) },
+            title = { Text(stringResource(R.string.eq_save_preset_title), fontWeight = FontWeight.Bold, color = Color.White) },
             text = {
                 OutlinedTextField(
                     value = presetNameInput,
                     onValueChange = { presetNameInput = it },
-                    placeholder = { Text("My earbuds") },
+                    placeholder = { Text(stringResource(R.string.eq_save_preset_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -229,12 +236,12 @@ fun EqualizerScreen(
                         savingPreset = false
                     }
                 ) {
-                    Text("Save", color = Color.White)
+                    Text(stringResource(R.string.save), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { savingPreset = false }) {
-                    Text("Cancel", color = EqColors.Secondary)
+                    Text(stringResource(R.string.cancel), color = EqColors.Secondary)
                 }
             },
             containerColor = EqColors.Card,
@@ -244,8 +251,8 @@ fun EqualizerScreen(
     deleting?.let { preset ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete “${preset.name}”?", fontWeight = FontWeight.Bold, color = Color.White) },
-            text = { Text("This will permanently remove your custom preset.", color = EqColors.Secondary) },
+            title = { Text(stringResource(R.string.eq_delete_preset_title, preset.name), fontWeight = FontWeight.Bold, color = Color.White) },
+            text = { Text(stringResource(R.string.eq_delete_preset_message), color = EqColors.Secondary) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -253,12 +260,12 @@ fun EqualizerScreen(
                         deleting = null
                     }
                 ) {
-                    Text("Delete", color = Color(0xFFFF8A80))
+                    Text(stringResource(R.string.delete), color = Color(0xFFFF8A80))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleting = null }) {
-                    Text("Cancel", color = EqColors.Secondary)
+                    Text(stringResource(R.string.cancel), color = EqColors.Secondary)
                 }
             },
             containerColor = EqColors.Card,
@@ -266,17 +273,18 @@ fun EqualizerScreen(
     }
 }
 
+@Composable
 private fun statusLine(eq: EqSettings, presets: List<EqPreset>): String {
-    if (!eq.enabled) return "Off"
+    if (!eq.enabled) return stringResource(R.string.dark_theme_off)
     val curve = eq.presetId?.let { id ->
         EqPresets.BuiltIn.firstOrNull { it.id == id }?.name ?: presets.firstOrNull { it.id == id }?.name
-    } ?: "Custom"
+    } ?: stringResource(R.string.custom)
     val correction = eq.correction?.takeIf { eq.correctionEnabled }?.model
     return when {
-        eq.isFlat() -> "On · Flat"
-        correction != null && eq.presetId == EqPresets.FlatId -> "On · $correction"
-        correction != null -> "On · $curve + $correction"
-        else -> "On · $curve"
+        eq.isFlat() -> stringResource(R.string.eq_status_on_flat)
+        correction != null && eq.presetId == EqPresets.FlatId -> stringResource(R.string.eq_status_on_single, correction)
+        correction != null -> stringResource(R.string.eq_status_on_combined, curve, correction)
+        else -> stringResource(R.string.eq_status_on_single, curve)
     }
 }
 
@@ -289,12 +297,13 @@ private fun Presets(
     onSave: () -> Unit,
     onLongPress: (String) -> Unit,
 ) {
-    EqSectionLabel("Presets") {
-        EqTextAction("Reset", R.drawable.refresh, onClick = onReset)
-        EqTextAction("Save", R.drawable.add, onClick = onSave)
+    EqSectionLabel(stringResource(R.string.eq_presets)) {
+        EqTextAction(stringResource(R.string.reset), R.drawable.refresh, onClick = onReset)
+        EqTextAction(stringResource(R.string.save), R.drawable.add, onClick = onSave)
     }
+    val customLabel = stringResource(R.string.custom)
     val chips = buildList {
-        if (eq.presetId == null) add(EqChipItem("custom", "Custom"))
+        if (eq.presetId == null) add(EqChipItem("custom", customLabel))
         presets.forEach { add(EqChipItem(it.id, it.name, dot = Color.White)) }
         EqPresets.BuiltIn.forEach { add(EqChipItem(it.id, it.name)) }
     }
@@ -308,10 +317,10 @@ private fun Presets(
 
 @Composable
 private fun Output(eq: EqSettings, headroom: Double, viewModel: EqualizerViewModel) {
-    EqSectionLabel("Output")
+    EqSectionLabel(stringResource(R.string.eq_output_section))
     EqCard(padding = 16.dp) {
         EqSlider(
-            label = "Preamp",
+            label = stringResource(R.string.eq_preamp),
             valueText = (if (eq.preamp > 0) "+" else "") + String.format("%.1f dB", eq.preamp),
             value = eq.preamp.toFloat(),
             onValueChange = { viewModel.setPreamp((it * 2).roundToInt() / 2.0) },
@@ -319,11 +328,11 @@ private fun Output(eq: EqSettings, headroom: Double, viewModel: EqualizerViewMod
         )
         Spacer(Modifier.height(6.dp))
         EqToggleRow(
-            title = "Auto preamp",
+            title = stringResource(R.string.eq_auto_preamp_title),
             subtitle = if (eq.autoPreamp) {
-                if (headroom < -0.05) "Lowering by ${String.format("%.1f", -headroom)} dB, the limiter catches the rest"
-                else "Nothing to lower, the limiter catches any peaks"
-            } else "Off: louder, but big boosts get squashed on loud songs",
+                if (headroom < -0.05) stringResource(R.string.eq_auto_preamp_lowering, String.format("%.1f", -headroom))
+                else stringResource(R.string.eq_auto_preamp_no_lowering)
+            } else stringResource(R.string.eq_auto_preamp_off),
             checked = eq.autoPreamp,
             onCheckedChange = viewModel::setAutoPreamp,
         )

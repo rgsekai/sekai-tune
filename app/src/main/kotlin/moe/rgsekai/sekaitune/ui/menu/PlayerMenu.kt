@@ -530,7 +530,7 @@ fun PlayerMenu(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.fullscreen),
-                                contentDescription = "Full screen",
+                                contentDescription = stringResource(R.string.player_fullscreen),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -557,7 +557,7 @@ fun PlayerMenu(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.play),
-                                        contentDescription = "Video mode",
+                                        contentDescription = stringResource(R.string.player_video_mode),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
@@ -580,7 +580,7 @@ fun PlayerMenu(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.close),
-                                        contentDescription = "Exit video mode",
+                                        contentDescription = stringResource(R.string.player_exit_video_mode),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
@@ -595,7 +595,7 @@ fun PlayerMenu(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.fullscreen),
-                                        contentDescription = "Full screen",
+                                        contentDescription = stringResource(R.string.player_fullscreen),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
@@ -714,7 +714,7 @@ fun PlayerMenu(
                                                     if (!result.isHighConfidence) {
                                                         android.widget.Toast.makeText(context, context.getString(R.string.saving_matched_version), android.widget.Toast.LENGTH_SHORT).show()
                                                     }
-                                                    android.widget.Toast.makeText(context, "Exporting to Music folder...", android.widget.Toast.LENGTH_SHORT).show()
+                                                    android.widget.Toast.makeText(context, context.getString(R.string.download_exporting_music_folder), android.widget.Toast.LENGTH_SHORT).show()
                                                     val workRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
                                                         songId = result.catalogId,
                                                         title = songTitle,
@@ -728,7 +728,7 @@ fun PlayerMenu(
                                             }
                                         }
                                     } else {
-                                        android.widget.Toast.makeText(context, "Exporting to Music folder...", android.widget.Toast.LENGTH_SHORT).show()
+                                        android.widget.Toast.makeText(context, context.getString(R.string.download_exporting_music_folder), android.widget.Toast.LENGTH_SHORT).show()
                                         val songId = mediaMetadata.id
                                         val workRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
                                             songId = songId,

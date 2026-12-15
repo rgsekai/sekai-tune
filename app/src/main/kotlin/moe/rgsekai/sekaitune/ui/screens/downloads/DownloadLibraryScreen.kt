@@ -448,7 +448,7 @@ private fun DownloadLibraryScreenContent(
     if (retrySection != null) {
         moe.rgsekai.sekaitune.ui.component.DefaultDialog(
             onDismiss = { pendingRetrySection = null },
-            title = { Text("Retry failed downloads") },
+            title = { Text(stringResource(R.string.download_retry_failed_title)) },
             buttons = {
                 TextButton(onClick = { pendingRetrySection = null }) {
                     Text(stringResource(android.R.string.cancel))
@@ -464,8 +464,7 @@ private fun DownloadLibraryScreenContent(
             },
         ) {
             val count = retrySection.failedCount
-            val label = if (count == 1) "1 failed song" else "$count failed songs"
-            Text("Retry $label and add back to the download queue?")
+            Text(pluralStringResource(R.plurals.download_retry_failed_message, count, count))
         }
     }
 }

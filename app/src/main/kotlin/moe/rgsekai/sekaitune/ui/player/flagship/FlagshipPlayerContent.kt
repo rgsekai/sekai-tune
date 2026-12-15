@@ -81,6 +81,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -647,7 +648,7 @@ fun FlagshipPlayerContent(
                         if (currentWindow != null) {
                             item(key = "header_now_playing") {
                                 QueueSectionHeader(
-                                    title = "Now Playing",
+                                    title = stringResource(R.string.player_now_playing),
                                 )
                             }
                             item(key = "now_playing_${currentWindow.uid}") {
@@ -681,8 +682,8 @@ fun FlagshipPlayerContent(
                         if (upcoming.isNotEmpty()) {
                             item(key = "header_continue_playing") {
                                 QueueSectionHeader(
-                                    title = "Continue Playing",
-                                    subtitle = "Queue from ${data.title}",
+                                    title = stringResource(R.string.player_continue_playing),
+                                    subtitle = stringResource(R.string.player_queue_from, data.title),
                                 )
                             }
                             itemsIndexed(
@@ -819,7 +820,7 @@ fun FlagshipPlayerContent(
                             ) {
                                 Icon(
                                     painter = painterResource(bottomLikeIcon),
-                                    contentDescription = "Like",
+                                    contentDescription = stringResource(R.string.action_like),
                                     tint = if (data.isLiked) Color.White else Color.White.copy(alpha = 0.85f),
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -831,7 +832,7 @@ fun FlagshipPlayerContent(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.expand_less),
-                                    contentDescription = "More options",
+                                    contentDescription = stringResource(R.string.more_options),
                                     tint = Color.White.copy(alpha = 0.90f),
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -862,7 +863,7 @@ fun FlagshipPlayerContent(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.expand_less),
-                                contentDescription = "Collapse",
+                                contentDescription = stringResource(R.string.action_collapse),
                                 tint = Color.White.copy(alpha = 0.90f),
                                 modifier = Modifier
                                     .size(18.dp)
@@ -884,7 +885,7 @@ fun FlagshipPlayerContent(
                             ) {
                                 Icon(
                                     painter = painterResource(lyricsLikeIcon),
-                                    contentDescription = "Like",
+                                    contentDescription = stringResource(R.string.action_like),
                                     tint = if (data.isLiked) Color.White else Color.White.copy(alpha = 0.85f),
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -899,7 +900,7 @@ fun FlagshipPlayerContent(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.shuffle),
-                                    contentDescription = "Shuffle",
+                                    contentDescription = stringResource(R.string.shuffle),
                                     tint = if (shuffleModeEnabled) Color.White else Color.White.copy(alpha = 0.85f),
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -913,7 +914,7 @@ fun FlagshipPlayerContent(
                                     painter = painterResource(
                                         if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat
                                     ),
-                                    contentDescription = "Repeat",
+                                    contentDescription = stringResource(R.string.action_repeat),
                                     tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) Color.White else Color.White.copy(alpha = 0.85f),
                                     modifier = Modifier.size(18.dp),
                                 )

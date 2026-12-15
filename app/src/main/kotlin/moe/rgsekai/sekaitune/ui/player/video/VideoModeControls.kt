@@ -283,7 +283,7 @@ internal fun BoxScope.VideoTopBar(
                         state.touched()
                         if (state.controlsShown) onOpenSpeed() else state.toggleControls()
                     },
-                    modifier = Modifier.semantics { contentDescription = "Playback speed" },
+                    modifier = Modifier.semantics { contentDescription = stringResource(R.string.player_playback_speed) },
                 )
 
                 // PiP mode

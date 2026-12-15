@@ -804,6 +804,12 @@ val LanguageCodeToName =
         "lt" to "Lietuvių",
         "lv" to "Latviešu",
         "et" to "Eesti",
+        "arz" to "مصري",
+        "jv" to "Basa Jawa",
+        "ml" to "മലയാളം",
+        "sa" to "संस्कृतम्",
+        "ta" to "தமிழ்",
+        "ur" to "اردو",
     )
 
 val CountryCodeToName =

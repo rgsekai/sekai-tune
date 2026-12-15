@@ -645,7 +645,7 @@ fun SongMenu(
                                                     if (!result.isHighConfidence) {
                                                         Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.saving_matched_version), Toast.LENGTH_SHORT).show()
                                                     }
-                                                    Toast.makeText(context.applicationContext, "Exporting to Music folder...", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), Toast.LENGTH_SHORT).show()
                                                 }
                                                 val workRequest = createSaveToDeviceWorkRequest(
                                                     songId = result.catalogId,
@@ -662,7 +662,7 @@ fun SongMenu(
                                         }
                                     }
                                 } else {
-                                    Toast.makeText(context.applicationContext, "Exporting to Music folder...", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), Toast.LENGTH_SHORT).show()
                                     val songId = song.id
                                     val workRequest = createSaveToDeviceWorkRequest(
                                         songId = songId,

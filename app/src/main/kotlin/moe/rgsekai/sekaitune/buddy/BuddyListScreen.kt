@@ -129,13 +129,13 @@ fun BuddyListScreen(
             onDismiss = viewModel::dismissRemoveBuddyDialog,
             title = {
                 Text(
-                    text = "Remove Buddy",
+                    text = stringResource(R.string.buddy_list_remove_title),
                     fontWeight = FontWeight.Bold,
                 )
             },
             buttons = {
                 TextButton(onClick = viewModel::dismissRemoveBuddyDialog) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
@@ -145,12 +145,12 @@ fun BuddyListScreen(
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
                 ) {
-                    Text("Remove")
+                    Text(stringResource(R.string.sources_remove))
                 }
             },
         ) {
             Text(
-                text = "Are you sure you want to remove ${buddy.displayName} as a buddy?",
+                text = stringResource(R.string.buddy_list_remove_confirm, buddy.displayName),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -162,24 +162,27 @@ fun BuddyListScreen(
             onDismiss = viewModel::dismissInviteBuddyDialog,
             title = {
                 Text(
-                    text = "Invite Buddy",
+                    text = stringResource(R.string.buddy_list_invite_title),
                     fontWeight = FontWeight.Bold,
                 )
             },
             buttons = {
                 TextButton(onClick = viewModel::dismissInviteBuddyDialog) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = viewModel::confirmInviteBuddy,
                 ) {
-                    Text("Invite")
+                    Text(stringResource(R.string.invite_buddy))
                 }
             },
         ) {
             Text(
-                text = "Invite ${buddy.displayName.ifBlank { "your buddy" }} to your active Together Online session?",
+                text = stringResource(
+                    R.string.buddy_list_invite_confirm,
+                    buddy.displayName.ifBlank { stringResource(R.string.buddy_list_invite_fallback_name) },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -194,7 +197,7 @@ fun BuddyListScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text("Buddies") },
+                title = { Text(stringResource(R.string.buddies)) },
                 navigationIcon = {
                     AtIconButton(
                         onClick = navController::navigateUp,
@@ -243,9 +246,9 @@ fun BuddyListScreen(
                     label = {
                         Text(
                             if (state.buddies.isNotEmpty()) {
-                                "Buddies (${state.buddies.size})"
+                                stringResource(R.string.buddy_list_tab_buddies_count, state.buddies.size)
                             } else {
-                                "Buddies"
+                                stringResource(R.string.buddies)
                             }
                         )
                     },
@@ -262,9 +265,9 @@ fun BuddyListScreen(
                         ) {
                             Text(
                                 if (totalRequests > 0) {
-                                    "Requests ($totalRequests)"
+                                    stringResource(R.string.buddy_list_tab_requests_count, totalRequests)
                                 } else {
-                                    "Requests"
+                                    stringResource(R.string.buddy_list_tab_requests)
                                 }
                             )
                             if (state.incomingRequests.isNotEmpty()) {
@@ -315,8 +318,8 @@ private fun BuddiesTabContent(
 ) {
     if (buddies.isEmpty()) {
         EmptyBuddyState(
-            title = "No buddies yet",
-            subtitle = "Add someone from an active session to save them as a buddy.",
+            title = stringResource(R.string.buddy_list_empty_title),
+            subtitle = stringResource(R.string.buddy_list_empty_subtitle),
             iconResId = R.drawable.multi_user,
         )
     } else {
@@ -372,7 +375,7 @@ private fun BuddiesTabContent(
                         },
                         headlineContent = {
                             Text(
-                                text = buddy.displayName.ifBlank { "Buddy" },
+                                text = buddy.displayName.ifBlank { stringResource(R.string.buddy_list_fallback_name) },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -381,7 +384,7 @@ private fun BuddiesTabContent(
                         },
                         supportingContent = {
                             Text(
-                                text = if (isInSession) "In this session" else "Mutual Buddy",
+                                text = stringResource(if (isInSession) R.string.buddy_list_in_session else R.string.buddy_list_mutual_buddy),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isInSession) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -419,7 +422,7 @@ private fun BuddiesTabContent(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.delete),
-                                        contentDescription = "Remove Buddy",
+                                        contentDescription = stringResource(R.string.buddy_list_remove_title),
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -442,8 +445,8 @@ private fun RequestsTabContent(
 ) {
     if (incomingRequests.isEmpty() && outgoingRequests.isEmpty()) {
         EmptyBuddyState(
-            title = "No pending requests",
-            subtitle = "Incoming and outgoing buddy requests will appear here.",
+            title = stringResource(R.string.buddy_list_requests_empty_title),
+            subtitle = stringResource(R.string.buddy_list_requests_empty_subtitle),
             iconResId = R.drawable.link,
         )
     } else {
@@ -456,7 +459,7 @@ private fun RequestsTabContent(
             if (incomingRequests.isNotEmpty()) {
                 item(key = "header_incoming") {
                     Text(
-                        text = "Incoming Requests (${incomingRequests.size})",
+                        text = stringResource(R.string.buddy_list_incoming_requests_count, incomingRequests.size),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -510,7 +513,7 @@ private fun RequestsTabContent(
                             },
                             headlineContent = {
                                 Text(
-                                    text = request.fromDisplayName.ifBlank { "Unknown User" },
+                                    text = request.fromDisplayName.ifBlank { stringResource(R.string.buddy_list_unknown_user) },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -519,7 +522,7 @@ private fun RequestsTabContent(
                             },
                             supportingContent = {
                                 Text(
-                                    text = "Wants to be buddies",
+                                    text = stringResource(R.string.buddy_list_wants_to_be_buddies),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -540,7 +543,7 @@ private fun RequestsTabContent(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.check),
-                                            contentDescription = "Accept",
+                                            contentDescription = stringResource(R.string.buddy_list_accept),
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
@@ -556,7 +559,7 @@ private fun RequestsTabContent(
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.close),
-                                            contentDescription = "Reject",
+                                            contentDescription = stringResource(R.string.together_reject),
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
@@ -570,7 +573,7 @@ private fun RequestsTabContent(
             if (outgoingRequests.isNotEmpty()) {
                 item(key = "header_outgoing") {
                     Text(
-                        text = "Outgoing Requests (${outgoingRequests.size})",
+                        text = stringResource(R.string.buddy_list_outgoing_requests_count, outgoingRequests.size),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold,
@@ -609,7 +612,7 @@ private fun RequestsTabContent(
                             },
                             headlineContent = {
                                 Text(
-                                    text = request.toDisplayName.ifBlank { "Buddy Request" },
+                                    text = request.toDisplayName.ifBlank { stringResource(R.string.buddy_list_request_fallback_name) },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -618,7 +621,7 @@ private fun RequestsTabContent(
                             },
                             supportingContent = {
                                 Text(
-                                    text = "Pending approval",
+                                    text = stringResource(R.string.buddy_list_pending_approval),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -630,7 +633,7 @@ private fun RequestsTabContent(
                                         contentColor = MaterialTheme.colorScheme.error,
                                     ),
                                 ) {
-                                    Text("Cancel")
+                                    Text(stringResource(R.string.cancel))
                                 }
                             },
                         )

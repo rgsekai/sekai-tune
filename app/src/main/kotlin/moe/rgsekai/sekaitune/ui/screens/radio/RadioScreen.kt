@@ -182,7 +182,7 @@ fun RadioScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Search radio stations") },
+                placeholder = { Text(stringResource(R.string.radio_search_stations)) },
                 singleLine = true,
                 leadingIcon = {
                     Icon(
@@ -195,7 +195,7 @@ fun RadioScreen(
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
                             Icon(
                                 painter = painterResource(R.drawable.close),
-                                contentDescription = "Clear",
+                                contentDescription = stringResource(R.string.clear),
                             )
                         }
                     }
@@ -212,7 +212,7 @@ fun RadioScreen(
                 if (!isSearching && favoriteStations.isNotEmpty()) {
                     item(key = "favorites_header") {
                         Text(
-                            text = "Favorites",
+                            text = stringResource(R.string.radio_favorites),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -249,7 +249,7 @@ fun RadioScreen(
 
                 item(key = "stations_header") {
                     Text(
-                        text = if (isFilteredOrSearching) "Results" else "Top stations",
+                        text = if (isFilteredOrSearching) stringResource(R.string.radio_results) else stringResource(R.string.radio_top_stations),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -280,13 +280,13 @@ fun RadioScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(
-                                    text = errorMessage ?: "Failed to load stations",
+                                    text = errorMessage ?: stringResource(R.string.radio_failed_to_load),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.error,
                                 )
                                 Spacer(Modifier.size(12.dp))
                                 Button(onClick = viewModel::loadStations) {
-                                    Text("Retry")
+                                    Text(stringResource(R.string.retry))
                                 }
                             }
                         }
@@ -301,7 +301,7 @@ fun RadioScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "No stations found",
+                                    text = stringResource(R.string.radio_no_stations_found),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -389,21 +389,21 @@ private fun RadioFilterBar(
             FilterChip(
                 selected = selectedCountry != null,
                 onClick = { onOpenFilter(RadioFilterType.COUNTRY) },
-                label = { Text(selectedCountry ?: "Country") },
+                label = { Text(selectedCountry ?: stringResource(R.string.radio_filter_country)) },
             )
         }
         item(key = "chip_language") {
             FilterChip(
                 selected = selectedLanguage != null,
                 onClick = { onOpenFilter(RadioFilterType.LANGUAGE) },
-                label = { Text(selectedLanguage ?: "Language") },
+                label = { Text(selectedLanguage ?: stringResource(R.string.language_label)) },
             )
         }
         item(key = "chip_genre") {
             FilterChip(
                 selected = selectedGenre != null,
                 onClick = { onOpenFilter(RadioFilterType.GENRE) },
-                label = { Text(selectedGenre ?: "Genre") },
+                label = { Text(selectedGenre ?: stringResource(R.string.radio_filter_genre)) },
             )
         }
         item(key = "chip_sort") {
@@ -411,7 +411,7 @@ private fun RadioFilterBar(
             FilterChip(
                 selected = isCustomSort,
                 onClick = { onOpenFilter(RadioFilterType.SORT) },
-                label = { Text(if (isCustomSort) selectedSort.label else "Sort") },
+                label = { Text(if (isCustomSort) stringResource(selectedSort.labelRes) else stringResource(R.string.radio_filter_sort)) },
             )
         }
         if (hasActiveFilter) {
@@ -419,7 +419,7 @@ private fun RadioFilterBar(
                 FilterChip(
                     selected = false,
                     onClick = onClearFilters,
-                    label = { Text("Clear") },
+                    label = { Text(stringResource(R.string.clear)) },
                     colors = FilterChipDefaults.filterChipColors(
                         labelColor = MaterialTheme.colorScheme.error,
                     ),
@@ -462,10 +462,10 @@ private fun RadioFilterSheet(
         ) {
             Text(
                 text = when (type) {
-                    RadioFilterType.COUNTRY -> "Country"
-                    RadioFilterType.LANGUAGE -> "Language"
-                    RadioFilterType.GENRE -> "Genre"
-                    RadioFilterType.SORT -> "Sort"
+                    RadioFilterType.COUNTRY -> stringResource(R.string.radio_filter_country)
+                    RadioFilterType.LANGUAGE -> stringResource(R.string.language_label)
+                    RadioFilterType.GENRE -> stringResource(R.string.radio_filter_genre)
+                    RadioFilterType.SORT -> stringResource(R.string.radio_filter_sort)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -478,7 +478,7 @@ private fun RadioFilterSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
-                placeholder = { Text("Search") },
+                placeholder = { Text(stringResource(R.string.search)) },
                 singleLine = true,
                 leadingIcon = {
                     Icon(
@@ -489,10 +489,11 @@ private fun RadioFilterSheet(
             )
 
             if (type == RadioFilterType.SORT) {
-                val sortItems = remember(filterQuery) {
+                val sortLabels = RadioSortOrder.entries.associateWith { stringResource(it.labelRes) }
+                val sortItems = remember(filterQuery, sortLabels) {
                     val q = filterQuery.trim()
                     if (q.isEmpty()) RadioSortOrder.entries else RadioSortOrder.entries.filter {
-                        it.label.contains(q, ignoreCase = true)
+                        sortLabels.getValue(it).contains(q, ignoreCase = true)
                     }
                 }
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -506,7 +507,7 @@ private fun RadioFilterSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = sort.label,
+                                text = sortLabels.getValue(sort),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -539,7 +540,7 @@ private fun RadioFilterSheet(
                             )
                             Spacer(Modifier.height(12.dp))
                             Button(onClick = onRetry) {
-                                Text("Retry")
+                                Text(stringResource(R.string.retry))
                             }
                         }
                     }
@@ -659,7 +660,11 @@ private fun RadioStationRow(
                     }
                     if (station.bitrate > 0) {
                         Text(
-                            text = if (shortCountry != null) " · ${station.bitrate} kbps" else "${station.bitrate} kbps",
+                            text = if (shortCountry != null) {
+                                stringResource(R.string.radio_bitrate_with_country, station.bitrate)
+                            } else {
+                                stringResource(R.string.radio_bitrate, station.bitrate)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -673,7 +678,7 @@ private fun RadioStationRow(
         IconButton(onClick = onToggleFavorite) {
             Icon(
                 painter = painterResource(if (isFavorite) R.drawable.favorite else R.drawable.favorite_border),
-                contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
+                contentDescription = stringResource(if (isFavorite) R.string.radio_remove_favorite else R.string.radio_add_favorite),
                 tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
