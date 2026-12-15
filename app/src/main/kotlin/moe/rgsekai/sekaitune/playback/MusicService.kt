@@ -8018,7 +8018,7 @@ class MusicService :
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         if (currentMediaId.startsWith(RadioMediaIdPrefix)) {
             Timber.tag("MusicService").w(error, "Radio playback failed for %s", currentMediaId)
-            Toast.makeText(this@MusicService, "Station is not available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@MusicService, getString(R.string.radio_station_unavailable), Toast.LENGTH_SHORT).show()
             player.stop()
             return
         }

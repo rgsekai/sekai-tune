@@ -75,9 +75,9 @@ fun SupportScreen(
 
     fun copyUpiId() {
         val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboardManager?.setPrimaryClip(ClipData.newPlainText("UPI ID", UPI_ID))
+        clipboardManager?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.support_upi_id_label), UPI_ID))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(context, "UPI ID copied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.support_upi_id_copied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -156,8 +156,8 @@ fun SupportScreen(
                 }
                 item {
                     PreferenceEntry(
-                        title = { Text("UPI") },
-                        description = "$UPI_ID - tap to pay, hold to copy",
+                        title = { Text(stringResource(R.string.support_upi_title)) },
+                        description = stringResource(R.string.support_upi_desc, UPI_ID),
                         icon = { Icon(painterResource(R.drawable.payments), null) },
                         onClick = {
                             try {
@@ -165,7 +165,7 @@ fun SupportScreen(
                                 Log.d("UpiLink", "UPI URI: $uriString")
                                 val uri = Uri.parse(uriString)
                                 val intent = Intent(Intent.ACTION_VIEW, uri)
-                                val chooser = Intent.createChooser(intent, "Pay with")
+                                val chooser = Intent.createChooser(intent, context.getString(R.string.support_pay_with))
                                 context.startActivity(chooser)
                             } catch (e: ActivityNotFoundException) {
                                 copyUpiId()

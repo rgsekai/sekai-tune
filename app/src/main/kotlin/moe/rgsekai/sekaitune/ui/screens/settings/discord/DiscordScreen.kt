@@ -117,7 +117,7 @@ fun DiscordScreen(
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
             } catch (e: Exception) {
-                Toast.makeText(context, "No browser found to sign in", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.discord_no_browser), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -185,7 +185,7 @@ fun DiscordScreen(
                         Spacer(Modifier.size(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = "Rich Presence",
+                                text = stringResource(R.string.discord_rich_presence),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -222,7 +222,7 @@ fun DiscordScreen(
                     Spacer(Modifier.height(14.dp))
                     if (!viewModel.isConfigured) {
                         Text(
-                            text = "Discord Client ID is not configured. Add DISCORD_CLIENT_ID to local.properties.",
+                            text = stringResource(R.string.discord_not_configured_hint),
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(8.dp),
@@ -239,7 +239,7 @@ fun DiscordScreen(
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(10.dp))
                             }
-                            Text("Connect Discord", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.discord_connect), color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         OutlinedButton(
@@ -247,16 +247,16 @@ fun DiscordScreen(
                             modifier = Modifier.fillMaxWidth().height(44.dp),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Text("Disconnect Discord", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.discord_disconnect), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
 
                 if (signedIn) {
                     item {
-                        DiscordSectionTitle("OPTIONS")
+                        DiscordSectionTitle(stringResource(R.string.discord_section_options))
                         DiscordCard {
-                            DiscordCardTitle("Refresh interval")
+                            DiscordCardTitle(stringResource(R.string.discord_refresh_interval))
                             Spacer(Modifier.height(4.dp))
                             DiscordStepSlider(
                                 value = settings.refreshSeconds,
@@ -278,9 +278,9 @@ fun DiscordScreen(
                     }
 
                     item {
-                        DiscordSectionTitle("ACTIVITY")
+                        DiscordSectionTitle(stringResource(R.string.discord_section_activity))
                         DiscordCard {
-                            DiscordCardTitle("Activity type")
+                            DiscordCardTitle(stringResource(R.string.discord_activity_type))
                             Spacer(Modifier.height(8.dp))
                             DiscordSegmented(
                                 options = PresenceKind.entries,
@@ -290,28 +290,28 @@ fun DiscordScreen(
                             )
                         }
                         Spacer(Modifier.height(10.dp))
-                        DiscordTextCard("Activity name", settings.name, { text -> viewModel.edit { copy(name = text) } }, hint = "Sekai Tune")
+                        DiscordTextCard(stringResource(R.string.discord_activity_name), settings.name, { text -> viewModel.edit { copy(name = text) } }, hint = "Sekai Tune")
                     }
 
                     item {
-                        DiscordSectionTitle("STRINGS CUSTOMIZATION")
-                        DiscordNoticeCard("Empty a box to hide that line")
+                        DiscordSectionTitle(stringResource(R.string.discord_section_strings))
+                        DiscordNoticeCard(stringResource(R.string.discord_empty_box_hint))
                         Spacer(Modifier.height(10.dp))
-                        DiscordTextCard("Details string", settings.details, { text -> viewModel.edit { copy(details = text) } })
+                        DiscordTextCard(stringResource(R.string.discord_details_string), settings.details, { text -> viewModel.edit { copy(details = text) } })
                         Spacer(Modifier.height(10.dp))
-                        DiscordTextCard("State string", settings.state, { text -> viewModel.edit { copy(state = text) } })
+                        DiscordTextCard(stringResource(R.string.discord_state_string), settings.state, { text -> viewModel.edit { copy(state = text) } })
                         Spacer(Modifier.height(10.dp))
-                        DiscordTextCard("Large image hover text", settings.largeText, { text -> viewModel.edit { copy(largeText = text) } })
+                        DiscordTextCard(stringResource(R.string.discord_large_image_text), settings.largeText, { text -> viewModel.edit { copy(largeText = text) } })
                         Spacer(Modifier.height(10.dp))
-                        DiscordTextCard("Small image hover text", settings.smallText, { text -> viewModel.edit { copy(smallText = text) } })
+                        DiscordTextCard(stringResource(R.string.discord_small_image_text), settings.smallText, { text -> viewModel.edit { copy(smallText = text) } })
                         Spacer(Modifier.height(10.dp))
                         DiscordPlaceholderCard()
                     }
 
                     item {
-                        DiscordSectionTitle("IMAGES")
+                        DiscordSectionTitle(stringResource(R.string.discord_section_images))
                         DiscordImageSourceCard(
-                            title = "Small image source",
+                            title = stringResource(R.string.discord_small_image_source),
                             selected = settings.smallImage,
                             options = PresenceImage.ForSmall,
                             onSelect = { image -> viewModel.edit { copy(smallImage = image) } },
@@ -320,7 +320,7 @@ fun DiscordScreen(
                         )
                         Spacer(Modifier.height(10.dp))
                         DiscordImageSourceCard(
-                            title = "Big image source",
+                            title = stringResource(R.string.discord_big_image_source),
                             selected = settings.largeImage,
                             options = PresenceImage.ForLarge,
                             onSelect = { image -> viewModel.edit { copy(largeImage = image) } },
@@ -328,13 +328,13 @@ fun DiscordScreen(
                     }
 
                     item {
-                        DiscordSectionTitle("BUTTONS")
-                        DiscordButtonCard("1st button", settings.button1) { button -> viewModel.edit { copy(button1 = button) } }
+                        DiscordSectionTitle(stringResource(R.string.discord_section_buttons))
+                        DiscordButtonCard(stringResource(R.string.discord_first_button), settings.button1) { button -> viewModel.edit { copy(button1 = button) } }
                         Spacer(Modifier.height(10.dp))
-                        DiscordButtonCard("2nd button", settings.button2) { button -> viewModel.edit { copy(button2 = button) } }
+                        DiscordButtonCard(stringResource(R.string.discord_second_button), settings.button2) { button -> viewModel.edit { copy(button2 = button) } }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Discord only shows buttons to other users, never on your own profile.",
+                            text = stringResource(R.string.discord_buttons_visibility_note),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(start = 4.dp),
@@ -360,6 +360,7 @@ fun DiscordScreen(
     }
 }
 
+@Composable
 private fun statusLine(
     configured: Boolean,
     signedIn: Boolean,
@@ -367,13 +368,13 @@ private fun statusLine(
     connection: PresenceConnection,
     login: DiscordLogin,
 ): String = when {
-    !configured -> "Not configured in this build"
-    login == DiscordLogin.Finishing -> "Signing in…"
-    !signedIn -> "Log in below to connect"
-    !enabled -> "Presence is disabled"
-    connection == PresenceConnection.Live -> "Live on Discord profile"
-    connection == PresenceConnection.Connecting -> "Connecting to Discord…"
-    connection == PresenceConnection.Retrying -> "Can't reach Discord. Retrying…"
-    else -> "Ready (idle)"
+    !configured -> stringResource(R.string.discord_status_not_configured)
+    login == DiscordLogin.Finishing -> stringResource(R.string.discord_status_signing_in)
+    !signedIn -> stringResource(R.string.discord_status_login_prompt)
+    !enabled -> stringResource(R.string.discord_status_disabled)
+    connection == PresenceConnection.Live -> stringResource(R.string.discord_status_live)
+    connection == PresenceConnection.Connecting -> stringResource(R.string.discord_status_connecting)
+    connection == PresenceConnection.Retrying -> stringResource(R.string.discord_status_retrying)
+    else -> stringResource(R.string.discord_status_ready)
 }
 

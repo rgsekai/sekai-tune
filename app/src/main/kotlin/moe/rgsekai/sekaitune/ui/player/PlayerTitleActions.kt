@@ -16,6 +16,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.ui.component.BottomSheetState
 
@@ -77,15 +78,15 @@ fun rememberPlayerTitleActions(
             },
             onCopyTitle = {
                 clipboardManager.setPrimaryClip(
-                    ClipData.newPlainText("Copied Title", mediaMetadata.title),
+                    ClipData.newPlainText(context.getString(R.string.player_copied_title), mediaMetadata.title),
                 )
-                Toast.makeText(context, "Copied Title", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.player_copied_title), Toast.LENGTH_SHORT).show()
             },
             onCopyArtists = {
                 clipboardManager.setPrimaryClip(
-                    ClipData.newPlainText("Copied Artist", artistLine),
+                    ClipData.newPlainText(context.getString(R.string.player_copied_artist), artistLine),
                 )
-                Toast.makeText(context, "Copied Artist", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.player_copied_artist), Toast.LENGTH_SHORT).show()
             },
         )
     }

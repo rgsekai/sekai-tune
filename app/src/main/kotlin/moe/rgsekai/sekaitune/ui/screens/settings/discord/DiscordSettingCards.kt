@@ -56,12 +56,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.discord.PresenceButton
 import moe.rgsekai.sekaitune.discord.PresenceButtonTarget
 import moe.rgsekai.sekaitune.discord.PresenceImage
@@ -195,7 +197,7 @@ internal fun DiscordTextCard(
     title: String,
     value: String,
     onValueChange: (String) -> Unit,
-    hint: String = "Hidden",
+    hint: String = stringResource(R.string.discord_hint_hidden),
 ) {
     DiscordCard {
         DiscordCardTitle(title)
@@ -399,7 +401,7 @@ internal fun DiscordImageSourceCard(
         )
         if (selected.isRotating && spin != null && onSpinChange != null) {
             Spacer(Modifier.height(10.dp))
-            FieldLabel("Speed")
+            FieldLabel(stringResource(R.string.discord_label_speed))
             DiscordStepSlider(
                 value = spin.secondsPerTurn,
                 values = (PresenceSettings.MinSpinSeconds..PresenceSettings.MaxSpinSeconds).toList(),
@@ -407,7 +409,7 @@ internal fun DiscordImageSourceCard(
                 onValueChange = { onSpinChange(spin.copy(secondsPerTurn = it)) },
             )
             Spacer(Modifier.height(6.dp))
-            FieldLabel("FPS")
+            FieldLabel(stringResource(R.string.discord_label_fps))
             DiscordStepSlider(
                 value = spin.fps,
                 values = PresenceSettings.SpinFpsSteps,
@@ -426,13 +428,13 @@ internal fun DiscordButtonCard(
 ) {
     DiscordCard {
         DiscordCardTitle(title)
-        FieldLabel("Label")
+        FieldLabel(stringResource(R.string.discord_label_button_text))
         DiscordTextField(
             value = button.text,
             onValueChange = { onChange(button.copy(text = it)) },
-            hint = "No button",
+            hint = stringResource(R.string.discord_hint_no_button),
         )
-        FieldLabel("Target URL")
+        FieldLabel(stringResource(R.string.discord_label_target_url))
         DiscordDropdown(
             selected = button.target,
             options = PresenceButtonTarget.entries,
@@ -446,7 +448,7 @@ internal fun DiscordButtonCard(
 @Composable
 internal fun DiscordPlaceholderCard() {
     DiscordCard {
-        Text("Placeholders", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.discord_placeholders_title), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         PresenceText.Placeholders.forEach { (placeholder, meaning) ->
             Text(

@@ -1057,6 +1057,81 @@
     <!-- Batch 2: AOD Lockscreen Notification -->
     <string name="aod_lockscreen_notification_title">AOD Lockscreen</string>
     <string name="aod_lockscreen_notification_channel_desc">Full-screen lockscreen takeover for AOD</string>
+
+    <!-- Final Pass: Support -->
+    <string name="support_upi_id_label">UPI ID</string>
+    <string name="support_upi_id_copied">UPI ID copied</string>
+    <string name="support_upi_title">UPI</string>
+    <string name="support_upi_desc">%1$s - tap to pay, hold to copy</string>
+    <string name="support_pay_with">Pay with</string>
+
+    <!-- Final Pass: Discord RPC -->
+    <string name="discord_no_browser">No browser found to sign in</string>
+    <string name="discord_rich_presence">Rich Presence</string>
+    <string name="discord_not_configured_hint">Discord Client ID is not configured. Add DISCORD_CLIENT_ID to local.properties.</string>
+    <string name="discord_connect">Connect Discord</string>
+    <string name="discord_disconnect">Disconnect Discord</string>
+    <string name="discord_section_options">OPTIONS</string>
+    <string name="discord_refresh_interval">Refresh interval</string>
+    <string name="discord_section_activity">ACTIVITY</string>
+    <string name="discord_activity_type">Activity type</string>
+    <string name="discord_activity_name">Activity name</string>
+    <string name="discord_section_strings">STRINGS CUSTOMIZATION</string>
+    <string name="discord_empty_box_hint">Empty a box to hide that line</string>
+    <string name="discord_details_string">Details string</string>
+    <string name="discord_state_string">State string</string>
+    <string name="discord_large_image_text">Large image hover text</string>
+    <string name="discord_small_image_text">Small image hover text</string>
+    <string name="discord_section_images">IMAGES</string>
+    <string name="discord_small_image_source">Small image source</string>
+    <string name="discord_big_image_source">Big image source</string>
+    <string name="discord_section_buttons">BUTTONS</string>
+    <string name="discord_first_button">1st button</string>
+    <string name="discord_second_button">2nd button</string>
+    <string name="discord_buttons_visibility_note">Discord only shows buttons to other users, never on your own profile.</string>
+    <string name="discord_status_not_configured">Not configured in this build</string>
+    <string name="discord_status_signing_in">Signing in…</string>
+    <string name="discord_status_login_prompt">Log in below to connect</string>
+    <string name="discord_status_disabled">Presence is disabled</string>
+    <string name="discord_status_live">Live on Discord profile</string>
+    <string name="discord_status_connecting">Connecting to Discord…</string>
+    <string name="discord_status_retrying">Can\'t reach Discord. Retrying…</string>
+    <string name="discord_status_ready">Ready (idle)</string>
+    <string name="discord_hint_hidden">Hidden</string>
+    <string name="discord_label_speed">Speed</string>
+    <string name="discord_label_fps">FPS</string>
+    <string name="discord_label_button_text">Label</string>
+    <string name="discord_hint_no_button">No button</string>
+    <string name="discord_label_target_url">Target URL</string>
+    <string name="discord_placeholders_title">Placeholders</string>
+    <string name="discord_avatar_desc">Discord avatar</string>
+
+    <!-- Final Pass: Menus, Downloads, Player & Radio -->
+    <string name="playlist_webdav_local_only">WebDAV songs can only be added to local playlists</string>
+    <string name="action_save_to_device">Save to Device</string>
+    <string name="download_exporting_music_folder">Exporting to Music folder...</string>
+    <string name="download_batch_saved_partial">Saved %1$d of %2$d songs — %3$d uploaded track(s) had no matching public version</string>
+    <string name="queue_selection_title">Selection</string>
+    <string name="player_fullscreen">Full screen</string>
+    <string name="player_video_mode">Video mode</string>
+    <string name="player_exit_video_mode">Exit video mode</string>
+    <string name="download_action_resume">Resume</string>
+    <string name="download_paused_title">Paused: %1$s</string>
+    <string name="download_paused_subtitle">%1$s • Download paused (%2$d%%)</string>
+    <string name="download_retry_failed_title">Retry failed downloads</string>
+    <plurals name="download_retry_failed_message">
+        <item quantity="one">Retry 1 failed song and add back to the download queue?</item>
+        <item quantity="other">Retry %1$d failed songs and add back to the download queue?</item>
+    </plurals>
+    <string name="radio_station_unavailable">Station is not available</string>
+    <string name="player_copied_title">Copied Title</string>
+    <string name="player_copied_artist">Copied Artist</string>
+    <string name="player_now_playing">Now Playing</string>
+    <string name="player_continue_playing">Continue Playing</string>
+    <string name="player_queue_from">Queue from %1$s</string>
+    <string name="action_collapse">Collapse</string>
+    <string name="action_repeat">Repeat</string>
+    <string name="player_playback_speed">Playback speed</string>
 </resources>
 
 

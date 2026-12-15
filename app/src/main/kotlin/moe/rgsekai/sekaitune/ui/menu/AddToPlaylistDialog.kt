@@ -254,7 +254,7 @@ fun AddToPlaylistDialog(
             val webDavSongs = requestedSongIds.filter { it.startsWith("webdav:") }
             if (webDavSongs.isNotEmpty()) {
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "WebDAV songs can only be added to local playlists", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, context.getString(R.string.playlist_webdav_local_only), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
             val syncableSongIds = requestedSongIds.filterNot { it.startsWith("webdav:") }

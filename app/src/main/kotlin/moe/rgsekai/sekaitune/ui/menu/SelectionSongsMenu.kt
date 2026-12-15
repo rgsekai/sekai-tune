@@ -296,7 +296,7 @@ fun SelectionSongMenu(
                                         onDismiss()
                                         playerConnection.playQueue(
                                             ListQueue(
-                                                title = "Selection",
+                                                title = context.getString(R.string.queue_selection_title),
                                                 items = songSelection.map { it.toMediaItem() },
                                             ),
                                         )
@@ -319,7 +319,7 @@ fun SelectionSongMenu(
                                         onDismiss()
                                         playerConnection.playQueue(
                                             ListQueue(
-                                                title = "Selection",
+                                                title = context.getString(R.string.queue_selection_title),
                                                 items = songSelection.shuffled().map { it.toMediaItem() },
                                             ),
                                         )
@@ -628,7 +628,7 @@ fun SelectionSongMenu(
                     )
 
                     ListItem(
-                        headlineContent = { Text("Save to Device") },
+                        headlineContent = { Text(stringResource(R.string.action_save_to_device)) },
                         leadingContent = {
                             Icon(
                                 painter = painterResource(id = R.drawable.download),
@@ -647,7 +647,7 @@ fun SelectionSongMenu(
                                     val batchItems = ArrayList<moe.rgsekai.sekaitune.download.QueuedDeviceDownload>(itemsToProcess.size)
                                     for (i in 0 until itemsToProcess.size) {
                                         val song = itemsToProcess[i]
-                                        val artistName = song.toMediaItem().mediaMetadata.artist?.toString() ?: "Unknown Artist"
+                                        val artistName = song.toMediaItem().mediaMetadata.artist?.toString() ?: context.applicationContext.getString(R.string.download_unknown_artist)
                                         var targetSongId = song.id
                                         if (song.song.isUploaded) {
                                             when (val result = resolveUploadedCatalogMatchUseCase(song.song, song.artists)) {
@@ -685,11 +685,11 @@ fun SelectionSongMenu(
                                             if (skippedCount > 0) {
                                                 Toast.makeText(
                                                     context.applicationContext,
-                                                    "Saved $enqueuedCount of ${itemsToProcess.size} songs — $skippedCount uploaded track(s) had no matching public version",
+                                                    context.applicationContext.getString(R.string.download_batch_saved_partial, enqueuedCount, itemsToProcess.size, skippedCount),
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                             } else {
-                                                Toast.makeText(context.applicationContext, "Exporting to Music folder...", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     } else if (skippedCount > 0) {
@@ -1030,7 +1030,7 @@ fun SelectionMediaMetadataMenu(
                                         onDismiss()
                                         playerConnection.playQueue(
                                             ListQueue(
-                                                title = "Selection",
+                                                title = context.getString(R.string.queue_selection_title),
                                                 items = songSelection.map { it.toMediaItem() },
                                             ),
                                         )
@@ -1053,7 +1053,7 @@ fun SelectionMediaMetadataMenu(
                                         onDismiss()
                                         playerConnection.playQueue(
                                             ListQueue(
-                                                title = "Selection",
+                                                title = context.getString(R.string.queue_selection_title),
                                                 items = songSelection.shuffled().map { it.toMediaItem() },
                                             ),
                                         )
@@ -1367,7 +1367,7 @@ fun SelectionMediaMetadataMenu(
                     )
 
                     ListItem(
-                        headlineContent = { Text("Save to Device") },
+                        headlineContent = { Text(stringResource(R.string.action_save_to_device)) },
                         leadingContent = {
                             Icon(
                                 painter = painterResource(id = R.drawable.download),
@@ -1387,7 +1387,7 @@ fun SelectionMediaMetadataMenu(
 
                                     for (i in 0 until itemsToProcess.size) {
                                         val song = itemsToProcess[i]
-                                        val artistName = song.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
+                                        val artistName = song.artists.joinToString(", ") { it.name }.ifEmpty { context.applicationContext.getString(R.string.download_unknown_artist) }
                                         var targetSongId = song.id
                                         if (song.isUploaded) {
                                             val songEntity = song.toSongEntity()
@@ -1428,11 +1428,11 @@ fun SelectionMediaMetadataMenu(
                                             if (skippedCount > 0) {
                                                 Toast.makeText(
                                                     context.applicationContext,
-                                                    "Saved $enqueuedCount of ${itemsToProcess.size} songs — $skippedCount uploaded track(s) had no matching public version",
+                                                    context.applicationContext.getString(R.string.download_batch_saved_partial, enqueuedCount, itemsToProcess.size, skippedCount),
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                             } else {
-                                                Toast.makeText(context.applicationContext, "Exporting to Music folder...", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     } else if (skippedCount > 0) {
