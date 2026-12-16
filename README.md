@@ -213,7 +213,7 @@ Sekai Tune belongs to everyone. Help us localize the experience for your region.
 
 <p align="center">
   <a href="https://hosted.weblate.org/engage/sekai-tune/">
-    <img src="https://hosted.weblate.org/widget/sekai-tune/multi-auto.svg" alt="Translation status">
+    <img src="docs/assets/translation-status.svg" width="100%" alt="Translation status">
   </a>
 </p>
 
