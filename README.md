@@ -199,7 +199,6 @@ Sekai Tune is free, open-source software developed in personal time. If you enjo
 
 <img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
-<!-- TODO: confirm the Weblate project slug after registration -->
 ## 🌍 Globalization
 
 Sekai Tune belongs to everyone. Help us localize the experience for your region.
