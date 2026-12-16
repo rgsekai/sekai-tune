@@ -2,7 +2,7 @@ name: Reference Clients Watch
 
 on:
   schedule:
-    - cron: '0 */12 * * *'
+    - cron: '0 0 * * *'
   workflow_dispatch:
     inputs:
       create_pr:

@@ -2,7 +2,7 @@ name: Update README Download Count
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 0 * * *'
   release:
     types: [published, released]
   workflow_dispatch:
