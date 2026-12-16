@@ -9,6 +9,10 @@ on:
         description: 'Create an auto-PR for YouTubeClient version updates (from Echo-Music)'
         type: boolean
         default: false
+      always_email:
+        description: 'Send summary email even if no commits happened in the last 24h'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -96,10 +100,10 @@ jobs:
           fi
 
       - name: Send Email Notification
-        if: steps.watch.outputs.has_alerts == 'true' || (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true')
+        if: steps.watch.outputs.has_alerts == 'true' || (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') || inputs.always_email == true
         env:
-          EMAIL_SUBJECT: ${{ (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') && '[Sekai Tune] Reference Client PR Ready' || '[Sekai Tune] Reference Client Playback Activity' }}
-          CANARY_STATUS: ${{ (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') && format('PR Created ({0})', steps.pr.outputs.pr_url) || 'Reference Client Commits Detected' }}
+          EMAIL_SUBJECT: ${{ (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') && '[Sekai Tune] Reference Client PR Ready' || (steps.watch.outputs.has_alerts == 'true' && '[Sekai Tune] New Reference Client Playback Commits' || '[Sekai Tune] Reference Client Watch Summary') }}
+          CANARY_STATUS: ${{ (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') && format('PR Created ({0})', steps.pr.outputs.pr_url) || (steps.watch.outputs.has_alerts == 'true' && 'New Playback Commits Detected' || 'No New Commits in Last 24h (Summary Attached)') }}
           CANARY_REPORT_PATH: ${{ runner.temp }}/sync_report.md
           SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}

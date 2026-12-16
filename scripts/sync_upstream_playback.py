@@ -15,9 +15,21 @@ TOML_PATH = "gradle/libs.versions.toml"
 YT_CLIENT_PATH = "core/src/main/kotlin/moe/rgsekai/sekaitune/innertube/models/YouTubeClient.kt"
 
 WATCHED_REPOS = [
-    ("rukamori/ArchiveTune", ["YTPlayerUtils.kt", "ResolveAudioStreamUseCase.kt", "StreamClientUtils.kt"]),
-    ("EchoMusicApp/Echo-Music", ["YTPlayerUtils.kt", "InnerTubeXResolver.kt", "YouTubeClient.kt", "InnerTube.kt"]),
-    ("kushagrasinghx/BitChord", ["AndroidStreamHooks.kt", "PoTokenWebView.kt"]),
+    ("rukamori/ArchiveTune", [
+        "app/src/main/kotlin/moe/rukamori/archivetune/utils/YTPlayerUtils.kt",
+        "app/src/main/kotlin/moe/rukamori/archivetune/playback/stream/ResolveAudioStreamUseCase.kt",
+        "app/src/main/kotlin/moe/rukamori/archivetune/utils/StreamClientUtils.kt",
+    ]),
+    ("EchoMusicApp/Echo-Music", [
+        "app/src/main/kotlin/com/music/echo/utils/YTPlayerUtils.kt",
+        "app/src/main/kotlin/com/music/echo/utils/InnerTubeXResolver.kt",
+        "innertube/src/main/kotlin/com/music/innertube/models/YouTubeClient.kt",
+        "innertube/src/main/kotlin/com/music/innertube/InnerTube.kt",
+    ]),
+    ("kushagrasinghx/BitChord", [
+        "app/src/main/java/com/music/bitchord/data/innertube/AndroidStreamHooks.kt",
+        "app/src/main/java/com/music/bitchord/data/innertube/potoken/PoTokenWebView.kt",
+    ]),
 ]
 
 
@@ -132,18 +144,36 @@ def sync_youtube_clients(changes: list[str]) -> None:
             f.write(new_local)
 
 
-def check_upstream_commits(alerts: list[str]) -> None:
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for repo, watched_files in WATCHED_REPOS:
-        try:
-            commits = gh_json(f"repos/{repo}/commits?since={since}&per_page=15")
-            for c in commits:
+def check_upstream_commits(alerts: list[str], summaries: list[str]) -> None:
+    since_dt = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
+    since = since_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    for repo, watched_paths in WATCHED_REPOS:
+        repo_recent: list[str] = []
+        latest_by_file: list[str] = []
+        seen_shas: set[str] = set()
+
+        for path in watched_paths:
+            try:
+                commits = gh_json(f"repos/{repo}/commits?path={path}&per_page=1")
+                if not commits:
+                    continue
+                c = commits[0]
                 sha = c["sha"][:7]
+                date = c["commit"]["committer"]["date"][:10]
                 msg = c["commit"]["message"].splitlines()[0]
-                if any(kw in msg.lower() for kw in ("yt", "youtube", "innertube", "stream", "player", "playback", "potoken", "cipher", "client")):
-                    alerts.append(f"- **{repo}** [`{sha}`]({c['html_url']}): {msg}")
-        except Exception as e:
-            print(f"Warning: commit watch failed for {repo}: {e}", file=sys.stderr)
+                fname = path.split("/")[-1]
+                latest_by_file.append(f"  - `{fname}` ({date}) [`{sha}`]({c['html_url']}): {msg}")
+                if sha not in seen_shas and c["commit"]["committer"]["date"] >= since:
+                    seen_shas.add(sha)
+                    repo_recent.append(f"- **{repo}** (`{fname}`) [`{sha}`]({c['html_url']}): {msg}")
+            except Exception as e:
+                print(f"Warning: path watch failed for {repo} {path}: {e}", file=sys.stderr)
+
+        alerts.extend(repo_recent)
+        if latest_by_file:
+            summaries.append(f"**{repo}**")
+            summaries.extend(latest_by_file)
+            summaries.append("")
 
 
 def set_output(name: str, val: str) -> None:
@@ -168,13 +198,14 @@ def main() -> int:
 
     changes: list[str] = []
     alerts: list[str] = []
+    summaries: list[str] = []
 
     if args.sync_extractors:
         sync_extractors(changes)
     if args.sync_clients:
         sync_youtube_clients(changes)
     if args.watch_clients:
-        check_upstream_commits(alerts)
+        check_upstream_commits(alerts, summaries)
 
     lines = ["## Playback Sync Report", ""]
     if changes:
@@ -182,10 +213,13 @@ def main() -> int:
         lines.extend(changes)
         lines.append("")
     if alerts:
-        lines.append("### Recent Reference Client Commits (Last 24h)")
+        lines.append("### New Playback Commits (Last 24h)")
         lines.extend(alerts)
         lines.append("")
-    if not changes and not alerts:
+    if summaries:
+        lines.append("### Latest Playback File Activity per Reference Client")
+        lines.extend(summaries)
+    if not changes and not alerts and not summaries:
         lines.append("No new updates or reference client playback commits found.")
 
     report = "\n".join(lines)
