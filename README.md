@@ -209,6 +209,8 @@ Sekai Tune belongs to everyone. Help us localize the experience for your region.
   </a>
 </p>
 
+> **How to translate:** Open [Weblate](https://hosted.weblate.org/engage/sekai-tune/), pick a component and language (or start a new one), and submit your translations — Weblate syncs them back via pull requests. Please read the [translation guidelines](CONTRIBUTING.md#translating) before contributing.
+
 <p align="center">
   <a href="https://hosted.weblate.org/engage/sekai-tune/">
     <img src="https://hosted.weblate.org/widget/sekai-tune/multi-auto.svg" alt="Translation status">
