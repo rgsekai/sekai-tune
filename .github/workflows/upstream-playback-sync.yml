@@ -1,4 +1,4 @@
-name: Upstream Playback Sync
+name: Sekai Tune Native Playback Sync
 
 on:
   schedule:
@@ -23,12 +23,12 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Check upstream extractors & playback clients
+      - name: Check Sekai Tune native extractor dependencies
         id: sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SYNC_REPORT_PATH: ${{ runner.temp }}/sync_report.md
-        run: python3 scripts/sync_upstream_playback.py
+        run: python3 scripts/sync_upstream_playback.py --sync-extractors
 
       - name: Set up JDK 21
         if: steps.sync.outputs.has_changes == 'true'
@@ -71,12 +71,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          BRANCH="auto/upstream-playback-sync"
+          BRANCH="auto/native-extractor-sync"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add gradle/libs.versions.toml core/src/main/kotlin/moe/rgsekai/sekaitune/innertube/models/YouTubeClient.kt
-          git commit -m "chore(playback): sync upstream extractors and YouTube clients"
+          git add gradle/libs.versions.toml
+          git commit -m "chore(playback): sync native extractor dependencies"
           git push --force-with-lease origin "$BRANCH"
 
           BODY_FILE="${{ runner.temp }}/pr_body.md"
@@ -99,16 +99,16 @@ jobs:
             PR_URL=$(gh pr create \
               --base main \
               --head "$BRANCH" \
-              --title "chore(playback): sync upstream extractors & YouTube clients" \
+              --title "chore(playback): sync native extractor dependencies" \
               --body-file "$BODY_FILE")
             echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Send Email Notification
-        if: steps.sync.outputs.has_changes == 'true' || steps.sync.outputs.has_alerts == 'true'
+        if: steps.sync.outputs.has_changes == 'true'
         env:
-          EMAIL_SUBJECT: ${{ steps.sync.outputs.has_changes == 'true' && '[Sekai Tune] Upstream Playback PR Ready' || '[Sekai Tune] Upstream Playback Activity Detected' }}
-          CANARY_STATUS: ${{ steps.sync.outputs.has_changes == 'true' && format('PR Created ({0})', steps.pr.outputs.pr_url) || 'Upstream Commits Detected' }}
+          EMAIL_SUBJECT: "[Sekai Tune] Native Extractor Sync PR Ready"
+          CANARY_STATUS: ${{ format('PR Created ({0})', steps.pr.outputs.pr_url) }}
           CANARY_REPORT_PATH: ${{ runner.temp }}/sync_report.md
           SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}

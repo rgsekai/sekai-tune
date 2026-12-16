@@ -154,24 +154,39 @@ def set_output(name: str, val: str) -> None:
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sync-extractors", action="store_true")
+    parser.add_argument("--sync-clients", action="store_true")
+    parser.add_argument("--watch-clients", action="store_true")
+    args = parser.parse_args()
+
+    # Default if no flags: native extractors only
+    if not (args.sync_extractors or args.sync_clients or args.watch_clients):
+        args.sync_extractors = True
+
     changes: list[str] = []
     alerts: list[str] = []
 
-    sync_extractors(changes)
-    sync_youtube_clients(changes)
-    check_upstream_commits(alerts)
+    if args.sync_extractors:
+        sync_extractors(changes)
+    if args.sync_clients:
+        sync_youtube_clients(changes)
+    if args.watch_clients:
+        check_upstream_commits(alerts)
 
-    lines = ["## Upstream Playback Sync Report", ""]
+    lines = ["## Playback Sync Report", ""]
     if changes:
-        lines.append("### Dependency / Client Updates")
+        lines.append("### Updates")
         lines.extend(changes)
         lines.append("")
     if alerts:
-        lines.append("### Recent Upstream Playback Commits (Last 24h)")
+        lines.append("### Recent Reference Client Commits (Last 24h)")
         lines.extend(alerts)
         lines.append("")
     if not changes and not alerts:
-        lines.append("No new extractor updates or upstream playback commits found.")
+        lines.append("No new updates or reference client playback commits found.")
 
     report = "\n".join(lines)
     print(report)
