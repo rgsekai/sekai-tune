@@ -1,0 +1,118 @@
+name: Upstream Playback Sync
+
+on:
+  schedule:
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check upstream extractors & playback clients
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYNC_REPORT_PATH: ${{ runner.temp }}/sync_report.md
+        run: python3 scripts/sync_upstream_playback.py
+
+      - name: Set up JDK 21
+        if: steps.sync.outputs.has_changes == 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set Up Gradle
+        if: steps.sync.outputs.has_changes == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Create google-services.json
+        if: steps.sync.outputs.has_changes == 'true'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+
+      - name: Verify Kotlin compilation
+        if: steps.sync.outputs.has_changes == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:compileKotlin :app:compileGmsMobileArm64DebugKotlin
+
+      - name: Run Playback Canary on updated code
+        if: steps.sync.outputs.has_changes == 'true'
+        continue-on-error: true
+        env:
+          CANARY_REPORT_PATH: ${{ runner.temp }}/canary_report.txt
+        run: python3 scripts/playback_canary.py
+
+      - name: Create or update Pull Request
+        if: steps.sync.outputs.has_changes == 'true'
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="auto/upstream-playback-sync"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add gradle/libs.versions.toml core/src/main/kotlin/moe/rgsekai/sekaitune/innertube/models/YouTubeClient.kt
+          git commit -m "chore(playback): sync upstream extractors and YouTube clients"
+          git push --force-with-lease origin "$BRANCH"
+
+          BODY_FILE="${{ runner.temp }}/pr_body.md"
+          cat "${{ runner.temp }}/sync_report.md" > "$BODY_FILE"
+          if [ -f "${{ runner.temp }}/canary_report.txt" ]; then
+            {
+              echo ""
+              echo "### Playback Canary"
+              echo '```text'
+              cat "${{ runner.temp }}/canary_report.txt"
+              echo '```'
+            } >> "$BODY_FILE"
+          fi
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json url -q '.[0].url')
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --body-file "$BODY_FILE"
+            echo "pr_url=$EXISTING_PR" >> "$GITHUB_OUTPUT"
+          else
+            PR_URL=$(gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(playback): sync upstream extractors & YouTube clients" \
+              --body-file "$BODY_FILE")
+            echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send Email Notification
+        if: steps.sync.outputs.has_changes == 'true' || steps.sync.outputs.has_alerts == 'true'
+        env:
+          EMAIL_SUBJECT: ${{ steps.sync.outputs.has_changes == 'true' && '[Sekai Tune] Upstream Playback PR Ready' || '[Sekai Tune] Upstream Playback Activity Detected' }}
+          CANARY_STATUS: ${{ steps.sync.outputs.has_changes == 'true' && format('PR Created ({0})', steps.pr.outputs.pr_url) || 'Upstream Commits Detected' }}
+          CANARY_REPORT_PATH: ${{ runner.temp }}/sync_report.md
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: python3 scripts/send_canary_email.py

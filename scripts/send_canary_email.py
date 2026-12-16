@@ -35,11 +35,11 @@ def main() -> int:
             report = f.read()
 
     msg = EmailMessage()
-    msg["Subject"] = f"[Sekai Tune] Playback Canary {status}"
+    msg["Subject"] = os.environ.get("EMAIL_SUBJECT", "").strip() or f"[Sekai Tune] Playback Canary {status}"
     msg["From"] = smtp_user
     msg["To"] = email_to
     msg.set_content(
-        f"Sekai Tune Playback Canary status: {status}\n"
+        f"Status: {status}\n"
         f"Workflow run: {run_url}\n\n"
         f"{report}\n"
     )
