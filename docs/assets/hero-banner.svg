@@ -98,11 +98,11 @@
       /* ODOMETER_CSS_START */
       @keyframes rollPos0 { 0% { transform: translateY(0px); } 100% { transform: translateY(-512px); } }
       .d-pos-0 { animation: rollPos0 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.0s forwards; }
-      @keyframes rollPos1 { 0% { transform: translateY(0px); } 100% { transform: translateY(-256px); } }
+      @keyframes rollPos1 { 0% { transform: translateY(0px); } 100% { transform: translateY(-320px); } }
       .d-pos-1 { animation: rollPos1 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards; }
-      @keyframes rollPos2 { 0% { transform: translateY(0px); } 100% { transform: translateY(0px); } }
+      @keyframes rollPos2 { 0% { transform: translateY(0px); } 100% { transform: translateY(-320px); } }
       .d-pos-2 { animation: rollPos2 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
-      @keyframes rollPos3 { 0% { transform: translateY(0px); } 100% { transform: translateY(-384px); } }
+      @keyframes rollPos3 { 0% { transform: translateY(0px); } 100% { transform: translateY(-320px); } }
       .d-pos-3 { animation: rollPos3 2.0s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards; }
       /* ODOMETER_CSS_END */
 
@@ -215,9 +215,9 @@
         <g transform="translate(620, 48)" clip-path="url(#digitClip)" class="font-main" font-size="56" font-weight="800" fill="#111827">
         <g class="d-pos-0"><text x="0.0" y="52">0</text><text x="0.0" y="116">1</text><text x="0.0" y="180">2</text><text x="0.0" y="244">3</text><text x="0.0" y="308">4</text><text x="0.0" y="372">5</text><text x="0.0" y="436">6</text><text x="0.0" y="500">7</text><text x="0.0" y="564">8</text></g>
         <text x="35.0" y="52" fill="#0284C7">,</text>
-        <g class="d-pos-1"><text x="53.0" y="52">0</text><text x="53.0" y="116">1</text><text x="53.0" y="180">2</text><text x="53.0" y="244">3</text><text x="53.0" y="308">4</text></g>
-        <g class="d-pos-2"><text x="88.0" y="52">0</text></g>
-        <g class="d-pos-3"><text x="123.0" y="52">0</text><text x="123.0" y="116">1</text><text x="123.0" y="180">2</text><text x="123.0" y="244">3</text><text x="123.0" y="308">4</text><text x="123.0" y="372">5</text><text x="123.0" y="436">6</text></g>
+        <g class="d-pos-1"><text x="53.0" y="52">0</text><text x="53.0" y="116">1</text><text x="53.0" y="180">2</text><text x="53.0" y="244">3</text><text x="53.0" y="308">4</text><text x="53.0" y="372">5</text></g>
+        <g class="d-pos-2"><text x="88.0" y="52">0</text><text x="88.0" y="116">1</text><text x="88.0" y="180">2</text><text x="88.0" y="244">3</text><text x="88.0" y="308">4</text><text x="88.0" y="372">5</text></g>
+        <g class="d-pos-3"><text x="123.0" y="52">0</text><text x="123.0" y="116">1</text><text x="123.0" y="180">2</text><text x="123.0" y="244">3</text><text x="123.0" y="308">4</text><text x="123.0" y="372">5</text></g>
         <text x="163.0" y="48" font-size="34" font-weight="700" fill="#16A34A">+</text>
       </g>
       <!-- ODOMETER_DIGITS_END -->
