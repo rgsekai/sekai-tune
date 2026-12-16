@@ -1,0 +1,46 @@
+name: Playback Canary
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      always_email:
+        description: 'Send email even if canary passes (for testing)'
+        type: boolean
+        default: false
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Playback Canary
+        id: canary
+        continue-on-error: true
+        env:
+          CANARY_REPORT_PATH: ${{ runner.temp }}/canary_report.txt
+        run: python3 scripts/playback_canary.py
+
+      - name: Send Email Notification
+        if: steps.canary.outcome != 'success' || inputs.always_email == true
+        env:
+          CANARY_STATUS: ${{ steps.canary.outcome == 'success' && 'PASSED' || 'FAILED' }}
+          CANARY_REPORT_PATH: ${{ runner.temp }}/canary_report.txt
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: python3 scripts/send_canary_email.py
+
+      - name: Fail job if Playback Canary failed
+        if: steps.canary.outcome != 'success'
+        run: exit 1
