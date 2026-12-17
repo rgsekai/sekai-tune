@@ -18,6 +18,7 @@ Firebase Spark (free plan) does not support Cloud Functions. Instead of leaving 
 | `POST` | `/notify/invite` | Sends Together session invite push to `targetUid` | Yes (`X-Relay-Key`) |
 | `POST` | `/now-playing` | Updates current/last played track in Firestore (`github_now_playing/{uid}`) | Yes (`X-Relay-Key`) |
 | `GET` | `/now-playing/:uid.svg` | Renders dynamic SVG card for GitHub Profile `README.md` (`?theme=dark\|light`) | No |
+| `GET` | `/now-playing/:uid.json` | Returns current/last played track JSON with CORS for web widgets | No |
 
 ### Request Bodies:
 - **POST `/notify/buddy-request`**:

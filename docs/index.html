@@ -153,7 +153,43 @@
             </div>
             <div class="device-frame primary-device">
                 <div class="device-screen">
-                    <img src="assets/home_screen.jpg" alt="Sekai Tune Home Screen showing Quick Picks and personalized recommendations" loading="eager">
+                    <img id="mockup-fallback-img" src="assets/home_screen.jpg" alt="Sekai Tune Home Screen showing Quick Picks and personalized recommendations" loading="eager">
+                    <div id="live-player-mockup" class="live-player-mockup" aria-hidden="true">
+                        <div id="live-player-bg" class="live-player-bg"></div>
+                        <div class="live-player-overlay"></div>
+                        <div class="live-player-content">
+                            <div class="live-player-header">
+                                <span class="live-player-brand"><i class="fas fa-music"></i> Sekai Tune</span>
+                                <span id="live-player-badge" class="live-player-badge">
+                                    <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                                    <span id="live-player-status">NOW PLAYING</span>
+                                </span>
+                            </div>
+                            <div class="live-player-art-wrap">
+                                <img id="live-player-art" class="live-player-art" src="assets/player.jpg" alt="Album Artwork">
+                            </div>
+                            <div class="live-player-meta">
+                                <div id="live-player-title" class="live-player-title">Sekai Tune</div>
+                                <div id="live-player-artist" class="live-player-artist">Loading playback…</div>
+                            </div>
+                            <div class="live-player-progress">
+                                <div class="live-player-bar">
+                                    <div id="live-player-bar-fill" class="live-player-bar-fill"></div>
+                                </div>
+                                <div class="live-player-times">
+                                    <span id="live-player-elapsed">0:00</span>
+                                    <span id="live-player-duration">0:00</span>
+                                </div>
+                            </div>
+                            <div class="live-player-controls" aria-hidden="true">
+                                <i class="fas fa-random"></i>
+                                <i class="fas fa-step-backward"></i>
+                                <span class="live-player-play-btn"><i id="live-player-play-icon" class="fas fa-pause"></i></span>
+                                <i class="fas fa-step-forward"></i>
+                                <i class="fas fa-redo"></i>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="device-glare"></div>
             </div>

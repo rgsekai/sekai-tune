@@ -411,6 +411,48 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
   }
 });
 
+// Return JSON playback state for website/client widgets (with CORS)
+app.get("/now-playing/:uid.json", async (req, res) => {
+  try {
+    const rawUid = (req.params.uid || "").trim();
+    if (!rawUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(rawUid)) {
+      return res.status(400).set("Access-Control-Allow-Origin", "*").json({ error: "Invalid uid" });
+    }
+
+    const docSnap = await db.collection("github_now_playing").doc(rawUid).get();
+    res.set({
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
+      "Pragma": "no-cache",
+      "Expires": "0",
+    });
+
+    if (!docSnap.exists) {
+      return res.status(404).json({ error: "Not found" });
+    }
+
+    const data = docSnap.data() || {};
+    const updatedAt = Number(data.updatedAt) || 0;
+    const isStale = !updatedAt || (Date.now() - updatedAt) > 15 * 60 * 1000;
+    const activelyPlaying = Boolean(data.title && data.isPlaying === true && !isStale);
+
+    res.json({
+      uid: rawUid,
+      title: data.title || "",
+      artist: data.artist || "",
+      album: data.album || "",
+      artworkUrl: data.artworkUrl || "",
+      durationSec: Number(data.durationSec) || 0,
+      isPlaying: Boolean(data.isPlaying),
+      activelyPlaying,
+      updatedAt,
+    });
+  } catch (err) {
+    console.error("[Relay] Error in GET /now-playing/:uid.json:", err);
+    res.status(500).set("Access-Control-Allow-Origin", "*").json({ error: "Internal server error" });
+  }
+});
+
 // Render dynamic SVG card for GitHub Profile README
 app.get("/now-playing/:uid", async (req, res) => {
   try {

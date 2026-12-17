@@ -54,5 +54,97 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // 4. Live Now Playing Phone Mockup
+    const mockupEl = document.getElementById('live-player-mockup');
+    if (mockupEl) {
+        const params = new URLSearchParams(window.location.search);
+        const uid = (params.get('id') || 'st_25fca7b643614afd').trim();
+        const endpoint = `https://sekai-tune.onrender.com/now-playing/${encodeURIComponent(uid)}.json`;
+
+        const bgEl = document.getElementById('live-player-bg');
+        const artEl = document.getElementById('live-player-art');
+        const titleEl = document.getElementById('live-player-title');
+        const artistEl = document.getElementById('live-player-artist');
+        const statusEl = document.getElementById('live-player-status');
+        const fillEl = document.getElementById('live-player-bar-fill');
+        const elapsedEl = document.getElementById('live-player-elapsed');
+        const durationEl = document.getElementById('live-player-duration');
+        const playIconEl = document.getElementById('live-player-play-icon');
+
+        let state = {
+            durationSec: 0,
+            elapsedSec: 0,
+            activelyPlaying: false,
+            lastTickMs: Date.now(),
+        };
+
+        const formatTime = (sec) => {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m}:${rem.toString().padStart(2, '0')}`;
+        };
+
+        const renderProgress = () => {
+            const dur = state.durationSec;
+            const cur = dur > 0 ? Math.min(state.elapsedSec, dur) : state.elapsedSec;
+            const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : (state.activelyPlaying ? 45 : 0);
+            fillEl.style.width = `${pct.toFixed(1)}%`;
+            elapsedEl.textContent = formatTime(cur);
+            durationEl.textContent = dur > 0 ? formatTime(dur) : '--:--';
+        };
+
+        const fetchNowPlaying = async () => {
+            try {
+                const resp = await fetch(endpoint, { cache: 'no-store' });
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (!data || !data.title) return;
+
+                titleEl.textContent = data.title;
+                const subtitleParts = [data.artist, data.album].filter(Boolean);
+                artistEl.textContent = subtitleParts.join(' • ') || 'Sekai Tune';
+
+                if (data.artworkUrl) {
+                    bgEl.style.backgroundImage = `url("${data.artworkUrl}")`;
+                    artEl.src = data.artworkUrl;
+                }
+
+                const isPlaying = Boolean(data.activelyPlaying);
+                mockupEl.classList.toggle('is-playing', isPlaying);
+                statusEl.textContent = isPlaying ? 'NOW PLAYING' : 'LAST PLAYED';
+                playIconEl.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+
+                const dur = Number(data.durationSec) || 0;
+                const sinceUpdateSec = data.updatedAt ? Math.max(0, (Date.now() - Number(data.updatedAt)) / 1000) : 0;
+                state.durationSec = dur;
+                state.activelyPlaying = isPlaying;
+                state.elapsedSec = isPlaying
+                    ? (dur > 0 ? Math.min(dur, sinceUpdateSec) : sinceUpdateSec)
+                    : 0;
+                state.lastTickMs = Date.now();
+
+                renderProgress();
+                mockupEl.classList.add('is-ready');
+                mockupEl.setAttribute('aria-hidden', 'false');
+            } catch (_err) {
+                // Keep static fallback screenshot on network/cold-start failure
+            }
+        };
+
+        fetchNowPlaying();
+        setInterval(fetchNowPlaying, 12000);
+        setInterval(() => {
+            if (!state.activelyPlaying) return;
+            const now = Date.now();
+            const deltaSec = (now - state.lastTickMs) / 1000;
+            state.lastTickMs = now;
+            state.elapsedSec += deltaSec;
+            if (state.durationSec > 0 && state.elapsedSec > state.durationSec) {
+                state.elapsedSec = state.durationSec;
+            }
+            renderProgress();
+        }, 1000);
+    }
 
 });
