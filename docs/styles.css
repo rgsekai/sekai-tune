@@ -320,7 +320,7 @@ h1, h2, h3, h4 {
     background: #000;
 }
 
-.device-screen img {
+.device-screen > img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -756,35 +756,47 @@ footer {
 .live-player-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    justify-content: center;
 }
 
 .live-player-brand {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.88);
+    color: rgba(255, 255, 255, 0.92);
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.live-player-logo {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+}
+
+.live-player-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
 }
 
 .live-player-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(8px);
-    font-size: 8.5px;
+    justify-content: center;
+    gap: 6px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.7px;
-    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap;
 }
 
 .live-player-mockup.is-playing .live-player-badge {
-    background: rgba(29, 185, 84, 0.2);
     color: #1db954;
 }
 
