@@ -8,6 +8,8 @@
     <em>Enjoy fast streaming with no ads inside the app, live synced lyrics, customizable audio effects, and rich personalization without tracking or bloat.</em>
   </p>
 
+  ![Sekai Tune Now Playing](https://sekai-tune.onrender.com/now-playing/st_25fca7b643614afd.svg?theme=dark)
+
 </div>
 
 <img src="docs/assets/divider-wave.svg" width="100%" alt="">
