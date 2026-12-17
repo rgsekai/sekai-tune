@@ -712,17 +712,17 @@ footer {
     inset: 0;
     border-radius: inherit;
     overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.45s ease;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.35s ease;
     background: #0b0d14;
     color: #fff;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-.live-player-mockup.is-ready {
-    opacity: 1;
-    pointer-events: auto;
+.live-player-mockup.is-fallback {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .live-player-bg {

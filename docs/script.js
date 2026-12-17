@@ -94,41 +94,70 @@ document.addEventListener('DOMContentLoaded', () => {
             durationEl.textContent = dur > 0 ? formatTime(dur) : '--:--';
         };
 
+        const cacheKey = `sekai_tune_np_${uid}`;
+        let hasRenderedData = false;
+
+        const applyTrackData = (data) => {
+            if (!data || !data.title) return false;
+
+            titleEl.textContent = data.title;
+            const subtitleParts = [data.artist, data.album].filter(Boolean);
+            artistEl.textContent = subtitleParts.join(' • ') || 'Sekai Tune';
+
+            if (data.artworkUrl) {
+                bgEl.style.backgroundImage = `url("${data.artworkUrl}")`;
+                artEl.src = data.artworkUrl;
+            }
+
+            const isPlaying = Boolean(data.activelyPlaying);
+            mockupEl.classList.toggle('is-playing', isPlaying);
+            statusEl.textContent = isPlaying ? 'NOW PLAYING' : 'LAST PLAYED';
+            playIconEl.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
+
+            const dur = Number(data.durationSec) || 0;
+            const sinceUpdateSec = data.updatedAt ? Math.max(0, (Date.now() - Number(data.updatedAt)) / 1000) : 0;
+            state.durationSec = dur;
+            state.activelyPlaying = isPlaying;
+            state.elapsedSec = isPlaying
+                ? (dur > 0 ? Math.min(dur, sinceUpdateSec) : sinceUpdateSec)
+                : 0;
+            state.lastTickMs = Date.now();
+
+            renderProgress();
+            mockupEl.classList.remove('is-fallback');
+            mockupEl.setAttribute('aria-hidden', 'false');
+            hasRenderedData = true;
+            return true;
+        };
+
+        try {
+            const cachedRaw = localStorage.getItem(cacheKey);
+            if (cachedRaw) {
+                applyTrackData(JSON.parse(cachedRaw));
+            }
+        } catch (_err) {
+            // Ignore storage errors
+        }
+
         const fetchNowPlaying = async () => {
             try {
                 const resp = await fetch(endpoint, { cache: 'no-store' });
-                if (!resp.ok) return;
-                const data = await resp.json();
-                if (!data || !data.title) return;
-
-                titleEl.textContent = data.title;
-                const subtitleParts = [data.artist, data.album].filter(Boolean);
-                artistEl.textContent = subtitleParts.join(' • ') || 'Sekai Tune';
-
-                if (data.artworkUrl) {
-                    bgEl.style.backgroundImage = `url("${data.artworkUrl}")`;
-                    artEl.src = data.artworkUrl;
+                if (!resp.ok) {
+                    if (!hasRenderedData) mockupEl.classList.add('is-fallback');
+                    return;
                 }
-
-                const isPlaying = Boolean(data.activelyPlaying);
-                mockupEl.classList.toggle('is-playing', isPlaying);
-                statusEl.textContent = isPlaying ? 'NOW PLAYING' : 'LAST PLAYED';
-                playIconEl.className = isPlaying ? 'fas fa-pause' : 'fas fa-play';
-
-                const dur = Number(data.durationSec) || 0;
-                const sinceUpdateSec = data.updatedAt ? Math.max(0, (Date.now() - Number(data.updatedAt)) / 1000) : 0;
-                state.durationSec = dur;
-                state.activelyPlaying = isPlaying;
-                state.elapsedSec = isPlaying
-                    ? (dur > 0 ? Math.min(dur, sinceUpdateSec) : sinceUpdateSec)
-                    : 0;
-                state.lastTickMs = Date.now();
-
-                renderProgress();
-                mockupEl.classList.add('is-ready');
-                mockupEl.setAttribute('aria-hidden', 'false');
+                const data = await resp.json();
+                if (applyTrackData(data)) {
+                    try {
+                        localStorage.setItem(cacheKey, JSON.stringify(data));
+                    } catch (_err) {
+                        // Ignore storage quota errors
+                    }
+                }
             } catch (_err) {
-                // Keep static fallback screenshot on network/cold-start failure
+                if (!hasRenderedData) {
+                    mockupEl.classList.add('is-fallback');
+                }
             }
         };
 
