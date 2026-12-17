@@ -4,8 +4,6 @@
 
   <p>
     <strong>Sekai Tune is an open-source, privacy-focused YouTube Music client for Android built with Jetpack Compose and Material 3 design.</strong>
-    <br />
-    <em>Enjoy fast streaming with no ads inside the app, live synced lyrics, customizable audio effects, and rich personalization without tracking or bloat.</em>
   </p>
 
   ![Sekai Tune Now Playing](https://sekai-tune.onrender.com/now-playing/st_25fca7b643614afd.svg?theme=dark)
@@ -56,6 +54,8 @@ When installing the APK, Android may display a Google Play Protect prompt statin
 <img src="docs/assets/divider-wave.svg" width="100%" alt="">
 
 ## ✨ Features
+
+*Enjoy fast streaming with no ads inside the app, live synced lyrics, customizable audio effects, and rich personalization without tracking or bloat.*
 
 <p align="center">
   <img src="docs/assets/feature-bento.svg" width="100%" alt="Sekai Tune Key Features">
