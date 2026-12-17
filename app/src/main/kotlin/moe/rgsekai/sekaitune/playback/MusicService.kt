@@ -7210,13 +7210,14 @@ class MusicService :
         } else {
             scrobbleTracker.onSongStart(currentMeta, songDurationMs)
             val durationSec = if (songDurationMs > 0) (songDurationMs / 1000).toInt() else (currentMeta?.duration ?: 0)
+            val currentlyPlaying = player.isPlaying
             lastGitHubNowPlayingMeta = currentMeta
             lastGitHubNowPlayingDurationSec = durationSec
             ioScope.launch {
                 gitHubNowPlayingClient.updatePlayback(
                     metadata = currentMeta,
                     durationSec = durationSec,
-                    isPlaying = player.isPlaying,
+                    isPlaying = currentlyPlaying,
                 )
             }
             if (!isRestoringPersistentState && mediaItem != null) {
