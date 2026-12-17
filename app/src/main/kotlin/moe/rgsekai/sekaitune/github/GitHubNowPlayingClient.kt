@@ -1,0 +1,132 @@
+/*
+ * Sekai Tune (2026)
+ * © Sekai Tune - github.com/rgsekai/sekai-tune
+ * GPL-3.0 License | Contributors: see git history
+ * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
+ */
+
+package moe.rgsekai.sekaitune.github
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import com.google.firebase.auth.FirebaseAuth
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import moe.rgsekai.sekaitune.BuildConfig
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingUserIdKey
+import moe.rgsekai.sekaitune.models.MediaMetadata
+import moe.rgsekai.sekaitune.utils.dataStore
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import timber.log.Timber
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class GitHubNowPlayingClient @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    val baseUrl: String
+        get() = BuildConfig.RELAY_SERVICE_URL.trim().trimEnd('/')
+
+    private val apiKey: String
+        get() = BuildConfig.RELAY_SERVICE_API_KEY.trim()
+
+    val isRelayConfigured: Boolean
+        get() = baseUrl.isNotBlank() && apiKey.isNotBlank()
+
+    @Volatile
+    private var lastSignature: String? = null
+
+    suspend fun getOrCreateProfileId(): String {
+        val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid?.trim()
+        if (!firebaseUid.isNullOrBlank()) {
+            return firebaseUid
+        }
+        val prefs = context.dataStore.data.first()
+        val existing = prefs[GitHubNowPlayingUserIdKey]?.trim()
+        if (!existing.isNullOrBlank()) {
+            return existing
+        }
+        val generated = "st_${UUID.randomUUID().toString().replace("-", "").take(16)}"
+        context.dataStore.edit { it[GitHubNowPlayingUserIdKey] = generated }
+        return generated
+    }
+
+    fun buildCardUrl(uid: String, theme: String = "dark"): String {
+        val cleanBase = baseUrl.ifBlank { "https://your-relay-service.onrender.com" }
+        val cleanTheme = if (theme == "light") "light" else "dark"
+        return "$cleanBase/now-playing/$uid.svg?theme=$cleanTheme"
+    }
+
+    fun buildMarkdownSnippet(uid: String, theme: String = "dark"): String {
+        val url = buildCardUrl(uid, theme)
+        return "![Sekai Tune Now Playing]($url)"
+    }
+
+    suspend fun updatePlayback(
+        metadata: MediaMetadata?,
+        durationSec: Int,
+        isPlaying: Boolean,
+    ) = withContext(Dispatchers.IO) {
+        if (metadata == null || metadata.title.isBlank()) return@withContext
+        if (!isRelayConfigured) return@withContext
+
+        val prefs = context.dataStore.data.first()
+        val enabled = prefs[GitHubNowPlayingEnabledKey] ?: false
+        if (!enabled) return@withContext
+
+        val artist = metadata.artists.joinToString(", ") { it.name }.trim()
+        val album = metadata.album?.title?.trim().orEmpty()
+        val signature = "${metadata.id}|${metadata.title}|$artist|$isPlaying"
+        if (signature == lastSignature) return@withContext
+        lastSignature = signature
+
+        val uid = getOrCreateProfileId()
+        try {
+            val payload = JSONObject().apply {
+                put("uid", uid)
+                put("title", metadata.title.trim())
+                put("artist", artist)
+                put("album", album)
+                put("artworkUrl", metadata.thumbnailUrl.orEmpty())
+                put("durationSec", durationSec.coerceAtLeast(0))
+                put("isPlaying", isPlaying)
+            }.toString()
+
+            val request = Request.Builder()
+                .url("$baseUrl/now-playing")
+                .addHeader("X-Relay-Key", apiKey)
+                .post(payload.toRequestBody(jsonMediaType))
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Timber.tag("GitHubNowPlaying").w(
+                        "Failed to update now playing (HTTP ${response.code}): ${response.body?.string().orEmpty()}"
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Timber.tag("GitHubNowPlaying").w(t, "Error updating GitHub Now Playing")
+        }
+    }
+}

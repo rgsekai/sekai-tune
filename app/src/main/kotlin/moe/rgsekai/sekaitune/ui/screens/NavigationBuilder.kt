@@ -461,6 +461,11 @@ fun NavGraphBuilder.navigationBuilder(
             navController = navController,
         )
     }
+    composable("settings/integrations/github") {
+        moe.rgsekai.sekaitune.ui.screens.settings.GitHubNowPlayingScreen(
+            navController = navController,
+        )
+    }
     composable("settings/music_together") {
         MusicTogetherScreen(navController)
     }

@@ -254,6 +254,190 @@ app.post("/notify/invite", requireRelayKey, async (req, res) => {
   }
 });
 
+// ==========================================
+// 5. GitHub Profile Now Playing (SVG Card)
+// ==========================================
+const nowPlayingRateLimitMap = new Map();
+
+function checkNowPlayingRateLimit(uid) {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxRequests = 30;
+  const timestamps = (nowPlayingRateLimitMap.get(uid) || []).filter(t => now - t < windowMs);
+  if (timestamps.length >= maxRequests) {
+    return false;
+  }
+  timestamps.push(now);
+  nowPlayingRateLimitMap.set(uid, timestamps);
+  return true;
+}
+
+function escapeXml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function truncateText(value, maxLength) {
+  const str = String(value ?? "").trim();
+  if (str.length <= maxLength) return str;
+  return `${str.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+async function fetchArtworkDataUri(url) {
+  if (!url || typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) return null;
+
+  try {
+    const resp = await fetch(trimmed, {
+      signal: AbortSignal.timeout(2500),
+      headers: { "User-Agent": "SekaiTune-Relay/1.0" },
+    });
+    if (!resp.ok) return null;
+
+    const contentType = (resp.headers.get("content-type") || "image/jpeg").split(";")[0].trim();
+    if (!contentType.startsWith("image/")) return null;
+
+    const arrayBuffer = await resp.arrayBuffer();
+    if (arrayBuffer.byteLength === 0 || arrayBuffer.byteLength > 1024 * 1024) return null;
+
+    const base64 = Buffer.from(arrayBuffer).toString("base64");
+    return `data:${contentType};base64,${base64}`;
+  } catch (_err) {
+    return null;
+  }
+}
+
+function renderNowPlayingSvg({ data, artworkDataUri, theme = "dark" }) {
+  const isLight = theme === "light";
+  const bg = isLight ? "#ffffff" : "#0d1117";
+  const cardBorder = isLight ? "#d0d7de" : "#30363d";
+  const titleColor = isLight ? "#1f2328" : "#f0f6fc";
+  const subtitleColor = isLight ? "#656d76" : "#8b949e";
+  const mutedColor = isLight ? "#8c959f" : "#6e7681";
+  const artBg = isLight ? "#f6f8fa" : "#161b22";
+  const accentColor = "#1db954";
+  const idleAccent = isLight ? "#656d76" : "#8b949e";
+
+  const hasTrack = Boolean(data && data.title);
+  const isStale = !data || !data.updatedAt || (Date.now() - Number(data.updatedAt)) > 15 * 60 * 1000;
+  const isPlaying = Boolean(hasTrack && data.isPlaying === true && !isStale);
+
+  const statusText = !hasTrack
+    ? "SEKAI TUNE"
+    : isPlaying
+      ? "NOW PLAYING"
+      : "LAST PLAYED";
+
+  const titleText = escapeXml(truncateText(hasTrack ? data.title : "Nothing played yet", 32));
+  const artistLine = hasTrack
+    ? [data.artist, data.album].filter(v => typeof v === "string" && v.trim().length > 0).join(" • ")
+    : "Play a track in Sekai Tune to update";
+  const subtitleText = escapeXml(truncateText(artistLine, 42));
+
+  const artworkBlock = artworkDataUri
+    ? `<clipPath id="artClip"><rect x="18" y="22" width="84" height="84" rx="12" ry="12"/></clipPath>
+       <image href="${artworkDataUri}" x="18" y="22" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#artClip)"/>
+       <rect x="18" y="22" width="84" height="84" rx="12" ry="12" fill="none" stroke="${cardBorder}" stroke-width="1"/>`
+    : `<rect x="18" y="22" width="84" height="84" rx="12" ry="12" fill="${artBg}" stroke="${cardBorder}" stroke-width="1"/>
+       <path d="M68 42v24.5a6.5 6.5 0 1 1-3-5.48V49.2l-14 3.5v17.8a6.5 6.5 0 1 1-3-5.48V46.5a2 2 0 0 1 1.51-1.94l16-4A2 2 0 0 1 68 42Z" fill="${subtitleColor}"/>`;
+
+  const equalizerBlock = isPlaying
+    ? `<g transform="translate(118, 28)">
+         <rect x="0" y="4" width="2.5" height="8" rx="1" fill="${accentColor}">
+           <animate attributeName="height" values="4;11;5;10;4" dur="0.9s" repeatCount="indefinite"/>
+           <animate attributeName="y" values="8;1;7;2;8" dur="0.9s" repeatCount="indefinite"/>
+         </rect>
+         <rect x="4.5" y="2" width="2.5" height="10" rx="1" fill="${accentColor}">
+           <animate attributeName="height" values="10;4;11;5;10" dur="0.75s" repeatCount="indefinite"/>
+           <animate attributeName="y" values="2;8;1;7;2" dur="0.75s" repeatCount="indefinite"/>
+         </rect>
+         <rect x="9" y="5" width="2.5" height="7" rx="1" fill="${accentColor}">
+           <animate attributeName="height" values="6;11;4;9;6" dur="1.05s" repeatCount="indefinite"/>
+           <animate attributeName="y" values="6;1;8;3;6" dur="1.05s" repeatCount="indefinite"/>
+         </rect>
+       </g>`
+    : `<circle cx="122" cy="34" r="3.5" fill="${idleAccent}"/>`;
+
+  const statusX = isPlaying ? 135 : 131;
+  const statusColor = isPlaying ? accentColor : idleAccent;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-label="${titleText} - ${subtitleText}">
+  <rect x="0.5" y="0.5" width="479" height="127" rx="16" ry="16" fill="${bg}" stroke="${cardBorder}" stroke-width="1"/>
+  ${artworkBlock}
+  ${equalizerBlock}
+  <text x="${statusX}" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8" fill="${statusColor}">${statusText}</text>
+  <text x="118" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="${titleColor}">${titleText}</text>
+  <text x="118" y="90" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="${subtitleColor}">${subtitleText}</text>
+  <text x="462" y="112" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="${mutedColor}">Sekai Tune</text>
+</svg>`;
+}
+
+// Update Now Playing state for GitHub Profile card
+app.post("/now-playing", requireRelayKey, async (req, res) => {
+  try {
+    const { uid, title, artist, album, artworkUrl, durationSec, isPlaying } = req.body || {};
+    if (!uid || typeof uid !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid.trim())) {
+      return res.status(400).json({ error: "Missing or invalid uid" });
+    }
+    const cleanUid = uid.trim();
+    if (!checkNowPlayingRateLimit(cleanUid)) {
+      return res.status(429).json({ error: "Rate limit exceeded for now-playing updates" });
+    }
+    if (!title || typeof title !== "string" || !title.trim()) {
+      return res.status(400).json({ error: "Missing or invalid title" });
+    }
+
+    const payload = {
+      uid: cleanUid,
+      title: title.trim().slice(0, 200),
+      artist: typeof artist === "string" ? artist.trim().slice(0, 200) : "",
+      album: typeof album === "string" ? album.trim().slice(0, 200) : "",
+      artworkUrl: typeof artworkUrl === "string" ? artworkUrl.trim().slice(0, 1000) : "",
+      durationSec: Number.isFinite(Number(durationSec)) ? Math.max(0, Math.round(Number(durationSec))) : 0,
+      isPlaying: Boolean(isPlaying),
+      updatedAt: Date.now(),
+    };
+
+    await db.collection("github_now_playing").doc(cleanUid).set(payload, { merge: true });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("[Relay] Error in POST /now-playing:", err);
+    res.status(500).json({ error: "Internal server error", message: err.message });
+  }
+});
+
+// Render dynamic SVG card for GitHub Profile README
+app.get("/now-playing/:uid", async (req, res) => {
+  try {
+    const rawUid = (req.params.uid || "").replace(/\.svg$/i, "").trim();
+    if (!rawUid || !/^[a-zA-Z0-9_-]{1,128}$/.test(rawUid)) {
+      return res.status(400).send("Invalid uid");
+    }
+
+    const theme = req.query.theme === "light" ? "light" : "dark";
+    const docSnap = await db.collection("github_now_playing").doc(rawUid).get();
+    const data = docSnap.exists ? docSnap.data() : null;
+    const artworkDataUri = data?.artworkUrl ? await fetchArtworkDataUri(data.artworkUrl) : null;
+    const svg = renderNowPlayingSvg({ data, artworkDataUri, theme });
+
+    res.set({
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
+      "Pragma": "no-cache",
+      "Expires": "0",
+    });
+    res.status(200).send(svg);
+  } catch (err) {
+    console.error("[Relay] Error in GET /now-playing/:uid:", err);
+    res.status(500).send("Internal server error");
+  }
+});
+
 // Start Server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

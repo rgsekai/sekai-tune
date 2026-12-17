@@ -1132,6 +1132,18 @@
     <string name="action_collapse">Collapse</string>
     <string name="action_repeat">Repeat</string>
     <string name="player_playback_speed">Playback speed</string>
+    <string name="github_now_playing_title">GitHub Profile</string>
+    <string name="github_now_playing_desc">Show your live or last played track on your GitHub README</string>
+    <string name="github_now_playing_enabled_label">Enabled</string>
+    <string name="github_now_playing_toggle_title">Share Now Playing to GitHub</string>
+    <string name="github_now_playing_toggle_desc">Updates your dynamic SVG card when tracks start, pause, or stop</string>
+    <string name="github_now_playing_theme_title">Light card theme</string>
+    <string name="github_now_playing_theme_desc">Use light background instead of GitHub dark theme</string>
+    <string name="github_now_playing_markdown_section">GitHub README Markdown</string>
+    <string name="github_now_playing_copy_markdown">Copy Markdown</string>
+    <string name="github_now_playing_copy_url">Copy SVG URL</string>
+    <string name="github_now_playing_copied">Copied to clipboard</string>
+    <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
 </resources>
 
 

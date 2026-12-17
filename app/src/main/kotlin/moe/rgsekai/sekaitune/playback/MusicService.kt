@@ -375,6 +375,15 @@ class MusicService :
     lateinit var discordPresence: moe.rgsekai.sekaitune.discord.DiscordPresence
 
     @Inject
+    lateinit var gitHubNowPlayingClient: moe.rgsekai.sekaitune.github.GitHubNowPlayingClient
+
+    @Volatile
+    private var lastGitHubNowPlayingMeta: moe.rgsekai.sekaitune.models.MediaMetadata? = null
+
+    @Volatile
+    private var lastGitHubNowPlayingDurationSec: Int = 0
+
+    @Inject
     lateinit var radioBrowserApi: moe.rgsekai.sekaitune.radio.RadioBrowserApi
 
     @Volatile
@@ -7200,6 +7209,16 @@ class MusicService :
             }
         } else {
             scrobbleTracker.onSongStart(currentMeta, songDurationMs)
+            val durationSec = if (songDurationMs > 0) (songDurationMs / 1000).toInt() else (currentMeta?.duration ?: 0)
+            lastGitHubNowPlayingMeta = currentMeta
+            lastGitHubNowPlayingDurationSec = durationSec
+            ioScope.launch {
+                gitHubNowPlayingClient.updatePlayback(
+                    metadata = currentMeta,
+                    durationSec = durationSec,
+                    isPlaying = player.isPlaying,
+                )
+            }
             if (!isRestoringPersistentState && mediaItem != null) {
                 pendingRestoredRadioStation = null
                 ioScope.launch { persistenceManager.clearLastRadioStation() }
@@ -7667,6 +7686,18 @@ class MusicService :
         val activeMeta = player.currentMetadata
         val activeDurationMs = try { player.duration.takeIf { it > 0 } ?: (activeMeta?.duration?.toLong()?.times(1000) ?: 0L) } catch (e: Exception) { 0L }
         scrobbleTracker.onIsPlayingChanged(isPlaying, activeMeta, activeDurationMs)
+        val activeDurationSec = if (activeDurationMs > 0) (activeDurationMs / 1000).toInt() else (activeMeta?.duration ?: 0)
+        if (activeMeta != null) {
+            lastGitHubNowPlayingMeta = activeMeta
+            lastGitHubNowPlayingDurationSec = activeDurationSec
+            ioScope.launch {
+                gitHubNowPlayingClient.updatePlayback(
+                    metadata = activeMeta,
+                    durationSec = activeDurationSec,
+                    isPlaying = isPlaying,
+                )
+            }
+        }
 
         widgetUpdater.update()
         widgetUpdater.updateProgressTracking()
@@ -9807,6 +9838,16 @@ class MusicService :
         floatingLyrics = null
         discordPresence.update(null)
         scrobbleTracker.onSongStop()
+        lastGitHubNowPlayingMeta?.let { meta ->
+            val durationSec = lastGitHubNowPlayingDurationSec
+            ioScope.launch {
+                gitHubNowPlayingClient.updatePlayback(
+                    metadata = meta,
+                    durationSec = durationSec,
+                    isPlaying = false,
+                )
+            }
+        }
         sessionDeduplicator.clear()
         qualityUpgradeManager.cancelUpgrade("MusicService destroyed")
         customStreamHeaders.clear()

@@ -1,0 +1,212 @@
+/*
+ * Sekai Tune (2026)
+ * © Sekai Tune - github.com/rgsekai/sekai-tune
+ * GPL-3.0 License | Contributors: see git history
+ * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
+ */
+
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package moe.rgsekai.sekaitune.ui.screens.settings
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.navigation.NavController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
+import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingThemeKey
+import moe.rgsekai.sekaitune.github.GitHubNowPlayingClient
+import moe.rgsekai.sekaitune.ui.component.IconButton
+import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
+import moe.rgsekai.sekaitune.ui.utils.backToMain
+import moe.rgsekai.sekaitune.ui.utils.tvFocusOutline
+import moe.rgsekai.sekaitune.utils.rememberPreference
+import javax.inject.Inject
+
+@HiltViewModel
+class GitHubNowPlayingViewModel @Inject constructor(
+    val client: GitHubNowPlayingClient,
+) : ViewModel()
+
+@Composable
+fun GitHubNowPlayingScreen(
+    navController: NavController,
+    viewModel: GitHubNowPlayingViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val isTv = LocalIsTv.current
+    val playerInsets = LocalPlayerAwareWindowInsets.current
+
+    val (enabled, onEnabledChange) = rememberPreference(GitHubNowPlayingEnabledKey, false)
+    val (theme, onThemeChange) = rememberPreference(GitHubNowPlayingThemeKey, "dark")
+
+    var profileId by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        profileId = viewModel.client.getOrCreateProfileId()
+    }
+
+    val markdownSnippet = remember(profileId, theme) {
+        if (profileId.isBlank()) "" else viewModel.client.buildMarkdownSnippet(profileId, theme)
+    }
+    val cardUrl = remember(profileId, theme) {
+        if (profileId.isBlank()) "" else viewModel.client.buildCardUrl(profileId, theme)
+    }
+
+    fun copyToClipboard(label: String, text: String) {
+        if (text.isBlank()) return
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        Toast.makeText(context, context.getString(R.string.github_now_playing_copied), Toast.LENGTH_SHORT).show()
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.github_now_playing_title)) },
+                navigationIcon = {
+                    IconButton(
+                        onClick = navController::navigateUp,
+                        onLongClick = navController::backToMain,
+                        modifier = if (isTv) Modifier.tvFocusOutline() else Modifier,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_back),
+                            contentDescription = null,
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(playerInsets.only(WindowInsetsSides.Horizontal)),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = innerPadding.calculateTopPadding() + 8.dp,
+                end = 16.dp,
+                bottom = SettingsDimensions.ScreenBottomPadding + playerInsets.asPaddingValues().calculateBottomPadding(),
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (!viewModel.client.isRelayConfigured) {
+                item {
+                    ExpressiveSectionCard(title = stringResource(R.string.scrobble_not_configured_title)) {
+                        Text(
+                            text = stringResource(R.string.github_now_playing_unconfigured),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+            }
+
+            item {
+                ExpressiveSectionCard(title = stringResource(R.string.settings)) {
+                    ExpressiveSwitchRow(
+                        icon = painterResource(R.drawable.github),
+                        title = stringResource(R.string.github_now_playing_toggle_title),
+                        subtitle = stringResource(R.string.github_now_playing_toggle_desc),
+                        checked = enabled,
+                        onCheckedChange = onEnabledChange,
+                    )
+
+                    ExpressiveDivider()
+
+                    ExpressiveSwitchRow(
+                        icon = painterResource(R.drawable.dark_mode),
+                        title = stringResource(R.string.github_now_playing_theme_title),
+                        subtitle = stringResource(R.string.github_now_playing_theme_desc),
+                        checked = theme == "light",
+                        onCheckedChange = { isLight ->
+                            onThemeChange(if (isLight) "light" else "dark")
+                        },
+                    )
+                }
+            }
+
+            if (markdownSnippet.isNotBlank()) {
+                item {
+                    ExpressiveSectionCard(title = stringResource(R.string.github_now_playing_markdown_section)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = markdownSnippet,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(12.dp),
+                                )
+                            }
+                        }
+
+                        ExpressiveDivider()
+
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.copy),
+                            title = stringResource(R.string.github_now_playing_copy_markdown),
+                            subtitle = stringResource(R.string.github_now_playing_desc),
+                            onClick = { copyToClipboard("Sekai Tune GitHub Markdown", markdownSnippet) },
+                        )
+
+                        ExpressiveDivider()
+
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.link),
+                            title = stringResource(R.string.github_now_playing_copy_url),
+                            subtitle = cardUrl,
+                            onClick = { copyToClipboard("Sekai Tune SVG URL", cardUrl) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

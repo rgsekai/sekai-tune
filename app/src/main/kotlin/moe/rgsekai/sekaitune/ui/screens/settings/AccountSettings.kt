@@ -122,6 +122,7 @@ import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.auth.AuthViewModel
 import moe.rgsekai.sekaitune.constants.LastFmEnabledKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
 import moe.rgsekai.sekaitune.constants.LastFmUsernameKey
 import moe.rgsekai.sekaitune.constants.LibreFmEnabledKey
 import moe.rgsekai.sekaitune.constants.LibreFmUsernameKey
@@ -205,6 +206,7 @@ fun AccountSettings(
     val (discordRpcEnabled, _) = rememberPreference(EnableDiscordRPCKey, true)
     val (discordProfileJson, _) = rememberPreference(DiscordProfileKey, "")
     val discordProfile = remember(discordProfileJson) { moe.rgsekai.sekaitune.discord.DiscordProfile.fromJson(discordProfileJson) }
+    val (githubNowPlayingEnabled, _) = rememberPreference(GitHubNowPlayingEnabledKey, false)
 
     val (accountNamePref, onAccountNameChange) = rememberPreference(AccountNameKey, "")
     val (accountEmail, onAccountEmailChange) = rememberPreference(AccountEmailKey, "")
@@ -511,6 +513,20 @@ fun AccountSettings(
                             accent = Color(0xFF5865F2),
                             tintIcon = false,
                             onClick = { navController.navigate("settings/integrations/discord") },
+                        )
+
+                        ExpressiveDivider()
+
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.github),
+                            title = stringResource(R.string.github_now_playing_title),
+                            subtitle = if (githubNowPlayingEnabled) {
+                                stringResource(R.string.github_now_playing_enabled_label)
+                            } else {
+                                stringResource(R.string.github_now_playing_desc)
+                            },
+                            accent = Color(0xFF24292F),
+                            onClick = { navController.navigate("settings/integrations/github") },
                         )
                     }
                 }

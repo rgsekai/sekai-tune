@@ -973,4 +973,10 @@ val VideoModeFullScreenKey = booleanPreferencesKey("videoModeFullScreen")
 val CarLyricsKey = booleanPreferencesKey("carLyrics")
 val HideVideoSongsKey = booleanPreferencesKey("hideVideoSongs")
 
+// GitHub Profile Now Playing
+val GitHubNowPlayingEnabledKey = booleanPreferencesKey("github_now_playing_enabled")
+val GitHubNowPlayingUserIdKey = stringPreferencesKey("github_now_playing_user_id")
+val GitHubNowPlayingThemeKey = stringPreferencesKey("github_now_playing_theme")
+
+
 
