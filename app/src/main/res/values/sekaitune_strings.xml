@@ -1143,6 +1143,8 @@
     <string name="github_now_playing_copy_markdown">Copy Markdown</string>
     <string name="github_now_playing_copy_url">Copy SVG URL</string>
     <string name="github_now_playing_copied">Copied to clipboard</string>
+    <string name="github_now_playing_guide_title">Setup Guide</string>
+    <string name="github_now_playing_guide_desc">Learn how to add this card to your GitHub profile README</string>
     <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
 </resources>
 

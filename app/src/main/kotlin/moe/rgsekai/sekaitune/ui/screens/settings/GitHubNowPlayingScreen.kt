@@ -12,6 +12,8 @@ package moe.rgsekai.sekaitune.ui.screens.settings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -203,6 +205,21 @@ fun GitHubNowPlayingScreen(
                             title = stringResource(R.string.github_now_playing_copy_url),
                             subtitle = cardUrl,
                             onClick = { copyToClipboard("Sekai Tune SVG URL", cardUrl) },
+                        )
+
+                        ExpressiveDivider()
+
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.info),
+                            title = stringResource(R.string.github_now_playing_guide_title),
+                            subtitle = stringResource(R.string.github_now_playing_guide_desc),
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/rgsekai/sekai-tune/blob/main/docs/GITHUB_NOW_PLAYING.md"),
+                                )
+                                context.startActivity(intent)
+                            },
                         )
                     }
                 }

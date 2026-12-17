@@ -55,6 +55,7 @@ Sekai Tune contacts external services only for the features below. The exact pay
 | Music recognition (Shazam) | A frequency-hash signature created on your device from the microphone input and sent to Shazam's service (`amp.shazam.com`). Raw audio is never sent or saved. | Only when you start music recognition |
 | Scrobbling services (Last.fm & Libre.fm) | Your username and password are submitted securely over HTTPS to exchange for a session key (`auth.getMobileSession`) during login; passwords are never saved on device or sent anywhere else. When scrobbling is enabled, track metadata (artist, title, album, track duration, playback timestamp) and \"Now Playing\" status are submitted to the corresponding service (`ws.audioscrobbler.com` or `libre.fm`). When the \"Send likes\" option is enabled, liking or unliking a track in the app sends a love or unlove request (`track.love` / `track.unlove`) with the artist and song title. Queued offline scrobbles are stored locally on your device until a connection is available. | Only when you connect a Last.fm or Libre.fm account and listen to music or like/unlike tracks with the corresponding options enabled |
 | Discord Rich Presence | When enabled, song title, artist, album art URL, playback timestamps and your Discord profile information (ID, username, avatar) are sent to Discord via OAuth and Gateway connection. OAuth tokens are stored locally on your device and can be revoked at any time by signing out. | Only when you sign in to Discord and have Rich Presence enabled |
+| GitHub Profile Now Playing (Relay + Cloud Firestore) | When enabled, your profile ID (Firebase UID if signed in, or a locally generated `st_...` ID), current/last played track title, artist, album, artwork URL, duration, play state (`isPlaying`), and update timestamp are sent through the Render relay (`POST /now-playing`) and stored in Cloud Firestore (`github_now_playing/{uid}`) so the public SVG endpoint (`GET /now-playing/{uid}.svg`) can render your card. No GitHub username, GitHub token, email, or password is collected or stored. | Only when you enable **Share Now Playing to GitHub** in Settings |
 | GitHub releases | Update-check requests, and the update APK download if you accept an update. Your IP address is visible to GitHub. | Periodically in the background (about every six hours) and when you open update prompts |
 | Together LAN mode | Playback state and queue data sent directly to other devices on your local network. No cloud server is involved. | When you host or join a LAN session |
 | Donation links | Nothing from the app. Tapping a donation option opens Buy Me a Coffee or your UPI app, which have their own privacy terms. The app does not process payments. | When you tap a donation option |
@@ -81,6 +82,10 @@ These features store data in Google Firebase, in a project owned by the Sekai Tu
 
 **Settings and keys stay on your device**
 - Your app settings, API keys, YouTube Music and Spotify sessions, and proxy credentials are not uploaded to Firebase. Signing in on a new device does not restore them; you set them up again on that device.
+
+**GitHub Profile Now Playing**
+- Turning off **Share Now Playing to GitHub** immediately stops sending playback updates.
+- Your last stored track metadata in `github_now_playing/{uid}` remains readable at your public SVG URL until overwritten by a future update or deleted upon request.
 
 **Retention**
 - Data in Firebase stays until it is removed by app actions (leaving or ending a session, removing a buddy, cancelling a request) or until you ask for it to be deleted. To request deletion of your Firebase-stored data, open an issue in the project repository.

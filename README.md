@@ -9,6 +9,8 @@
   </p>
 
   ![Sekai Tune Now Playing](https://sekai-tune.onrender.com/now-playing/st_25fca7b643614afd.svg?theme=dark)
+  <br />
+  <sub>Want this on your own GitHub profile? See the <a href="docs/GITHUB_NOW_PLAYING.md">GitHub Profile Now Playing Guide</a>.</sub>
 
 </div>
 
@@ -97,6 +99,7 @@ When installing the APK, Android may display a Google Play Protect prompt statin
 - **Buddy List:** Add friends directly from sessions and send room invites with push notifications.
 - **Spotify Library Import:** Import playlists and followed artists from your Spotify account.
 - **Animated Canvas:** Rich animated video canvas artwork from Spotify, Apple Music, and TIDAL.
+- **GitHub Profile Now Playing:** Show your live or last played track as a dynamic SVG card on your GitHub README ([Setup Guide](docs/GITHUB_NOW_PLAYING.md)).
 
 </details>
 
