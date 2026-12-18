@@ -220,7 +220,19 @@ class BackupRestoreViewModel
                             emptyList()
                         }
 
-                    val totalUnits = (if (includeSettings) 1 else 0) + (if (includeLibrary) 1 else 0) + dbFiles.size + listeningFiles.size
+                    val extraBackupEntries =
+                        collectExtraBackupEntries(
+                            context = context,
+                            includeSettings = includeSettings,
+                            includeAccount = includeAccount,
+                        )
+
+                    val totalUnits =
+                        (if (includeSettings) 1 else 0) +
+                            (if (includeLibrary) 1 else 0) +
+                            dbFiles.size +
+                            listeningFiles.size +
+                            extraBackupEntries.size
                     val unitSpan = 100f / totalUnits.coerceAtLeast(1)
                     var completedUnits = 0
                     var lastPercent = -1
@@ -255,6 +267,27 @@ class BackupRestoreViewModel
                                 writeSettingsToXml(context, zipStream, settingsExcludedKeys)
                                 zipStream.closeEntry()
                                 completedUnits++
+                            }
+
+                            if (extraBackupEntries.isNotEmpty()) {
+                                val extraBuffer = ByteArray(BUFFER_SIZE)
+                                extraBackupEntries.forEach { (entryName, file) ->
+                                    emit(
+                                        context.getString(R.string.backup_step_copying_file, file.name),
+                                        unitFraction = 0f,
+                                        indeterminate = true,
+                                    )
+                                    zipStream.putNextEntry(ZipEntry(entryName))
+                                    FileInputStream(file).use { input ->
+                                        while (true) {
+                                            val read = input.read(extraBuffer)
+                                            if (read <= 0) break
+                                            zipStream.write(extraBuffer, 0, read)
+                                        }
+                                    }
+                                    zipStream.closeEntry()
+                                    completedUnits++
+                                }
                             }
 
                             if (includeLibrary) {
@@ -373,6 +406,11 @@ class BackupRestoreViewModel
                     val restoreEntries =
                         entryNames.filter { name ->
                             (includeSettings && (name == SETTINGS_XML_FILENAME || name == SETTINGS_FILENAME)) ||
+                                isRestorableExtraEntry(
+                                    name = name,
+                                    includeSettings = includeSettings,
+                                    includeAccount = includeAccount,
+                                ) ||
                                 (
                                     includeLibrary && (
                                         name == InternalDatabase.DB_NAME ||
@@ -458,6 +496,8 @@ class BackupRestoreViewModel
                                             FileOutputStream(File(listeningDir, fileName)).use { out ->
                                                 zip.copyTo(out)
                                             }
+                                        } else {
+                                            restoreExtraEntry(context, name, zip, ::emit)
                                         }
                                     }
                                 }
@@ -859,9 +899,12 @@ class BackupRestoreViewModel
                 }
             }
 
-        private fun isSafeListeningStatsEntry(name: String): Boolean {
-            if (!name.startsWith("$LISTENING_STATS_DIR/")) return false
-            val fileName = name.removePrefix("$LISTENING_STATS_DIR/")
+        private fun isSafeSubdirEntry(
+            name: String,
+            dirPrefix: String,
+        ): Boolean {
+            if (!name.startsWith("$dirPrefix/")) return false
+            val fileName = name.removePrefix("$dirPrefix/")
             return fileName.isNotBlank() &&
                 fileName != "." &&
                 fileName != ".." &&
@@ -869,11 +912,147 @@ class BackupRestoreViewModel
                 '\\' !in fileName
         }
 
+        private fun isSafeListeningStatsEntry(name: String): Boolean = isSafeSubdirEntry(name, LISTENING_STATS_DIR)
+
+        private fun collectExtraBackupEntries(
+            context: Context,
+            includeSettings: Boolean,
+            includeAccount: Boolean,
+        ): List<Pair<String, File>> {
+            val entries = mutableListOf<Pair<String, File>>()
+            val sharedPrefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
+
+            fun addPrefs(names: Set<String>) {
+                names.forEach { prefsName ->
+                    val file = File(sharedPrefsDir, "$prefsName.xml")
+                    if (file.isFile) {
+                        entries += "$SHARED_PREFS_DIR/$prefsName.xml" to file
+                    }
+                }
+            }
+
+            fun addSubdir(dirName: String) {
+                val dir = File(context.filesDir, dirName)
+                if (dir.isDirectory) {
+                    dir.listFiles()?.filter { it.isFile }?.forEach { file ->
+                        entries += "$dirName/${file.name}" to file
+                    }
+                }
+            }
+
+            if (includeSettings) {
+                addPrefs(SETTINGS_SHARED_PREFS)
+                addSubdir(AUTOEQ_DIR)
+                addSubdir(CUSTOM_FONTS_DIR)
+            }
+            if (includeAccount) {
+                addPrefs(ACCOUNT_SHARED_PREFS)
+                SCROBBLE_QUEUE_FILES.forEach { queueFile ->
+                    val file = File(context.filesDir, queueFile)
+                    if (file.isFile) {
+                        entries += "$SCROBBLE_DIR/$queueFile" to file
+                    }
+                }
+            }
+            return entries
+        }
+
+        private fun isRestorableExtraEntry(
+            name: String,
+            includeSettings: Boolean,
+            includeAccount: Boolean,
+        ): Boolean {
+            if (isSafeSubdirEntry(name, SHARED_PREFS_DIR)) {
+                val fileName = name.removePrefix("$SHARED_PREFS_DIR/")
+                if (!fileName.endsWith(".xml")) return false
+                val prefsName = fileName.removeSuffix(".xml")
+                return (includeSettings && prefsName in SETTINGS_SHARED_PREFS) ||
+                    (includeAccount && prefsName in ACCOUNT_SHARED_PREFS)
+            }
+            if (includeSettings && (isSafeSubdirEntry(name, AUTOEQ_DIR) || isSafeSubdirEntry(name, CUSTOM_FONTS_DIR))) {
+                return true
+            }
+            if (includeAccount && isSafeSubdirEntry(name, SCROBBLE_DIR)) {
+                val fileName = name.removePrefix("$SCROBBLE_DIR/")
+                return fileName in SCROBBLE_QUEUE_FILES
+            }
+            return false
+        }
+
+        private fun restoreExtraEntry(
+            context: Context,
+            name: String,
+            zip: java.util.zip.ZipInputStream,
+            emit: (String, Boolean) -> Unit,
+        ) {
+            val targetFile =
+                when {
+                    isSafeSubdirEntry(name, SHARED_PREFS_DIR) -> {
+                        val fileName = name.removePrefix("$SHARED_PREFS_DIR/")
+                        val dir = File(context.applicationInfo.dataDir, "shared_prefs")
+                        if (!dir.exists()) dir.mkdirs()
+                        File(dir, fileName)
+                    }
+
+                    isSafeSubdirEntry(name, AUTOEQ_DIR) -> {
+                        val fileName = name.removePrefix("$AUTOEQ_DIR/")
+                        val dir = File(context.filesDir, AUTOEQ_DIR)
+                        if (!dir.exists()) dir.mkdirs()
+                        File(dir, fileName)
+                    }
+
+                    isSafeSubdirEntry(name, CUSTOM_FONTS_DIR) -> {
+                        val fileName = name.removePrefix("$CUSTOM_FONTS_DIR/")
+                        val dir = File(context.filesDir, CUSTOM_FONTS_DIR)
+                        if (!dir.exists()) dir.mkdirs()
+                        File(dir, fileName)
+                    }
+
+                    isSafeSubdirEntry(name, SCROBBLE_DIR) -> {
+                        val fileName = name.removePrefix("$SCROBBLE_DIR/")
+                        File(context.filesDir, fileName)
+                    }
+
+                    else -> null
+                } ?: return
+
+            emit(context.getString(R.string.restore_step_restoring_file, targetFile.name), true)
+            FileOutputStream(targetFile).use { out ->
+                zip.copyTo(out)
+            }
+        }
+
         companion object {
             const val LISTENING_STATS_DIR = "listening"
+            const val SHARED_PREFS_DIR = "shared_prefs"
+            const val AUTOEQ_DIR = "autoeq"
+            const val CUSTOM_FONTS_DIR = "custom_fonts"
+            const val SCROBBLE_DIR = "scrobble"
             const val SETTINGS_FILENAME = "settings.preferences_pb"
             const val SETTINGS_XML_FILENAME = "settings.xml"
             private const val BUFFER_SIZE = 64 * 1024
+
+            val SETTINGS_SHARED_PREFS: Set<String> =
+                setOf(
+                    "equalizer_store",
+                    "audio_effects",
+                    "sekaitune_link",
+                    "sekaitune_link_devices",
+                    "sekai_sources_fallback",
+                )
+
+            val ACCOUNT_SHARED_PREFS: Set<String> =
+                setOf(
+                    "sekaitune_webdav_config",
+                    "sekaitune_webdav_scanner",
+                    "sekaitune_webdav_auth_fallback",
+                )
+
+            val SCROBBLE_QUEUE_FILES: Set<String> =
+                setOf(
+                    "lastfm_scrobble_queue.json",
+                    "librefm_scrobble_queue.json",
+                )
 
             val ACCOUNT_PREF_KEYS: Set<String> =
                 setOf(
