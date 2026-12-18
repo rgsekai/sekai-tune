@@ -11,6 +11,7 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.datastore.preferences.core.edit
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -18,6 +19,8 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.tasks.await
+import moe.rgsekai.sekaitune.constants.FirebaseGoogleEmailKey
+import moe.rgsekai.sekaitune.utils.dataStore
 import timber.log.Timber
 import java.security.SecureRandom
 import java.util.Base64
@@ -77,6 +80,12 @@ object GoogleAuthHelper {
                         }.onFailure { err ->
                             Timber.w(err, "Failed to sync Google profile fields to FirebaseUser")
                         }
+                    }
+                }
+                val googleEmail = googleIdTokenCredential.id.trim()
+                if (googleEmail.isNotBlank()) {
+                    runCatching {
+                        context.dataStore.edit { it[FirebaseGoogleEmailKey] = googleEmail }
                     }
                 }
                 val updatedUser = FirebaseAuth.getInstance().currentUser ?: user

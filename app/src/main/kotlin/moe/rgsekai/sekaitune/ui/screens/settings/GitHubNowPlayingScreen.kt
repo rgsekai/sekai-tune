@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.auth.GoogleAuthHelper
+import moe.rgsekai.sekaitune.constants.FirebaseGoogleEmailKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingThemeKey
 import moe.rgsekai.sekaitune.github.GitHubNowPlayingClient
@@ -96,6 +97,7 @@ fun GitHubNowPlayingScreen(
 
     val (enabled, onEnabledChange) = rememberPreference(GitHubNowPlayingEnabledKey, false)
     val (theme, onThemeChange) = rememberPreference(GitHubNowPlayingThemeKey, "dark")
+    val (cachedGoogleEmail, onCachedGoogleEmailChange) = rememberPreference(FirebaseGoogleEmailKey, "")
 
     val firebaseAuth = remember { FirebaseAuth.getInstance() }
     var currentUser by remember {
@@ -269,9 +271,10 @@ fun GitHubNowPlayingScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                if (!user.email.isNullOrBlank()) {
+                                val displayEmail = cachedGoogleEmail.ifBlank { user.email.orEmpty() }
+                                if (displayEmail.isNotBlank()) {
                                     Text(
-                                        text = user.email!!,
+                                        text = displayEmail,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -288,6 +291,7 @@ fun GitHubNowPlayingScreen(
                             title = stringResource(R.string.action_logout),
                             accent = MaterialTheme.colorScheme.error,
                             onClick = {
+                                onCachedGoogleEmailChange("")
                                 firebaseAuth.signOut()
                             },
                         )

@@ -693,9 +693,14 @@ private fun AccountAndNoteCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (!firebaseUser.email.isNullOrBlank()) {
+                        val (cachedGoogleEmail, _) = rememberPreference(
+                            moe.rgsekai.sekaitune.constants.FirebaseGoogleEmailKey,
+                            "",
+                        )
+                        val displayEmail = cachedGoogleEmail.ifBlank { firebaseUser.email.orEmpty() }
+                        if (displayEmail.isNotBlank()) {
                             Text(
-                                text = firebaseUser.email!!,
+                                text = displayEmail,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -798,8 +803,13 @@ private fun AccountAndNoteCard(
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }
+                val (_, onCachedGoogleEmailChange) = rememberPreference(
+                    moe.rgsekai.sekaitune.constants.FirebaseGoogleEmailKey,
+                    "",
+                )
                 TextButton(
                     onClick = {
+                        onCachedGoogleEmailChange("")
                         authViewModel.signOut()
                         showLogoutDialog = false
                     },
