@@ -57,7 +57,8 @@ class GitHubNowPlayingClient @Inject constructor(
     private var lastSignature: String? = null
 
     suspend fun getOrCreateProfileId(): String {
-        val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid?.trim()
+        val firebaseUser = FirebaseAuth.getInstance().currentUser
+        val firebaseUid = firebaseUser?.takeUnless { it.isAnonymous }?.uid?.trim()
         if (!firebaseUid.isNullOrBlank()) {
             return firebaseUid
         }

@@ -1145,6 +1145,12 @@
     <string name="github_now_playing_copied">Copied to clipboard</string>
     <string name="github_now_playing_guide_title">Setup Guide</string>
     <string name="github_now_playing_guide_desc">Learn how to add this card to your GitHub profile README</string>
+    <string name="github_now_playing_account_section">Permanent ID (Optional)</string>
+    <string name="github_now_playing_google_sign_in">Sign in with Google</string>
+    <string name="github_now_playing_google_sign_in_desc">Optional — use if you want the same Markdown URL to keep working after reinstalling or switching devices</string>
+    <string name="github_now_playing_google_signed_in">Signed in as %1$s</string>
+    <string name="github_now_playing_google_signed_in_desc">Your GitHub Markdown URL is tied to this Google account and persists across reinstalls</string>
+    <string name="github_now_playing_google_note">Why &amp; when to use: Without signing in, your card uses a device-local ID that resets if you uninstall or clear app data. Sign in with Google (same account as Music Together) if you want one permanent Markdown URL that never changes.</string>
     <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
 </resources>
 

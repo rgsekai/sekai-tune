@@ -35,10 +35,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,12 +48,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.auth.GoogleAuthHelper
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingThemeKey
 import moe.rgsekai.sekaitune.github.GitHubNowPlayingClient
@@ -75,12 +81,25 @@ fun GitHubNowPlayingScreen(
     val context = LocalContext.current
     val isTv = LocalIsTv.current
     val playerInsets = LocalPlayerAwareWindowInsets.current
+    val coroutineScope = rememberCoroutineScope()
 
     val (enabled, onEnabledChange) = rememberPreference(GitHubNowPlayingEnabledKey, false)
     val (theme, onThemeChange) = rememberPreference(GitHubNowPlayingThemeKey, "dark")
 
+    val firebaseAuth = remember { FirebaseAuth.getInstance() }
+    var currentUser by remember {
+        mutableStateOf(firebaseAuth.currentUser?.takeUnless { it.isAnonymous })
+    }
+    DisposableEffect(firebaseAuth) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser?.takeUnless { it.isAnonymous }
+        }
+        firebaseAuth.addAuthStateListener(listener)
+        onDispose { firebaseAuth.removeAuthStateListener(listener) }
+    }
+
     var profileId by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(currentUser?.uid) {
         profileId = viewModel.client.getOrCreateProfileId()
     }
 
@@ -163,6 +182,70 @@ fun GitHubNowPlayingScreen(
                         onCheckedChange = { isLight ->
                             onThemeChange(if (isLight) "light" else "dark")
                         },
+                    )
+                }
+            }
+
+            item {
+                ExpressiveSectionCard(title = stringResource(R.string.github_now_playing_account_section)) {
+                    val user = currentUser
+                    if (user == null) {
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.ic_google_logo_color),
+                            title = stringResource(R.string.github_now_playing_google_sign_in),
+                            subtitle = stringResource(R.string.github_now_playing_google_sign_in_desc),
+                            tintIcon = false,
+                            onClick = {
+                                coroutineScope.launch {
+                                    GoogleAuthHelper.signInWithGoogle(
+                                        context = context,
+                                        onSuccess = {
+                                            currentUser = firebaseAuth.currentUser?.takeUnless { it.isAnonymous }
+                                        },
+                                        onError = { e ->
+                                            if (e !is GetCredentialCancellationException) {
+                                                Toast.makeText(
+                                                    context,
+                                                    e.localizedMessage ?: context.getString(R.string.auth_sign_in_failed),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    } else {
+                        val displayName = user.displayName?.takeIf { it.isNotBlank() }
+                            ?: user.email?.takeIf { it.isNotBlank() }
+                            ?: user.uid.take(10)
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.ic_google_logo_color),
+                            title = stringResource(R.string.github_now_playing_google_signed_in, displayName),
+                            subtitle = stringResource(R.string.github_now_playing_google_signed_in_desc),
+                            tintIcon = false,
+                            onClick = {},
+                        )
+
+                        ExpressiveDivider()
+
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.logout),
+                            title = stringResource(R.string.action_logout),
+                            accent = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                firebaseAuth.signOut()
+                            },
+                        )
+                    }
+
+                    ExpressiveDivider()
+
+                    Text(
+                        text = stringResource(R.string.github_now_playing_google_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
             }
