@@ -256,16 +256,20 @@ class VoiceListenerService : Service() {
                 floatBuffer[i] = pcmBuffer[i] / 32768.0f
             }
             val samples = if (read == floatBuffer.size) floatBuffer else floatBuffer.copyOf(read)
+            if (loopCount < 15L) logDebug(this, "loop=$loopCount: acceptWaveform($read)")
             stream.acceptWaveform(samples = samples, sampleRate = SAMPLE_RATE)
 
+            var decodeCount = 0
             while (spotter.isReady(stream)) {
+                if (loopCount < 15L) logDebug(this, "loop=$loopCount: decode #$decodeCount start")
                 spotter.decode(stream)
+                if (loopCount < 15L) logDebug(this, "loop=$loopCount: decode #$decodeCount end")
+                decodeCount++
             }
 
+            if (loopCount < 15L) logDebug(this, "loop=$loopCount: getResult start (decodes=$decodeCount)")
             val keyword = spotter.getResult(stream).keyword
-            if (loopCount == 0L) {
-                logDebug(this, "runKeywordLoop: first decode+getResult completed")
-            }
+            if (loopCount < 15L) logDebug(this, "loop=$loopCount: getResult end keyword='$keyword'")
             loopCount++
             if (loopCount % 50L == 0L) {
                 logDebug(this, "runKeywordLoop: alive heartbeat loopCount=$loopCount")
