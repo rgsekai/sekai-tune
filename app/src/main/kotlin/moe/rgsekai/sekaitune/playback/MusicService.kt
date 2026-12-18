@@ -9990,9 +9990,18 @@ class MusicService :
         startId: Int,
     ): Int {
         ColdStartTimer.addStage("MusicService onStartCommand Entry")
+        val action = intent?.action
+        if (action == moe.rgsekai.sekaitune.widget.ACTION_PAUSE) {
+            if (::player.isInitialized && player.isPlaying) {
+                player.pause()
+            } else if (!hasCalledStartForeground) {
+                stopSelf(startId)
+            }
+            return START_NOT_STICKY
+        }
+
         ensureStartedAsForeground()
 
-        val action = intent?.action
         if (action?.startsWith("moe.rgsekai.sekaitune.WIDGET_") == true || action?.startsWith("moe.rgsekai.sekaitune.action.") == true) {
             lastPlayCommandReceivedAtElapsedRealtime = android.os.SystemClock.elapsedRealtime()
         }

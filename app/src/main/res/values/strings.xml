@@ -2,6 +2,12 @@
 <resources>
     <string name="home">Home</string>
     <string name="tile_play_label">Play</string>
+    <string name="tile_voice_label">Voice</string>
+    <string name="voice_command_listening">Listening…</string>
+    <string name="voice_command_unavailable">Speech recognition not available</string>
+    <string name="voice_command_not_understood">Didn\'t catch that</string>
+    <string name="voice_command_title">Voice command</string>
+    <string name="voice_command_desc">Tap the Voice tile, then say play or pause. The mic is only on while listening.</string>
     <string name="songs">Songs</string>
     <string name="artists">Artists</string>
     <string name="albums">Albums</string>

@@ -178,6 +178,11 @@ fun PlayerSettings(navController: NavController) {
             AutoDownloadOnLikeKey,
             defaultValue = false,
         )
+    val (voiceCommandEnabled, onVoiceCommandEnabledChange) =
+        rememberPreference(
+            moe.rgsekai.sekaitune.constants.VoiceCommandEnabledKey,
+            defaultValue = false,
+        )
     val (autoSkipNextOnError, onAutoSkipNextOnErrorChange) =
         rememberPreference(
             AutoSkipNextOnErrorKey,
@@ -716,6 +721,19 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.bolt), null) },
                         checked = wakelockEnabled,
                         onCheckedChange = onWakelockChange,
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.voice_command_title)) },
+                        description = stringResource(R.string.voice_command_desc),
+                        icon = { Icon(painterResource(R.drawable.mic), null) },
+                        checked = voiceCommandEnabled,
+                        onCheckedChange = { enabled ->
+                            onVoiceCommandEnabledChange(enabled)
+                            moe.rgsekai.sekaitune.VoiceTileService.setEnabled(context, enabled)
+                        },
                     )
                 }
             }

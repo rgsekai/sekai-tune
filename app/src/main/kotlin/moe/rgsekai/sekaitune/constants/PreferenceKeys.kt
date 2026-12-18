@@ -977,6 +977,7 @@ val HideVideoSongsKey = booleanPreferencesKey("hideVideoSongs")
 val GitHubNowPlayingEnabledKey = booleanPreferencesKey("github_now_playing_enabled")
 val GitHubNowPlayingUserIdKey = stringPreferencesKey("github_now_playing_user_id")
 val GitHubNowPlayingThemeKey = stringPreferencesKey("github_now_playing_theme")
+val VoiceCommandEnabledKey = booleanPreferencesKey("voiceCommandEnabled")
 
 
 
