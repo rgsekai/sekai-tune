@@ -1143,8 +1143,8 @@
     <string name="github_now_playing_copy_markdown">Copy Markdown</string>
     <string name="github_now_playing_copy_url">Copy SVG URL</string>
     <string name="github_now_playing_copied">Copied to clipboard</string>
-    <string name="github_now_playing_guide_title">Setup Guide</string>
-    <string name="github_now_playing_guide_desc">Learn how to add this card to your GitHub profile README</string>
+    <string name="github_now_playing_guide_title">Setup &amp; Privacy Guide</string>
+    <string name="github_now_playing_guide_desc">Use on GitHub, Notion, websites, or your own self-hosted service</string>
     <string name="github_now_playing_account_section">Permanent ID (Optional)</string>
     <string name="github_now_playing_google_sign_in">Sign in with Google</string>
     <string name="github_now_playing_google_sign_in_desc">Optional — use if you want the same Markdown URL to keep working after reinstalling or switching devices</string>
