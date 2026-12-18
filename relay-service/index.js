@@ -257,7 +257,62 @@ app.post("/notify/invite", requireRelayKey, async (req, res) => {
 // ==========================================
 // 5. GitHub Profile Now Playing (SVG Card)
 // ==========================================
+const OWNER_UID = (process.env.OWNER_UID || "TwDPVPNcw8bxwq1De8s2MlE5ETi1").trim();
+const NOW_PLAYING_DAILY_BUDGET = Math.max(100, Number(process.env.NOW_PLAYING_DAILY_BUDGET) || 12000);
+
 const nowPlayingRateLimitMap = new Map();
+const nowPlayingLastWriteMap = new Map(); // uid -> last write timestamp (for percentage cooldowns)
+let quotaDayKey = "";
+let dailyNonOwnerWrites = 0;
+
+function getPacificDayKey() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+}
+
+function resetDailyQuotaIfNeeded() {
+  const today = getPacificDayKey();
+  if (today !== quotaDayKey) {
+    quotaDayKey = today;
+    dailyNonOwnerWrites = 0;
+    nowPlayingLastWriteMap.clear();
+  }
+}
+
+function checkPercentageQuota(uid) {
+  if (uid === OWNER_UID) {
+    return { allowed: true, isOwner: true };
+  }
+  resetDailyQuotaIfNeeded();
+  const ratio = dailyNonOwnerWrites / NOW_PLAYING_DAILY_BUDGET;
+  if (ratio >= 1) {
+    return { allowed: false, status: 429, error: "Daily Now Playing quota reached. Resets at midnight PT." };
+  }
+
+  const now = Date.now();
+  const lastWrite = nowPlayingLastWriteMap.get(uid) || 0;
+  let cooldownMs = 0;
+  if (ratio >= 0.9) {
+    cooldownMs = 5 * 60 * 1000;
+  } else if (ratio >= 0.7) {
+    cooldownMs = 2 * 60 * 1000;
+  }
+
+  if (cooldownMs > 0 && (now - lastWrite) < cooldownMs) {
+    const retryAfterSec = Math.ceil((cooldownMs - (now - lastWrite)) / 1000);
+    return {
+      allowed: false,
+      status: 429,
+      error: `High usage mode (${Math.round(ratio * 100)}% of daily budget). Try again in ${retryAfterSec}s.`,
+    };
+  }
+  return { allowed: true, isOwner: false };
+}
+
+function recordNonOwnerWrite(uid) {
+  resetDailyQuotaIfNeeded();
+  dailyNonOwnerWrites += 1;
+  nowPlayingLastWriteMap.set(uid, Date.now());
+}
 
 function checkNowPlayingRateLimit(uid) {
   const now = Date.now();
@@ -413,8 +468,13 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
       return res.status(400).json({ error: "Missing or invalid uid" });
     }
     const cleanUid = uid.trim();
-    if (!checkNowPlayingRateLimit(cleanUid)) {
+    const isOwner = cleanUid === OWNER_UID;
+    if (!isOwner && !checkNowPlayingRateLimit(cleanUid)) {
       return res.status(429).json({ error: "Rate limit exceeded for now-playing updates" });
+    }
+    const quota = checkPercentageQuota(cleanUid);
+    if (!quota.allowed) {
+      return res.status(quota.status).json({ error: quota.error });
     }
     if (!title || typeof title !== "string" || !title.trim()) {
       return res.status(400).json({ error: "Missing or invalid title" });
@@ -432,6 +492,9 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
     };
 
     await db.collection("github_now_playing").doc(cleanUid).set(payload, { merge: true });
+    if (!isOwner) {
+      recordNonOwnerWrite(cleanUid);
+    }
     setNowPlayingCache(cleanUid, payload);
     res.json({ success: true });
   } catch (err) {
