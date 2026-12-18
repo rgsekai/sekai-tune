@@ -181,6 +181,16 @@ class MediaLibrarySessionCallback
                                     ),
                                 )
                             }
+                            persistenceManager.readValidLastRadioStation()?.let { radio ->
+                                Timber.tag("MediaResumption").v("Found persisted radio station: %s", radio.name)
+                                add(
+                                    PlaybackResumptionPlanner.PersistedItems(
+                                        items = listOf(radio.toDomain().toMediaItem(radio.url)),
+                                        mediaItemIndex = 0,
+                                        positionMs = 0L,
+                                    ),
+                                )
+                            }
                         }
                     }
                 val result =

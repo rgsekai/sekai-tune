@@ -1741,8 +1741,7 @@ class MusicService :
 
         scope.launch(Dispatchers.IO) {
             runCatching {
-                val lastRadio = persistenceManager.readLastRadioStation()
-                    ?.takeIf { it.url.startsWith("http://", true) || it.url.startsWith("https://", true) }
+                val lastRadio = persistenceManager.readValidLastRadioStation()
                 if (lastRadio != null) {
                     playerInitialized.first { it }
                     val restoredItem = lastRadio.toDomain().toMediaItem(lastRadio.url)

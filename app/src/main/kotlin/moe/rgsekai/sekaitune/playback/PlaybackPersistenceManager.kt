@@ -152,6 +152,11 @@ class PlaybackPersistenceManager
             }
         }
 
+        fun readValidLastRadioStation(): moe.rgsekai.sekaitune.radio.PersistedRadioStation? =
+            readLastRadioStation()?.takeIf {
+                it.url.startsWith("http://", true) || it.url.startsWith("https://", true)
+            }
+
         fun clearLastRadioStation() {
             synchronized(persistentStateLock) {
                 runCatching { context.filesDir.resolve(LAST_RADIO_STATION_FILE).delete() }
