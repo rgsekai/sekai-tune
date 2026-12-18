@@ -377,6 +377,34 @@ function renderNowPlayingSvg({ data, artworkDataUri, theme = "dark" }) {
 </svg>`;
 }
 
+// In-memory cache for GitHub Now Playing (reduces Firestore reads during live polling)
+const nowPlayingCache = new Map(); // uid -> { data: object|null, cachedAt: number }
+const NOW_PLAYING_CACHE_TTL_MS = 5 * 60 * 1000;
+const NOW_PLAYING_MISS_TTL_MS = 60 * 1000;
+const NOW_PLAYING_CACHE_MAX = 1000;
+
+function setNowPlayingCache(uid, data) {
+  if (nowPlayingCache.size >= NOW_PLAYING_CACHE_MAX && !nowPlayingCache.has(uid)) {
+    const oldestKey = nowPlayingCache.keys().next().value;
+    if (oldestKey !== undefined) nowPlayingCache.delete(oldestKey);
+  }
+  nowPlayingCache.set(uid, { data, cachedAt: Date.now() });
+}
+
+async function getNowPlayingData(uid) {
+  const cached = nowPlayingCache.get(uid);
+  if (cached) {
+    const ttl = cached.data ? NOW_PLAYING_CACHE_TTL_MS : NOW_PLAYING_MISS_TTL_MS;
+    if ((Date.now() - cached.cachedAt) < ttl) {
+      return cached.data;
+    }
+  }
+  const docSnap = await db.collection("github_now_playing").doc(uid).get();
+  const data = docSnap.exists ? (docSnap.data() || null) : null;
+  setNowPlayingCache(uid, data);
+  return data;
+}
+
 // Update Now Playing state for GitHub Profile card
 app.post("/now-playing", requireRelayKey, async (req, res) => {
   try {
@@ -404,6 +432,7 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
     };
 
     await db.collection("github_now_playing").doc(cleanUid).set(payload, { merge: true });
+    setNowPlayingCache(cleanUid, payload);
     res.json({ success: true });
   } catch (err) {
     console.error("[Relay] Error in POST /now-playing:", err);
@@ -419,7 +448,7 @@ app.get("/now-playing/:uid.json", async (req, res) => {
       return res.status(400).set("Access-Control-Allow-Origin", "*").json({ error: "Invalid uid" });
     }
 
-    const docSnap = await db.collection("github_now_playing").doc(rawUid).get();
+    const data = await getNowPlayingData(rawUid);
     res.set({
       "Access-Control-Allow-Origin": "*",
       "Cache-Control": "no-cache, no-store, must-revalidate, max-age=0",
@@ -427,11 +456,9 @@ app.get("/now-playing/:uid.json", async (req, res) => {
       "Expires": "0",
     });
 
-    if (!docSnap.exists) {
+    if (!data) {
       return res.status(404).json({ error: "Not found" });
     }
-
-    const data = docSnap.data() || {};
     const updatedAt = Number(data.updatedAt) || 0;
     const isStale = !updatedAt || (Date.now() - updatedAt) > 15 * 60 * 1000;
     const activelyPlaying = Boolean(data.title && data.isPlaying === true && !isStale);
@@ -462,8 +489,7 @@ app.get("/now-playing/:uid", async (req, res) => {
     }
 
     const theme = req.query.theme === "light" ? "light" : "dark";
-    const docSnap = await db.collection("github_now_playing").doc(rawUid).get();
-    const data = docSnap.exists ? docSnap.data() : null;
+    const data = await getNowPlayingData(rawUid);
     const artworkDataUri = data?.artworkUrl ? await fetchArtworkDataUri(data.artworkUrl) : null;
     const svg = renderNowPlayingSvg({ data, artworkDataUri, theme });
 
