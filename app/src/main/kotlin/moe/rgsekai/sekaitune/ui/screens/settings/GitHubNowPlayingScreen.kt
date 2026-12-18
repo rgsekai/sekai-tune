@@ -32,9 +32,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,6 +60,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -71,6 +76,9 @@ import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.auth.GoogleAuthHelper
 import moe.rgsekai.sekaitune.constants.FirebaseGoogleEmailKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingCustomApiKeyKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingCustomEnabledKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingCustomUrlKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingThemeKey
 import moe.rgsekai.sekaitune.github.GitHubNowPlayingClient
@@ -99,6 +107,14 @@ fun GitHubNowPlayingScreen(
     val (enabled, onEnabledChange) = rememberPreference(GitHubNowPlayingEnabledKey, false)
     val (theme, onThemeChange) = rememberPreference(GitHubNowPlayingThemeKey, "dark")
     val (cachedGoogleEmail, onCachedGoogleEmailChange) = rememberPreference(FirebaseGoogleEmailKey, "")
+    val (customEnabled, onCustomEnabledChange) = rememberPreference(GitHubNowPlayingCustomEnabledKey, false)
+    val (customUrlPref, onCustomUrlPrefChange) = rememberPreference(GitHubNowPlayingCustomUrlKey, "")
+    val (customApiKeyPref, onCustomApiKeyPrefChange) = rememberPreference(GitHubNowPlayingCustomApiKeyKey, "")
+
+    var customUrlInput by remember(customUrlPref) { mutableStateOf(customUrlPref) }
+    var customApiKeyInput by remember(customApiKeyPref) { mutableStateOf(customApiKeyPref) }
+    val activeCustomUrl = if (customEnabled) GitHubNowPlayingClient.normalizeBaseUrl(customUrlPref).ifBlank { null } else null
+    val isServiceConfigured = viewModel.client.isRelayConfigured || activeCustomUrl != null
 
     val firebaseAuth = remember { FirebaseAuth.getInstance() }
     var currentUser by remember {
@@ -129,11 +145,11 @@ fun GitHubNowPlayingScreen(
         }
     }
 
-    val markdownSnippet = remember(profileId, theme) {
-        if (profileId.isBlank()) "" else viewModel.client.buildMarkdownSnippet(profileId, theme)
+    val markdownSnippet = remember(profileId, theme, activeCustomUrl) {
+        if (profileId.isBlank()) "" else viewModel.client.buildMarkdownSnippet(profileId, theme, activeCustomUrl)
     }
-    val cardUrl = remember(profileId, theme) {
-        if (profileId.isBlank()) "" else viewModel.client.buildCardUrl(profileId, theme)
+    val cardUrl = remember(profileId, theme, activeCustomUrl) {
+        if (profileId.isBlank()) "" else viewModel.client.buildCardUrl(profileId, theme, activeCustomUrl)
     }
 
     fun copyToClipboard(label: String, text: String) {
@@ -175,7 +191,7 @@ fun GitHubNowPlayingScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (!viewModel.client.isRelayConfigured) {
+            if (!isServiceConfigured) {
                 item {
                     ExpressiveSectionCard(title = stringResource(R.string.scrobble_not_configured_title)) {
                         Text(
@@ -210,7 +226,7 @@ fun GitHubNowPlayingScreen(
                         },
                     )
 
-                    if (enabled && viewModel.client.isRelayConfigured) {
+                    if (enabled && isServiceConfigured) {
                         ExpressiveDivider()
 
                         val statusSubtitle = when (val status = quotaStatus) {
@@ -397,6 +413,73 @@ fun GitHubNowPlayingScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
+                }
+            }
+
+            item {
+                ExpressiveSectionCard(title = stringResource(R.string.github_now_playing_custom_section)) {
+                    ExpressiveSwitchRow(
+                        icon = painterResource(R.drawable.link),
+                        title = stringResource(R.string.github_now_playing_custom_toggle),
+                        subtitle = stringResource(R.string.github_now_playing_custom_toggle_desc),
+                        checked = customEnabled,
+                        onCheckedChange = onCustomEnabledChange,
+                    )
+
+                    if (customEnabled) {
+                        ExpressiveDivider()
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = customUrlInput,
+                                onValueChange = { customUrlInput = it },
+                                label = { Text(stringResource(R.string.github_now_playing_custom_url_label)) },
+                                placeholder = { Text(stringResource(R.string.github_now_playing_custom_url_hint)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            OutlinedTextField(
+                                value = customApiKeyInput,
+                                onValueChange = { customApiKeyInput = it },
+                                label = { Text(stringResource(R.string.github_now_playing_custom_key_label)) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            Button(
+                                onClick = {
+                                    val normalized = GitHubNowPlayingClient.normalizeBaseUrl(customUrlInput)
+                                    if (normalized.isBlank()) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.github_now_playing_custom_invalid_url),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } else {
+                                        onCustomUrlPrefChange(normalized)
+                                        onCustomApiKeyPrefChange(customApiKeyInput.trim())
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.github_now_playing_custom_saved),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.github_now_playing_custom_save))
+                            }
+                        }
+                    }
                 }
             }
 

@@ -8,6 +8,7 @@
 package moe.rgsekai.sekaitune.github
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,6 +19,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import moe.rgsekai.sekaitune.BuildConfig
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingCustomApiKeyKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingCustomEnabledKey
+import moe.rgsekai.sekaitune.constants.GitHubNowPlayingCustomUrlKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingEnabledKey
 import moe.rgsekai.sekaitune.constants.GitHubNowPlayingUserIdKey
 import moe.rgsekai.sekaitune.models.MediaMetadata
@@ -69,14 +73,32 @@ class GitHubNowPlayingClient @Inject constructor(
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
-    val baseUrl: String
+    data class ResolvedEndpoint(
+        val baseUrl: String,
+        val apiKey: String,
+        val isCustom: Boolean,
+    )
+
+    val defaultBaseUrl: String
         get() = BuildConfig.RELAY_SERVICE_URL.trim().trimEnd('/')
 
-    private val apiKey: String
+    private val defaultApiKey: String
         get() = BuildConfig.RELAY_SERVICE_API_KEY.trim()
 
     val isRelayConfigured: Boolean
-        get() = baseUrl.isNotBlank() && apiKey.isNotBlank()
+        get() = defaultBaseUrl.isNotBlank() && defaultApiKey.isNotBlank()
+
+    fun resolveEndpoint(prefs: Preferences): ResolvedEndpoint {
+        val useCustom = prefs[GitHubNowPlayingCustomEnabledKey] ?: false
+        if (useCustom) {
+            val customUrl = normalizeBaseUrl(prefs[GitHubNowPlayingCustomUrlKey].orEmpty())
+            val customKey = prefs[GitHubNowPlayingCustomApiKeyKey]?.trim().orEmpty()
+            if (customUrl.isNotBlank()) {
+                return ResolvedEndpoint(baseUrl = customUrl, apiKey = customKey, isCustom = true)
+            }
+        }
+        return ResolvedEndpoint(baseUrl = defaultBaseUrl, apiKey = defaultApiKey, isCustom = false)
+    }
 
     @Volatile
     private var lastSignature: String? = null
@@ -103,14 +125,18 @@ class GitHubNowPlayingClient @Inject constructor(
     }
 
     suspend fun refreshOwnerStats(uid: String) = withContext(Dispatchers.IO) {
-        if (!isRelayConfigured || uid.isBlank()) return@withContext
+        if (uid.isBlank()) return@withContext
+        val prefs = context.dataStore.data.first()
+        val endpoint = resolveEndpoint(prefs)
+        if (endpoint.baseUrl.isBlank()) return@withContext
         try {
-            val request = Request.Builder()
-                .url("$baseUrl/owner-stats?uid=$uid")
-                .addHeader("X-Relay-Key", apiKey)
+            val requestBuilder = Request.Builder()
+                .url("${endpoint.baseUrl}/owner-stats?uid=$uid")
                 .get()
-                .build()
-            httpClient.newCall(request).execute().use { response ->
+            if (endpoint.apiKey.isNotBlank()) {
+                requestBuilder.addHeader("X-Relay-Key", endpoint.apiKey)
+            }
+            httpClient.newCall(requestBuilder.build()).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (response.isSuccessful && body.isNotBlank()) {
                     val json = JSONObject(body)
@@ -137,14 +163,18 @@ class GitHubNowPlayingClient @Inject constructor(
     }
 
     suspend fun refreshQuotaStatus(uid: String) = withContext(Dispatchers.IO) {
-        if (!isRelayConfigured || uid.isBlank()) return@withContext
+        if (uid.isBlank()) return@withContext
+        val prefs = context.dataStore.data.first()
+        val endpoint = resolveEndpoint(prefs)
+        if (endpoint.baseUrl.isBlank() || (!endpoint.isCustom && endpoint.apiKey.isBlank())) return@withContext
         try {
-            val request = Request.Builder()
-                .url("$baseUrl/now-playing-status?uid=$uid")
-                .addHeader("X-Relay-Key", apiKey)
+            val requestBuilder = Request.Builder()
+                .url("${endpoint.baseUrl}/now-playing-status?uid=$uid")
                 .get()
-                .build()
-            httpClient.newCall(request).execute().use { response ->
+            if (endpoint.apiKey.isNotBlank()) {
+                requestBuilder.addHeader("X-Relay-Key", endpoint.apiKey)
+            }
+            httpClient.newCall(requestBuilder.build()).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (response.isSuccessful) {
                     parseQuotaFromBody(body)
@@ -171,14 +201,15 @@ class GitHubNowPlayingClient @Inject constructor(
         return generated
     }
 
-    fun buildCardUrl(uid: String, theme: String = "dark"): String {
-        val cleanBase = baseUrl.ifBlank { "https://your-relay-service.onrender.com" }
+    fun buildCardUrl(uid: String, theme: String = "dark", customBaseUrl: String? = null): String {
+        val customNormalized = customBaseUrl?.let(::normalizeBaseUrl).orEmpty()
+        val cleanBase = customNormalized.ifBlank { defaultBaseUrl }.ifBlank { "https://your-relay-service.onrender.com" }
         val cleanTheme = if (theme == "light") "light" else "dark"
         return "$cleanBase/now-playing/$uid.svg?theme=$cleanTheme"
     }
 
-    fun buildMarkdownSnippet(uid: String, theme: String = "dark"): String {
-        val url = buildCardUrl(uid, theme)
+    fun buildMarkdownSnippet(uid: String, theme: String = "dark", customBaseUrl: String? = null): String {
+        val url = buildCardUrl(uid, theme, customBaseUrl)
         return "![Sekai Tune Now Playing]($url)"
     }
 
@@ -188,15 +219,17 @@ class GitHubNowPlayingClient @Inject constructor(
         isPlaying: Boolean,
     ) = withContext(Dispatchers.IO) {
         if (metadata == null || metadata.title.isBlank()) return@withContext
-        if (!isRelayConfigured) return@withContext
 
         val prefs = context.dataStore.data.first()
         val enabled = prefs[GitHubNowPlayingEnabledKey] ?: false
         if (!enabled) return@withContext
 
+        val endpoint = resolveEndpoint(prefs)
+        if (endpoint.baseUrl.isBlank() || (!endpoint.isCustom && endpoint.apiKey.isBlank())) return@withContext
+
         val artist = metadata.artists.joinToString(", ") { it.name }.trim()
         val album = metadata.album?.title?.trim().orEmpty()
-        val signature = "${metadata.id}|${metadata.title}|$artist|$isPlaying"
+        val signature = "${endpoint.baseUrl}|${metadata.id}|${metadata.title}|$artist|$isPlaying"
         if (signature == lastSignature) return@withContext
         lastSignature = signature
 
@@ -212,13 +245,14 @@ class GitHubNowPlayingClient @Inject constructor(
                 put("isPlaying", isPlaying)
             }.toString()
 
-            val request = Request.Builder()
-                .url("$baseUrl/now-playing")
-                .addHeader("X-Relay-Key", apiKey)
+            val requestBuilder = Request.Builder()
+                .url("${endpoint.baseUrl}/now-playing")
                 .post(payload.toRequestBody(jsonMediaType))
-                .build()
+            if (endpoint.apiKey.isNotBlank()) {
+                requestBuilder.addHeader("X-Relay-Key", endpoint.apiKey)
+            }
 
-            httpClient.newCall(request).execute().use { response ->
+            httpClient.newCall(requestBuilder.build()).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 parseQuotaFromBody(body)
                 if (!response.isSuccessful) {
@@ -229,6 +263,17 @@ class GitHubNowPlayingClient @Inject constructor(
             }
         } catch (t: Throwable) {
             Timber.tag("GitHubNowPlaying").w(t, "Error updating GitHub Now Playing")
+        }
+    }
+
+    companion object {
+        fun normalizeBaseUrl(rawUrl: String): String {
+            val trimmed = rawUrl.trim().trimEnd('/')
+            return if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+                trimmed
+            } else {
+                ""
+            }
         }
     }
 }

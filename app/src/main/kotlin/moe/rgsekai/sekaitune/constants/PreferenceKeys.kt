@@ -977,6 +977,9 @@ val HideVideoSongsKey = booleanPreferencesKey("hideVideoSongs")
 val GitHubNowPlayingEnabledKey = booleanPreferencesKey("github_now_playing_enabled")
 val GitHubNowPlayingUserIdKey = stringPreferencesKey("github_now_playing_user_id")
 val GitHubNowPlayingThemeKey = stringPreferencesKey("github_now_playing_theme")
+val GitHubNowPlayingCustomEnabledKey = booleanPreferencesKey("github_now_playing_custom_enabled")
+val GitHubNowPlayingCustomUrlKey = stringPreferencesKey("github_now_playing_custom_url")
+val GitHubNowPlayingCustomApiKeyKey = stringPreferencesKey("github_now_playing_custom_api_key")
 val FirebaseGoogleEmailKey = stringPreferencesKey("firebase_google_email")
 
 

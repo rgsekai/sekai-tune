@@ -1160,6 +1160,15 @@
     <string name="github_now_playing_owner_section">Owner Relay Stats (Live)</string>
     <string name="github_now_playing_owner_refresh">Refresh Live Stats</string>
     <string name="github_now_playing_owner_summary">Day %1$s (PT) • Uptime %2$d min\nNon-owner writes: %3$d / %4$d (%5$d%%)\nYour writes today: %6$d\nCache: %7$d hits / %8$d reads (%9$d cached)\nTraffic: %10$d SVG • %11$d JSON</string>
+    <string name="github_now_playing_custom_section">Custom Self-Hosted Service</string>
+    <string name="github_now_playing_custom_toggle">Use custom server</string>
+    <string name="github_now_playing_custom_toggle_desc">Send playback updates to your own relay/webhook instead of the shared service</string>
+    <string name="github_now_playing_custom_url_label">Server Base URL</string>
+    <string name="github_now_playing_custom_url_hint">https://your-relay.onrender.com</string>
+    <string name="github_now_playing_custom_key_label">API Key / X-Relay-Key (Optional)</string>
+    <string name="github_now_playing_custom_save">Save Custom Server</string>
+    <string name="github_now_playing_custom_saved">Custom server saved</string>
+    <string name="github_now_playing_custom_invalid_url">Enter a valid http:// or https:// URL</string>
     <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
 </resources>
 

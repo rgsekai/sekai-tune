@@ -53,6 +53,30 @@ You can switch themes anytime by changing the `?theme=` query parameter in the U
 
 ---
 
+## 🛠️ Self-Hosting Your Own Service (No Shared Limits)
+
+Want 100% control over your own server and quotas without compiling a custom APK?
+
+1. Deploy [`relay-service/`](../relay-service/README.md) on your own free Render, Railway, or VPS account (or build your own server implementing `POST /now-playing` and `GET /now-playing/:uid.svg`).
+2. In Sekai Tune, open **Settings → Account → GitHub Profile**.
+3. Scroll to **Custom Self-Hosted Service**, turn on **Use custom server**, enter your **Server Base URL** and optional **`X-Relay-Key`**, and tap **Save Custom Server**.
+4. **Copy Markdown** will automatically use your custom server URL.
+
+### `POST /now-playing` JSON Payload
+```json
+{
+  "uid": "your_profile_id",
+  "title": "Track Title",
+  "artist": "Artist Name",
+  "album": "Album Name",
+  "artworkUrl": "https://...",
+  "durationSec": 215,
+  "isPlaying": true
+}
+```
+
+---
+
 ## 🔒 Privacy
 
 This feature is **off by default**. When enabled, only your generated profile ID (or Firebase UID) and current/last track metadata (title, artist, album, cover art URL, duration, play state, and timestamp) are stored so the SVG card can be rendered. No GitHub username, token, email, or password is ever collected. See [`PRIVACY.md`](../PRIVACY.md) for full details.
