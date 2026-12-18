@@ -1157,6 +1157,9 @@
     <string name="github_now_playing_status_active">Live sync active</string>
     <string name="github_now_playing_status_throttled">High traffic (%1$d%% used) — updates every %2$d min</string>
     <string name="github_now_playing_status_limit">Daily shared limit reached — resets at midnight PT</string>
+    <string name="github_now_playing_owner_section">Owner Relay Stats (Live)</string>
+    <string name="github_now_playing_owner_refresh">Refresh Live Stats</string>
+    <string name="github_now_playing_owner_summary">Day %1$s (PT) • Uptime %2$d min\nNon-owner writes: %3$d / %4$d (%5$d%%)\nYour writes today: %6$d\nCache: %7$d hits / %8$d reads (%9$d cached)\nTraffic: %10$d SVG • %11$d JSON</string>
     <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
 </resources>
 

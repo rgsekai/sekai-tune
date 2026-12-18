@@ -264,6 +264,11 @@ const nowPlayingRateLimitMap = new Map();
 const nowPlayingLastWriteMap = new Map(); // uid -> last write timestamp (for percentage cooldowns)
 let quotaDayKey = "";
 let dailyNonOwnerWrites = 0;
+let dailyOwnerWrites = 0;
+let cacheHits = 0;
+let cacheMisses = 0;
+let svgRequests = 0;
+let jsonRequests = 0;
 
 function getPacificDayKey() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
@@ -274,6 +279,11 @@ function resetDailyQuotaIfNeeded() {
   if (today !== quotaDayKey) {
     quotaDayKey = today;
     dailyNonOwnerWrites = 0;
+    dailyOwnerWrites = 0;
+    cacheHits = 0;
+    cacheMisses = 0;
+    svgRequests = 0;
+    jsonRequests = 0;
     nowPlayingLastWriteMap.clear();
   }
 }
@@ -477,13 +487,16 @@ function setNowPlayingCache(uid, data) {
 }
 
 async function getNowPlayingData(uid) {
+  resetDailyQuotaIfNeeded();
   const cached = nowPlayingCache.get(uid);
   if (cached) {
     const ttl = cached.data ? NOW_PLAYING_CACHE_TTL_MS : NOW_PLAYING_MISS_TTL_MS;
     if ((Date.now() - cached.cachedAt) < ttl) {
+      cacheHits += 1;
       return cached.data;
     }
   }
+  cacheMisses += 1;
   const docSnap = await db.collection("github_now_playing").doc(uid).get();
   const data = docSnap.exists ? (docSnap.data() || null) : null;
   setNowPlayingCache(uid, data);
@@ -522,7 +535,10 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
     };
 
     await db.collection("github_now_playing").doc(cleanUid).set(payload, { merge: true });
-    if (!isOwner) {
+    if (isOwner) {
+      resetDailyQuotaIfNeeded();
+      dailyOwnerWrites += 1;
+    } else {
       recordNonOwnerWrite(cleanUid);
     }
     setNowPlayingCache(cleanUid, payload);
@@ -539,6 +555,29 @@ app.get("/now-playing-status", requireRelayKey, (req, res) => {
   res.json({ quota: getQuotaSnapshot(rawUid) });
 });
 
+// Owner-only aggregate relay stats (0 Firestore reads, never exposes any user UIDs)
+app.get("/owner-stats", requireRelayKey, (req, res) => {
+  const rawUid = typeof req.query.uid === "string" ? req.query.uid.trim() : "";
+  if (!rawUid || rawUid !== OWNER_UID) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  resetDailyQuotaIfNeeded();
+  const usedPercent = Math.min(100, Math.round((dailyNonOwnerWrites / NOW_PLAYING_DAILY_BUDGET) * 100));
+  res.json({
+    dayKey: quotaDayKey,
+    dailyNonOwnerWrites,
+    dailyBudget: NOW_PLAYING_DAILY_BUDGET,
+    usedPercent,
+    dailyOwnerWrites,
+    cacheHits,
+    cacheMisses,
+    cacheEntries: nowPlayingCache.size,
+    svgRequests,
+    jsonRequests,
+    uptimeMinutes: Math.floor(process.uptime() / 60),
+  });
+});
+
 // Return JSON playback state for website/client widgets (with CORS)
 app.get("/now-playing/:uid.json", async (req, res) => {
   try {
@@ -547,6 +586,8 @@ app.get("/now-playing/:uid.json", async (req, res) => {
       return res.status(400).set("Access-Control-Allow-Origin", "*").json({ error: "Invalid uid" });
     }
 
+    resetDailyQuotaIfNeeded();
+    jsonRequests += 1;
     const data = await getNowPlayingData(rawUid);
     res.set({
       "Access-Control-Allow-Origin": "*",
@@ -588,6 +629,8 @@ app.get("/now-playing/:uid", async (req, res) => {
     }
 
     const theme = req.query.theme === "light" ? "light" : "dark";
+    resetDailyQuotaIfNeeded();
+    svgRequests += 1;
     const data = await getNowPlayingData(rawUid);
     const artworkDataUri = data?.artworkUrl ? await fetchArtworkDataUri(data.artworkUrl) : null;
     const svg = renderNowPlayingSvg({ data, artworkDataUri, theme });

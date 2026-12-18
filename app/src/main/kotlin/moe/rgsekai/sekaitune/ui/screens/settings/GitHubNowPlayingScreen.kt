@@ -117,9 +117,15 @@ fun GitHubNowPlayingScreen(
         profileId = viewModel.client.getOrCreateProfileId()
     }
     val quotaStatus by viewModel.client.quotaStatus.collectAsState()
+    val ownerStats by viewModel.client.ownerStats.collectAsState()
     LaunchedEffect(enabled, profileId) {
         if (enabled && profileId.isNotBlank() && viewModel.client.isRelayConfigured) {
             viewModel.client.refreshQuotaStatus(profileId)
+        }
+    }
+    LaunchedEffect(quotaStatus?.isOwner, profileId) {
+        if (quotaStatus?.isOwner == true && profileId.isNotBlank() && viewModel.client.isRelayConfigured) {
+            viewModel.client.refreshOwnerStats(profileId)
         }
     }
 
@@ -233,6 +239,50 @@ fun GitHubNowPlayingScreen(
                                 if (profileId.isNotBlank()) {
                                     coroutineScope.launch {
                                         viewModel.client.refreshQuotaStatus(profileId)
+                                        if (quotaStatus?.isOwner == true) {
+                                            viewModel.client.refreshOwnerStats(profileId)
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (quotaStatus?.isOwner == true) {
+                item {
+                    ExpressiveSectionCard(title = stringResource(R.string.github_now_playing_owner_section)) {
+                        val stats = ownerStats
+                        if (stats != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.github_now_playing_owner_summary,
+                                    stats.dayKey,
+                                    stats.uptimeMinutes,
+                                    stats.dailyNonOwnerWrites,
+                                    stats.dailyBudget,
+                                    stats.usedPercent,
+                                    stats.dailyOwnerWrites,
+                                    stats.cacheHits,
+                                    stats.cacheMisses,
+                                    stats.cacheEntries,
+                                    stats.svgRequests,
+                                    stats.jsonRequests,
+                                ),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            )
+                            ExpressiveDivider()
+                        }
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.sync),
+                            title = stringResource(R.string.github_now_playing_owner_refresh),
+                            onClick = {
+                                if (profileId.isNotBlank()) {
+                                    coroutineScope.launch {
+                                        viewModel.client.refreshOwnerStats(profileId)
                                     }
                                 }
                             },

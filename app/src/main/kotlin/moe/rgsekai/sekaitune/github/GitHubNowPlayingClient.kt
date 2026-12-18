@@ -41,6 +41,20 @@ data class NowPlayingQuotaStatus(
     val isOwner: Boolean,
 )
 
+data class OwnerRelayStats(
+    val dayKey: String,
+    val dailyNonOwnerWrites: Int,
+    val dailyBudget: Int,
+    val usedPercent: Int,
+    val dailyOwnerWrites: Int,
+    val cacheHits: Int,
+    val cacheMisses: Int,
+    val cacheEntries: Int,
+    val svgRequests: Int,
+    val jsonRequests: Int,
+    val uptimeMinutes: Int,
+)
+
 @Singleton
 class GitHubNowPlayingClient @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -70,6 +84,9 @@ class GitHubNowPlayingClient @Inject constructor(
     private val _quotaStatus = MutableStateFlow<NowPlayingQuotaStatus?>(null)
     val quotaStatus: StateFlow<NowPlayingQuotaStatus?> = _quotaStatus.asStateFlow()
 
+    private val _ownerStats = MutableStateFlow<OwnerRelayStats?>(null)
+    val ownerStats: StateFlow<OwnerRelayStats?> = _ownerStats.asStateFlow()
+
     private fun parseQuotaFromBody(rawBody: String) {
         if (rawBody.isBlank()) return
         runCatching {
@@ -82,6 +99,40 @@ class GitHubNowPlayingClient @Inject constructor(
                 retryAfterSec = q.optInt("retryAfterSec", 0),
                 isOwner = q.optBoolean("isOwner", false),
             )
+        }
+    }
+
+    suspend fun refreshOwnerStats(uid: String) = withContext(Dispatchers.IO) {
+        if (!isRelayConfigured || uid.isBlank()) return@withContext
+        try {
+            val request = Request.Builder()
+                .url("$baseUrl/owner-stats?uid=$uid")
+                .addHeader("X-Relay-Key", apiKey)
+                .get()
+                .build()
+            httpClient.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful && body.isNotBlank()) {
+                    val json = JSONObject(body)
+                    _ownerStats.value = OwnerRelayStats(
+                        dayKey = json.optString("dayKey", ""),
+                        dailyNonOwnerWrites = json.optInt("dailyNonOwnerWrites", 0),
+                        dailyBudget = json.optInt("dailyBudget", 12000),
+                        usedPercent = json.optInt("usedPercent", 0),
+                        dailyOwnerWrites = json.optInt("dailyOwnerWrites", 0),
+                        cacheHits = json.optInt("cacheHits", 0),
+                        cacheMisses = json.optInt("cacheMisses", 0),
+                        cacheEntries = json.optInt("cacheEntries", 0),
+                        svgRequests = json.optInt("svgRequests", 0),
+                        jsonRequests = json.optInt("jsonRequests", 0),
+                        uptimeMinutes = json.optInt("uptimeMinutes", 0),
+                    )
+                } else if (response.code == 403) {
+                    _ownerStats.value = null
+                }
+            }
+        } catch (t: Throwable) {
+            Timber.tag("GitHubNowPlaying").w(t, "Failed to fetch owner relay stats")
         }
     }
 
