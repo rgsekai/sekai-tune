@@ -1151,6 +1151,12 @@
     <string name="github_now_playing_google_signed_in">Signed in as %1$s</string>
     <string name="github_now_playing_google_signed_in_desc">Your GitHub Markdown URL is tied to this Google account and persists across reinstalls</string>
     <string name="github_now_playing_google_note">Why &amp; when to use: Without signing in, your card uses a device-local ID that resets if you uninstall or clear app data. Sign in with Google (same account as Music Together) if you want one permanent Markdown URL that never changes.</string>
+    <string name="github_now_playing_status_title">Sync Status</string>
+    <string name="github_now_playing_status_checking">Checking service status…</string>
+    <string name="github_now_playing_status_unlimited">Unlimited • Live sync active</string>
+    <string name="github_now_playing_status_active">Live sync active</string>
+    <string name="github_now_playing_status_throttled">High traffic (%1$d%% used) — updates every %2$d min</string>
+    <string name="github_now_playing_status_limit">Daily shared limit reached — resets at midnight PT</string>
     <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
 </resources>
 

@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.edit
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import moe.rgsekai.sekaitune.BuildConfig
@@ -29,6 +32,14 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class NowPlayingQuotaStatus(
+    val tier: String,
+    val usedPercent: Int,
+    val cooldownSec: Int,
+    val retryAfterSec: Int,
+    val isOwner: Boolean,
+)
 
 @Singleton
 class GitHubNowPlayingClient @Inject constructor(
@@ -55,6 +66,43 @@ class GitHubNowPlayingClient @Inject constructor(
 
     @Volatile
     private var lastSignature: String? = null
+
+    private val _quotaStatus = MutableStateFlow<NowPlayingQuotaStatus?>(null)
+    val quotaStatus: StateFlow<NowPlayingQuotaStatus?> = _quotaStatus.asStateFlow()
+
+    private fun parseQuotaFromBody(rawBody: String) {
+        if (rawBody.isBlank()) return
+        runCatching {
+            val root = JSONObject(rawBody)
+            val q = root.optJSONObject("quota") ?: return@runCatching
+            _quotaStatus.value = NowPlayingQuotaStatus(
+                tier = q.optString("tier", "open"),
+                usedPercent = q.optInt("usedPercent", 0),
+                cooldownSec = q.optInt("cooldownSec", 0),
+                retryAfterSec = q.optInt("retryAfterSec", 0),
+                isOwner = q.optBoolean("isOwner", false),
+            )
+        }
+    }
+
+    suspend fun refreshQuotaStatus(uid: String) = withContext(Dispatchers.IO) {
+        if (!isRelayConfigured || uid.isBlank()) return@withContext
+        try {
+            val request = Request.Builder()
+                .url("$baseUrl/now-playing-status?uid=$uid")
+                .addHeader("X-Relay-Key", apiKey)
+                .get()
+                .build()
+            httpClient.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) {
+                    parseQuotaFromBody(body)
+                }
+            }
+        } catch (t: Throwable) {
+            Timber.tag("GitHubNowPlaying").w(t, "Failed to fetch GitHub Now Playing quota status")
+        }
+    }
 
     suspend fun getOrCreateProfileId(): String {
         val firebaseUser = FirebaseAuth.getInstance().currentUser
@@ -120,9 +168,11 @@ class GitHubNowPlayingClient @Inject constructor(
                 .build()
 
             httpClient.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                parseQuotaFromBody(body)
                 if (!response.isSuccessful) {
                     Timber.tag("GitHubNowPlaying").w(
-                        "Failed to update now playing (HTTP ${response.code}): ${response.body?.string().orEmpty()}"
+                        "Failed to update now playing (HTTP ${response.code}): $body"
                     )
                 }
             }

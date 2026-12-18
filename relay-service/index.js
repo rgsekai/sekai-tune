@@ -278,6 +278,36 @@ function resetDailyQuotaIfNeeded() {
   }
 }
 
+function getQuotaSnapshot(uid) {
+  if (uid && uid === OWNER_UID) {
+    return { tier: "unlimited", usedPercent: 0, cooldownSec: 0, retryAfterSec: 0, isOwner: true };
+  }
+  resetDailyQuotaIfNeeded();
+  const ratio = dailyNonOwnerWrites / NOW_PLAYING_DAILY_BUDGET;
+  const usedPercent = Math.min(100, Math.round(ratio * 100));
+  const now = Date.now();
+  const lastWrite = uid ? (nowPlayingLastWriteMap.get(uid) || 0) : 0;
+
+  let tier = "open";
+  let cooldownSec = 0;
+  if (ratio >= 1) {
+    tier = "limit_reached";
+  } else if (ratio >= 0.9) {
+    tier = "cooldown_5m";
+    cooldownSec = 300;
+  } else if (ratio >= 0.7) {
+    tier = "cooldown_2m";
+    cooldownSec = 120;
+  }
+
+  let retryAfterSec = 0;
+  if (cooldownSec > 0 && lastWrite > 0 && (now - lastWrite) < cooldownSec * 1000) {
+    retryAfterSec = Math.ceil((cooldownSec * 1000 - (now - lastWrite)) / 1000);
+  }
+
+  return { tier, usedPercent, cooldownSec, retryAfterSec, isOwner: false };
+}
+
 function checkPercentageQuota(uid) {
   if (uid === OWNER_UID) {
     return { allowed: true, isOwner: true };
@@ -474,7 +504,7 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
     }
     const quota = checkPercentageQuota(cleanUid);
     if (!quota.allowed) {
-      return res.status(quota.status).json({ error: quota.error });
+      return res.status(quota.status).json({ error: quota.error, quota: getQuotaSnapshot(cleanUid) });
     }
     if (!title || typeof title !== "string" || !title.trim()) {
       return res.status(400).json({ error: "Missing or invalid title" });
@@ -496,11 +526,17 @@ app.post("/now-playing", requireRelayKey, async (req, res) => {
       recordNonOwnerWrite(cleanUid);
     }
     setNowPlayingCache(cleanUid, payload);
-    res.json({ success: true });
+    res.json({ success: true, quota: getQuotaSnapshot(cleanUid) });
   } catch (err) {
     console.error("[Relay] Error in POST /now-playing:", err);
     res.status(500).json({ error: "Internal server error", message: err.message });
   }
+});
+
+// Return current daily quota status for the Android settings UI (0 Firestore reads)
+app.get("/now-playing-status", requireRelayKey, (req, res) => {
+  const rawUid = typeof req.query.uid === "string" ? req.query.uid.trim() : "";
+  res.json({ quota: getQuotaSnapshot(rawUid) });
 });
 
 // Return JSON playback state for website/client widgets (with CORS)

@@ -42,6 +42,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,6 +115,12 @@ fun GitHubNowPlayingScreen(
     var profileId by remember { mutableStateOf("") }
     LaunchedEffect(currentUser?.uid) {
         profileId = viewModel.client.getOrCreateProfileId()
+    }
+    val quotaStatus by viewModel.client.quotaStatus.collectAsState()
+    LaunchedEffect(enabled, profileId) {
+        if (enabled && profileId.isNotBlank() && viewModel.client.isRelayConfigured) {
+            viewModel.client.refreshQuotaStatus(profileId)
+        }
     }
 
     val markdownSnippet = remember(profileId, theme) {
@@ -196,6 +203,41 @@ fun GitHubNowPlayingScreen(
                             onThemeChange(if (isLight) "light" else "dark")
                         },
                     )
+
+                    if (enabled && viewModel.client.isRelayConfigured) {
+                        ExpressiveDivider()
+
+                        val statusSubtitle = when (val status = quotaStatus) {
+                            null -> stringResource(R.string.github_now_playing_status_checking)
+                            else -> when {
+                                status.isOwner || status.tier == "unlimited" ->
+                                    stringResource(R.string.github_now_playing_status_unlimited)
+                                status.tier == "limit_reached" ->
+                                    stringResource(R.string.github_now_playing_status_limit)
+                                status.tier == "cooldown_5m" || status.tier == "cooldown_2m" ->
+                                    stringResource(
+                                        R.string.github_now_playing_status_throttled,
+                                        status.usedPercent,
+                                        (status.cooldownSec / 60).coerceAtLeast(1),
+                                    )
+                                else ->
+                                    stringResource(R.string.github_now_playing_status_active)
+                            }
+                        }
+
+                        ExpressiveActionRow(
+                            icon = painterResource(R.drawable.sync),
+                            title = stringResource(R.string.github_now_playing_status_title),
+                            subtitle = statusSubtitle,
+                            onClick = {
+                                if (profileId.isNotBlank()) {
+                                    coroutineScope.launch {
+                                        viewModel.client.refreshQuotaStatus(profileId)
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
             }
 
