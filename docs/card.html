@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sekai Tune — Now Playing Card</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      height: 120px;
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #f0f6fc;
+      position: relative;
+      text-decoration: none;
+    }
+    body.light .card {
+      background: #ffffff;
+      border-color: #d0d7de;
+      color: #1f2328;
+    }
+    .art-wrap {
+      width: 84px;
+      height: 84px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #161b22;
+      border: 1px solid #30363d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.light .art-wrap {
+      background: #f6f8fa;
+      border-color: #d0d7de;
+    }
+    .art-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .status-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #8b949e;
+    }
+    .card.is-playing .status-row {
+      color: #1db954;
+    }
+    .eq {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 10px;
+    }
+    .card.is-playing .eq {
+      display: inline-flex;
+    }
+    .eq i {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 1px;
+      background: #1db954;
+      animation: eq 0.85s ease-in-out infinite alternate;
+    }
+    .eq i:nth-child(2) { animation-delay: 0.25s; }
+    .eq i:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes eq {
+      0% { height: 3px; }
+      100% { height: 10px; }
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8b949e;
+    }
+    .card.is-playing .dot {
+      display: none;
+    }
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #8b949e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.light .subtitle {
+      color: #656d76;
+    }
+    .brand {
+      position: absolute;
+      right: 16px;
+      bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #6e7681;
+    }
+    .brand img {
+      width: 12px;
+      height: 12px;
+      object-fit: contain;
+      opacity: 0.8;
+    }
+    body.light .brand img {
+      filter: invert(1);
+    }
+  </style>
+</head>
+<body>
+  <a id="card" class="card" href="https://github.com/rgsekai/sekai-tune" target="_blank" rel="noopener">
+    <div class="art-wrap">
+      <img id="art" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Album Art" />
+    </div>
+    <div class="info">
+      <div class="status-row">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="dot" aria-hidden="true"></span>
+        <span id="status">SEKAI TUNE</span>
+      </div>
+      <div id="title" class="title">Loading…</div>
+      <div id="subtitle" class="subtitle">Sekai Tune</div>
+    </div>
+    <span class="brand">
+      <img src="assets/sekai_tune.svg" alt="" />
+      Sekai Tune
+    </span>
+  </a>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const uid = (params.get("id") || "TwDPVPNcw8bxwq1De8s2MlE5ETi1").trim();
+      if (params.get("theme") === "light") {
+        document.body.classList.add("light");
+      }
+
+      const cardEl = document.getElementById("card");
+      const artEl = document.getElementById("art");
+      const statusEl = document.getElementById("status");
+      const titleEl = document.getElementById("title");
+      const subtitleEl = document.getElementById("subtitle");
+
+      const endpoint = "https://sekai-tune.onrender.com/now-playing/" + encodeURIComponent(uid) + ".json";
+      const cacheKey = "sekai_tune_card_" + uid;
+
+      function applyData(data) {
+        if (!data || !data.title) return;
+        titleEl.textContent = data.title;
+        subtitleEl.textContent = [data.artist, data.album].filter(Boolean).join(" • ") || "Sekai Tune";
+        if (data.artworkUrl) {
+          artEl.src = data.artworkUrl;
+        }
+        const playing = Boolean(data.activelyPlaying);
+        cardEl.classList.toggle("is-playing", playing);
+        statusEl.textContent = playing ? "NOW PLAYING" : "LAST PLAYED";
+      }
+
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) applyData(JSON.parse(cached));
+      } catch (_) {}
+
+      async function refresh() {
+        try {
+          const res = await fetch(endpoint, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          applyData(data);
+          try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (_) {}
+        } catch (_) {}
+      }
+
+      refresh();
+      setInterval(refresh, 6000);
+    })();
+  </script>
+</body>
+</html>
