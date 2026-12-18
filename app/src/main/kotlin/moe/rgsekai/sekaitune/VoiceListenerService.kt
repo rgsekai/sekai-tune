@@ -251,15 +251,17 @@ class VoiceListenerService : Service() {
     }
 
     private fun createKeywordSpotter(): KeywordSpotter {
+        val modelDir = ensureModelFilesOnDisk()
+        Timber.tag(TAG).i("Creating KeywordSpotter from %s", modelDir.absolutePath)
         val modelConfig =
             OnlineModelConfig(
                 transducer =
                     OnlineTransducerModelConfig(
-                        encoder = "$MODEL_DIR/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
-                        decoder = "$MODEL_DIR/decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
-                        joiner = "$MODEL_DIR/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+                        encoder = java.io.File(modelDir, "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx").absolutePath,
+                        decoder = java.io.File(modelDir, "decoder-epoch-12-avg-2-chunk-16-left-64.onnx").absolutePath,
+                        joiner = java.io.File(modelDir, "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx").absolutePath,
                     ),
-                tokens = "$MODEL_DIR/tokens.txt",
+                tokens = java.io.File(modelDir, "tokens.txt").absolutePath,
                 numThreads = 1,
                 modelType = "zipformer2",
             )
@@ -267,9 +269,32 @@ class VoiceListenerService : Service() {
             KeywordSpotterConfig(
                 featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
                 modelConfig = modelConfig,
-                keywordsFile = "$MODEL_DIR/keywords.txt",
+                keywordsFile = java.io.File(modelDir, "keywords.txt").absolutePath,
             )
-        return KeywordSpotter(assetManager = assets, config = config)
+        return KeywordSpotter(config = config)
+    }
+
+    private fun ensureModelFilesOnDisk(): java.io.File {
+        val targetDir = java.io.File(filesDir, MODEL_DIR)
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
+        }
+        val files =
+            listOf(
+                "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+                "decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
+                "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+                "tokens.txt",
+                "keywords.txt",
+            )
+        for (name in files) {
+            val outFile = java.io.File(targetDir, name)
+            val assetBytes = assets.open("$MODEL_DIR/$name").use { it.readBytes() }
+            if (!outFile.exists() || outFile.length() != assetBytes.size.toLong()) {
+                outFile.writeBytes(assetBytes)
+            }
+        }
+        return targetDir
     }
 
     private fun handleKeywordMatch(keyword: String) {
