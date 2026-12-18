@@ -1179,6 +1179,8 @@
     <string name="auto_backup_folder_not_selected">Not selected</string>
     <string name="auto_backup_interval">Backup frequency</string>
     <string name="auto_backup_on_launch">On every app launch</string>
+    <string name="auto_backup_overwrite">Overwrite previous backup</string>
+    <string name="auto_backup_overwrite_desc">Replace a single auto backup file instead of creating new copies</string>
     <plurals name="auto_backup_every_n_days">
         <item quantity="one">Every %d day</item>
         <item quantity="other">Every %d days</item>

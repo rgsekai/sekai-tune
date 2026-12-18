@@ -986,6 +986,7 @@ val FirebaseGoogleEmailKey = stringPreferencesKey("firebase_google_email")
 val AutoBackupEnabledKey = booleanPreferencesKey("auto_backup_enabled")
 val AutoBackupFolderUriKey = stringPreferencesKey("auto_backup_folder_uri")
 val AutoBackupIntervalDaysKey = intPreferencesKey("auto_backup_interval_days")
+val AutoBackupOverwriteKey = booleanPreferencesKey("auto_backup_overwrite")
 val AutoBackupLastTimestampKey = longPreferencesKey("auto_backup_last_timestamp")
 
 

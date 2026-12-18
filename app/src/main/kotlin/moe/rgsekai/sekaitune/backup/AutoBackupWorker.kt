@@ -30,6 +30,7 @@ import moe.rgsekai.sekaitune.constants.AutoBackupEnabledKey
 import moe.rgsekai.sekaitune.constants.AutoBackupFolderUriKey
 import moe.rgsekai.sekaitune.constants.AutoBackupIntervalDaysKey
 import moe.rgsekai.sekaitune.constants.AutoBackupLastTimestampKey
+import moe.rgsekai.sekaitune.constants.AutoBackupOverwriteKey
 import moe.rgsekai.sekaitune.db.MusicDatabase
 import moe.rgsekai.sekaitune.utils.dataStore
 import moe.rgsekai.sekaitune.utils.reportException
@@ -117,6 +118,7 @@ class AutoBackupWorker(
             val prefs = applicationContext.dataStore.data.first()
             val enabled = prefs[AutoBackupEnabledKey] ?: false
             val folderUriStr = prefs[AutoBackupFolderUriKey].orEmpty()
+            val overwrite = prefs[AutoBackupOverwriteKey] ?: false
             if (!enabled || folderUriStr.isBlank()) {
                 return@withContext Result.success()
             }
@@ -130,11 +132,19 @@ class AutoBackupWorker(
                 return@withContext Result.failure()
             }
 
-            val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
-            val fileName =
-                "${applicationContext.getString(R.string.app_name)}_${LocalDateTime.now().format(formatter)}.backup"
+            val appName = applicationContext.getString(R.string.app_name)
+            val fixedFileName = "${appName}_AutoBackup.backup"
+            val tempFileName = "$fixedFileName.tmp"
+            val targetName =
+                if (overwrite) {
+                    folderDoc.findFile(tempFileName)?.delete()
+                    tempFileName
+                } else {
+                    val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+                    "${appName}_${LocalDateTime.now().format(formatter)}.backup"
+                }
             val targetDoc =
-                folderDoc.createFile("application/octet-stream", fileName)
+                folderDoc.createFile("application/octet-stream", targetName)
                     ?: run {
                         Timber.tag(TAG).w("Failed to create auto backup file in %s", folderUriStr)
                         return@withContext Result.retry()
@@ -152,10 +162,16 @@ class AutoBackupWorker(
                     uri = targetDoc.uri,
                     categories = BackupCategory.entries.toSet(),
                 )
+                if (overwrite) {
+                    folderDoc.findFile(fixedFileName)?.delete()
+                    if (!targetDoc.renameTo(fixedFileName)) {
+                        Timber.tag(TAG).w("Failed to rename %s to %s", tempFileName, fixedFileName)
+                    }
+                }
                 applicationContext.dataStore.edit { mutablePrefs ->
                     mutablePrefs[AutoBackupLastTimestampKey] = System.currentTimeMillis()
                 }
-                Timber.tag(TAG).d("Auto backup completed: %s", fileName)
+                Timber.tag(TAG).d("Auto backup completed: %s", if (overwrite) fixedFileName else targetName)
                 Result.success()
             } catch (error: Exception) {
                 runCatching { targetDoc.delete() }

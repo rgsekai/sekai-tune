@@ -108,6 +108,7 @@ import moe.rgsekai.sekaitune.backup.normalizeAutoBackupIntervalDays
 import moe.rgsekai.sekaitune.constants.AutoBackupEnabledKey
 import moe.rgsekai.sekaitune.constants.AutoBackupFolderUriKey
 import moe.rgsekai.sekaitune.constants.AutoBackupIntervalDaysKey
+import moe.rgsekai.sekaitune.constants.AutoBackupOverwriteKey
 import moe.rgsekai.sekaitune.db.entities.Song
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
 import moe.rgsekai.sekaitune.ui.component.IconButton
@@ -169,6 +170,8 @@ fun BackupAndRestore(
         rememberPreference(AutoBackupFolderUriKey, defaultValue = "")
     val (autoBackupIntervalDaysRaw, onAutoBackupIntervalDaysChange) =
         rememberPreference(AutoBackupIntervalDaysKey, defaultValue = DEFAULT_AUTO_BACKUP_INTERVAL_DAYS)
+    val (autoBackupOverwrite, onAutoBackupOverwriteChange) =
+        rememberPreference(AutoBackupOverwriteKey, defaultValue = false)
     val autoBackupIntervalDays = normalizeAutoBackupIntervalDays(autoBackupIntervalDaysRaw)
     var enableAutoBackupAfterFolderPick by rememberSaveable { mutableStateOf(false) }
 
@@ -376,6 +379,16 @@ fun BackupAndRestore(
                             enableAutoBackupAfterFolderPick = false
                             autoBackupFolderLauncher.launch(null)
                         },
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.auto_backup_overwrite)) },
+                        description = stringResource(R.string.auto_backup_overwrite_desc),
+                        icon = { Icon(painterResource(R.drawable.restore), null) },
+                        checked = autoBackupOverwrite,
+                        onCheckedChange = onAutoBackupOverwriteChange,
                     )
                 }
 

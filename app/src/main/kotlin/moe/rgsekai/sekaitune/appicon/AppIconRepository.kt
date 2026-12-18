@@ -196,6 +196,17 @@ class AppIconRepository
                 )
                 add(
                     AppIcon(
+                        id = "system_dark",
+                        name = "System Dark",
+                        author = "Sekai Tune",
+                        githubAuthorUrl = null,
+                        previewDrawableResId = R.drawable.ic_system_dark,
+                        aliasClassName = "${context.packageName}.launcher.SystemDarkAlias",
+                        isDefault = false,
+                    ),
+                )
+                add(
+                    AppIcon(
                         id = "red_pulse",
                         name = "Red Pulse",
                         author = "Sekai Tune",
