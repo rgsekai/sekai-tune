@@ -602,13 +602,11 @@ private fun GitHubCardPreview(
         color = bgColor,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, borderColor),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -639,10 +637,8 @@ private fun GitHubCardPreview(
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(86.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -657,6 +653,7 @@ private fun GitHubCardPreview(
                     Text(
                         text = statusText,
                         fontSize = 10.sp,
+                        lineHeight = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
                         color = if (isPlaying) accentGreen else subtitleColor,
@@ -666,6 +663,7 @@ private fun GitHubCardPreview(
                 Text(
                     text = title,
                     fontSize = 16.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
                     maxLines = 1,
@@ -675,6 +673,7 @@ private fun GitHubCardPreview(
                 Text(
                     text = subtitle,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -684,6 +683,7 @@ private fun GitHubCardPreview(
                     Text(
                         text = "Sekai Tune",
                         fontSize = 10.sp,
+                        lineHeight = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = mutedColor,
                         modifier = Modifier.align(Alignment.CenterEnd),
