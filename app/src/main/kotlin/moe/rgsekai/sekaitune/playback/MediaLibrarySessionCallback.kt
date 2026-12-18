@@ -158,15 +158,29 @@ class MediaLibrarySessionCallback
                 Timber.tag("MediaResumption").i("onPlaybackResumption called by %s (isForPlayback=%b)", controller.packageName, isForPlayback)
                 val player = mediaSession.player
                 val currentItems = List(player.mediaItemCount) { index -> player.getMediaItemAt(index) }
-                val persistedItems =
+                val persistedCandidates =
                     withContext(Dispatchers.IO) {
-                        persistenceManager.readPersistentObject<PersistQueue>(PlaybackPersistenceManager.PERSISTENT_QUEUE_FILE)?.let { queue ->
-                            Timber.tag("MediaResumption").v("Found persisted queue with %d items", queue.items.size)
-                            PlaybackResumptionPlanner.PersistedItems(
-                                items = queue.items.map { it.toMediaItem() },
-                                mediaItemIndex = queue.mediaItemIndex,
-                                positionMs = queue.position,
-                            )
+                        buildList {
+                            persistenceManager.readPersistentObject<PersistQueue>(PlaybackPersistenceManager.PERSISTENT_QUEUE_FILE)?.let { queue ->
+                                Timber.tag("MediaResumption").v("Found persisted queue with %d items", queue.items.size)
+                                add(
+                                    PlaybackResumptionPlanner.PersistedItems(
+                                        items = queue.items.map { it.toMediaItem() },
+                                        mediaItemIndex = queue.mediaItemIndex,
+                                        positionMs = queue.position,
+                                    ),
+                                )
+                            }
+                            persistenceManager.readPersistentObject<PersistQueue>(PlaybackPersistenceManager.PERSISTENT_LOCAL_QUEUE_FILE)?.let { queue ->
+                                Timber.tag("MediaResumption").v("Found persisted local queue with %d items", queue.items.size)
+                                add(
+                                    PlaybackResumptionPlanner.PersistedItems(
+                                        items = queue.items.map { it.toMediaItem() },
+                                        mediaItemIndex = queue.mediaItemIndex,
+                                        positionMs = queue.position,
+                                    ),
+                                )
+                            }
                         }
                     }
                 val result =
@@ -174,7 +188,7 @@ class MediaLibrarySessionCallback
                         currentItems = currentItems,
                         currentIndex = player.currentMediaItemIndex,
                         currentPositionMs = player.currentPosition,
-                        persistedItems = persistedItems,
+                        persistedCandidates = persistedCandidates,
                         isForPlayback = isForPlayback,
                     )
                 Timber.tag("MediaResumption").i("Resuming with %d items at index %d", result.items.size, result.startIndex)
