@@ -171,6 +171,11 @@ class App :
         applicationScope.launch(Dispatchers.IO) {
             launch {
                 runCatching {
+                    moe.rgsekai.sekaitune.backup.AutoBackupScheduler.syncFromPreferences(this@App)
+                }
+            }
+            launch {
+                runCatching {
                     YTPlayerUtils.preWarm()
                 }.onFailure {
                     if (it !is kotlinx.coroutines.CancellationException) {

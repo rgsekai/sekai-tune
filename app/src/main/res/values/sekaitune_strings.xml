@@ -1171,6 +1171,18 @@
     <string name="github_now_playing_custom_saved">Custom server saved</string>
     <string name="github_now_playing_custom_invalid_url">Enter a valid http:// or https:// URL</string>
     <string name="github_now_playing_unconfigured">Relay service URL/key not configured in this build. Set RELAY_SERVICE_URL and RELAY_SERVICE_API_KEY in local.properties.</string>
+    <string name="auto_backup">Auto backup</string>
+    <string name="auto_backup_enable">Auto backup</string>
+    <string name="auto_backup_enable_desc">Automatically create backups on a schedule</string>
+    <string name="auto_backup_enable_needs_folder">Choose a backup folder to enable auto backup</string>
+    <string name="auto_backup_folder">Backup folder</string>
+    <string name="auto_backup_folder_not_selected">Not selected</string>
+    <string name="auto_backup_interval">Backup frequency</string>
+    <string name="auto_backup_on_launch">On every app launch</string>
+    <plurals name="auto_backup_every_n_days">
+        <item quantity="one">Every %d day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
 </resources>
 
 

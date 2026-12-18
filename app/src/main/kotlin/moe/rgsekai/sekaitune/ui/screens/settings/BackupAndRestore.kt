@@ -55,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import moe.rgsekai.sekaitune.ui.component.GlassModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -66,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +77,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -82,11 +85,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.documentfile.provider.DocumentFile
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -96,18 +101,30 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.backup.AUTO_BACKUP_INTERVAL_CAPS
+import moe.rgsekai.sekaitune.backup.AutoBackupScheduler
+import moe.rgsekai.sekaitune.backup.DEFAULT_AUTO_BACKUP_INTERVAL_DAYS
+import moe.rgsekai.sekaitune.backup.normalizeAutoBackupIntervalDays
+import moe.rgsekai.sekaitune.constants.AutoBackupEnabledKey
+import moe.rgsekai.sekaitune.constants.AutoBackupFolderUriKey
+import moe.rgsekai.sekaitune.constants.AutoBackupIntervalDaysKey
 import moe.rgsekai.sekaitune.db.entities.Song
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
 import moe.rgsekai.sekaitune.ui.component.IconButton
+import moe.rgsekai.sekaitune.ui.component.LocalPreferenceGroupPosition
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroup
+import moe.rgsekai.sekaitune.ui.component.SwitchPreference
+import moe.rgsekai.sekaitune.ui.component.preferenceItemShapeForPosition
 import moe.rgsekai.sekaitune.ui.menu.AddToPlaylistDialogOnline
 import moe.rgsekai.sekaitune.ui.menu.LoadingScreen
 import moe.rgsekai.sekaitune.ui.utils.backToMain
+import moe.rgsekai.sekaitune.utils.rememberPreference
 import moe.rgsekai.sekaitune.viewmodels.BackupCategory
 import moe.rgsekai.sekaitune.viewmodels.BackupRestoreViewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 private val CSV_MIME_TYPES =
     arrayOf(
@@ -145,6 +162,52 @@ fun BackupAndRestore(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val (autoBackupEnabled, onAutoBackupEnabledChange) =
+        rememberPreference(AutoBackupEnabledKey, defaultValue = false)
+    val (autoBackupFolderUri, onAutoBackupFolderUriChange) =
+        rememberPreference(AutoBackupFolderUriKey, defaultValue = "")
+    val (autoBackupIntervalDaysRaw, onAutoBackupIntervalDaysChange) =
+        rememberPreference(AutoBackupIntervalDaysKey, defaultValue = DEFAULT_AUTO_BACKUP_INTERVAL_DAYS)
+    val autoBackupIntervalDays = normalizeAutoBackupIntervalDays(autoBackupIntervalDaysRaw)
+    var enableAutoBackupAfterFolderPick by rememberSaveable { mutableStateOf(false) }
+
+    val autoBackupFolderName =
+        remember(context, autoBackupFolderUri) {
+            if (autoBackupFolderUri.isBlank()) {
+                null
+            } else {
+                runCatching {
+                    val uri = Uri.parse(autoBackupFolderUri)
+                    DocumentFile.fromTreeUri(context, uri)?.name
+                        ?: uri.lastPathSegment
+                        ?: autoBackupFolderUri
+                }.getOrDefault(autoBackupFolderUri)
+            }
+        }
+
+    val autoBackupFolderLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            val shouldEnable = enableAutoBackupAfterFolderPick
+            enableAutoBackupAfterFolderPick = false
+            if (uri != null) {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+                val uriString = uri.toString()
+                onAutoBackupFolderUriChange(uriString)
+                val nextEnabled = autoBackupEnabled || shouldEnable
+                if (shouldEnable && !autoBackupEnabled) {
+                    onAutoBackupEnabledChange(true)
+                }
+                AutoBackupScheduler.sync(
+                    context = context,
+                    enabled = nextEnabled,
+                    folderUri = uriString,
+                    intervalDays = autoBackupIntervalDays,
+                    resetSchedule = nextEnabled,
+                )
+            }
+        }
 
     LaunchedEffect(Unit) {
         viewModel.backupEvent.collect { message ->
@@ -268,6 +331,68 @@ fun BackupAndRestore(
                         description = stringResource(R.string.import_csv_format),
                         icon = { Icon(painterResource(R.drawable.playlist_add), null) },
                         onClick = { importPlaylistFromCsv.launch(CSV_MIME_TYPES) },
+                    )
+                }
+            }
+
+            PreferenceGroup(title = stringResource(R.string.auto_backup)) {
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.auto_backup_enable)) },
+                        description =
+                            if (autoBackupFolderUri.isBlank()) {
+                                stringResource(R.string.auto_backup_enable_needs_folder)
+                            } else {
+                                stringResource(R.string.auto_backup_enable_desc)
+                            },
+                        icon = { Icon(painterResource(R.drawable.backup), null) },
+                        checked = autoBackupEnabled && autoBackupFolderUri.isNotBlank(),
+                        onCheckedChange = { checked ->
+                            if (checked && autoBackupFolderUri.isBlank()) {
+                                enableAutoBackupAfterFolderPick = true
+                                autoBackupFolderLauncher.launch(null)
+                            } else {
+                                onAutoBackupEnabledChange(checked)
+                                AutoBackupScheduler.sync(
+                                    context = context,
+                                    enabled = checked,
+                                    folderUri = autoBackupFolderUri,
+                                    intervalDays = autoBackupIntervalDays,
+                                    resetSchedule = checked,
+                                )
+                            }
+                        },
+                    )
+                }
+
+                item {
+                    PreferenceEntry(
+                        title = { Text(stringResource(R.string.auto_backup_folder)) },
+                        description =
+                            autoBackupFolderName
+                                ?: stringResource(R.string.auto_backup_folder_not_selected),
+                        icon = { Icon(painterResource(R.drawable.folder), null) },
+                        onClick = {
+                            enableAutoBackupAfterFolderPick = false
+                            autoBackupFolderLauncher.launch(null)
+                        },
+                    )
+                }
+
+                item {
+                    AutoBackupIntervalBar(
+                        intervalDays = autoBackupIntervalDays,
+                        enabled = autoBackupEnabled && autoBackupFolderUri.isNotBlank(),
+                        onIntervalChange = { newDays ->
+                            onAutoBackupIntervalDaysChange(newDays)
+                            AutoBackupScheduler.sync(
+                                context = context,
+                                enabled = autoBackupEnabled,
+                                folderUri = autoBackupFolderUri,
+                                intervalDays = newDays,
+                                resetSchedule = autoBackupEnabled && autoBackupFolderUri.isNotBlank(),
+                            )
+                        },
                     )
                 }
             }
@@ -489,6 +614,121 @@ private fun BackupOptionsDialog(
             }
         }
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun AutoBackupIntervalBar(
+    intervalDays: Int,
+    enabled: Boolean,
+    onIntervalChange: (Int) -> Unit,
+) {
+    val groupPosition = LocalPreferenceGroupPosition.current
+    val itemShape = remember(groupPosition) { preferenceItemShapeForPosition(groupPosition) }
+    val selectedIndex =
+        remember(intervalDays) {
+            AUTO_BACKUP_INTERVAL_CAPS.indexOf(intervalDays).let { idx ->
+                if (idx >= 0) idx else AUTO_BACKUP_INTERVAL_CAPS.indexOf(DEFAULT_AUTO_BACKUP_INTERVAL_DAYS)
+            }
+        }
+    var sliderPosition by remember(selectedIndex) { mutableFloatStateOf(selectedIndex.toFloat()) }
+    val previewDays =
+        AUTO_BACKUP_INTERVAL_CAPS[
+            sliderPosition.roundToInt().coerceIn(0, AUTO_BACKUP_INTERVAL_CAPS.lastIndex)
+        ]
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = itemShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .alpha(if (enabled) 1f else 0.72f),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.timer),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.auto_backup_interval),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text =
+                            if (previewDays == 0) {
+                                stringResource(R.string.auto_backup_on_launch)
+                            } else {
+                                pluralStringResource(R.plurals.auto_backup_every_n_days, previewDays, previewDays)
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Slider(
+                value = sliderPosition,
+                onValueChange = { sliderPosition = it },
+                onValueChangeFinished = {
+                    val snappedIndex =
+                        sliderPosition.roundToInt().coerceIn(0, AUTO_BACKUP_INTERVAL_CAPS.lastIndex)
+                    sliderPosition = snappedIndex.toFloat()
+                    val newDays = AUTO_BACKUP_INTERVAL_CAPS[snappedIndex]
+                    if (newDays != intervalDays) {
+                        onIntervalChange(newDays)
+                    }
+                },
+                valueRange = 0f..(AUTO_BACKUP_INTERVAL_CAPS.lastIndex).toFloat(),
+                steps = AUTO_BACKUP_INTERVAL_CAPS.size - 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                AUTO_BACKUP_INTERVAL_CAPS.forEach { cap ->
+                    val isSelected = cap == previewDays
+                    Text(
+                        text = "${cap}d",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color =
+                            if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+        }
     }
 }
 

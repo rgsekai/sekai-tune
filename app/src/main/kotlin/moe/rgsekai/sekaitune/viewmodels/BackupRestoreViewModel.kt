@@ -196,161 +196,20 @@ class BackupRestoreViewModel
             viewModelScope.launch(Dispatchers.IO) {
                 val title = context.getString(R.string.backup_in_progress)
                 try {
-                    val includeSettings = BackupCategory.SETTINGS in categories
-                    val includeAccount = BackupCategory.ACCOUNT in categories
-                    val includeLibrary = BackupCategory.LIBRARY in categories
-                    val settingsExcludedKeys = if (includeAccount) emptySet() else ACCOUNT_PREF_KEYS
-                    val dbFile = context.getDatabasePath(InternalDatabase.DB_NAME)
-                    val dbFiles =
-                        if (includeLibrary) {
-                            listOf(
-                                dbFile,
-                                dbFile.resolveSibling("${InternalDatabase.DB_NAME}-wal"),
-                                dbFile.resolveSibling("${InternalDatabase.DB_NAME}-shm"),
-                                dbFile.resolveSibling("${InternalDatabase.DB_NAME}-journal"),
-                            ).filter { it.exists() }
-                        } else {
-                            emptyList()
-                        }
-
-                    val listeningFiles =
-                        if (includeLibrary) {
-                            ListeningStats.flushAndGetFiles(context)
-                        } else {
-                            emptyList()
-                        }
-
-                    val extraBackupEntries =
-                        collectExtraBackupEntries(
-                            context = context,
-                            includeSettings = includeSettings,
-                            includeAccount = includeAccount,
-                        )
-
-                    val totalUnits =
-                        (if (includeSettings) 1 else 0) +
-                            (if (includeLibrary) 1 else 0) +
-                            dbFiles.size +
-                            listeningFiles.size +
-                            extraBackupEntries.size
-                    val unitSpan = 100f / totalUnits.coerceAtLeast(1)
-                    var completedUnits = 0
-                    var lastPercent = -1
-                    var lastStep = ""
-
-                    fun emit(
-                        step: String,
-                        unitFraction: Float = 0f,
-                        indeterminate: Boolean = false,
-                    ) {
-                        val p =
-                            ((completedUnits + unitFraction.coerceIn(0f, 1f)) * unitSpan)
-                                .roundToInt()
-                                .coerceIn(0, 100)
-                        if (p != lastPercent || step != lastStep) {
-                            lastPercent = p
-                            lastStep = step
+                    performBackupToUri(
+                        context = context,
+                        database = database,
+                        uri = uri,
+                        categories = categories,
+                        onProgress = { step, percent, indeterminate ->
                             emitProgress(
                                 title = title,
                                 step = step,
-                                percent = p,
+                                percent = percent,
                                 indeterminate = indeterminate,
                             )
-                        }
-                    }
-
-                    context.applicationContext.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        outputStream.buffered().zipOutputStream().use { zipStream ->
-                            if (includeSettings) {
-                                emit(context.getString(R.string.backup_step_export_settings), indeterminate = true)
-                                zipStream.putNextEntry(ZipEntry(SETTINGS_XML_FILENAME))
-                                writeSettingsToXml(context, zipStream, settingsExcludedKeys)
-                                zipStream.closeEntry()
-                                completedUnits++
-                            }
-
-                            if (extraBackupEntries.isNotEmpty()) {
-                                val extraBuffer = ByteArray(BUFFER_SIZE)
-                                extraBackupEntries.forEach { (entryName, file) ->
-                                    emit(
-                                        context.getString(R.string.backup_step_copying_file, file.name),
-                                        unitFraction = 0f,
-                                        indeterminate = true,
-                                    )
-                                    zipStream.putNextEntry(ZipEntry(entryName))
-                                    FileInputStream(file).use { input ->
-                                        while (true) {
-                                            val read = input.read(extraBuffer)
-                                            if (read <= 0) break
-                                            zipStream.write(extraBuffer, 0, read)
-                                        }
-                                    }
-                                    zipStream.closeEntry()
-                                    completedUnits++
-                                }
-                            }
-
-                            if (includeLibrary) {
-                                emit(context.getString(R.string.backup_step_checkpoint_database), indeterminate = true)
-                                database.awaitIdle()
-                                database.checkpoint()
-                                completedUnits++
-
-                                val buffer = ByteArray(BUFFER_SIZE)
-                                dbFiles.forEach { file ->
-                                    val fileSize = file.length().coerceAtLeast(1L)
-                                    var bytesCopied = 0L
-                                    emit(
-                                        context.getString(R.string.backup_step_copying_file, file.name),
-                                        unitFraction = 0f,
-                                        indeterminate = false,
-                                    )
-                                    zipStream.putNextEntry(ZipEntry(file.name))
-                                    FileInputStream(file).use { input ->
-                                        while (true) {
-                                            val read = input.read(buffer)
-                                            if (read <= 0) break
-                                            zipStream.write(buffer, 0, read)
-                                            bytesCopied += read
-                                            emit(
-                                                context.getString(R.string.backup_step_copying_file, file.name),
-                                                unitFraction = bytesCopied.toFloat() / fileSize.toFloat(),
-                                                indeterminate = false,
-                                            )
-                                        }
-                                    }
-                                    zipStream.closeEntry()
-                                    completedUnits++
-                                }
-
-                                listeningFiles.forEach { file ->
-                                    val fileSize = file.length().coerceAtLeast(1L)
-                                    var bytesCopied = 0L
-                                    emit(
-                                        context.getString(R.string.backup_step_copying_file, file.name),
-                                        unitFraction = 0f,
-                                        indeterminate = false,
-                                    )
-                                    zipStream.putNextEntry(ZipEntry("$LISTENING_STATS_DIR/${file.name}"))
-                                    FileInputStream(file).use { input ->
-                                        while (true) {
-                                            val read = input.read(buffer)
-                                            if (read <= 0) break
-                                            zipStream.write(buffer, 0, read)
-                                            bytesCopied += read
-                                            emit(
-                                                context.getString(R.string.backup_step_copying_file, file.name),
-                                                unitFraction = bytesCopied.toFloat() / fileSize.toFloat(),
-                                                indeterminate = false,
-                                            )
-                                        }
-                                    }
-                                    zipStream.closeEntry()
-                                    completedUnits++
-                                }
-                            }
-                        }
-                    } ?: throw IllegalStateException("Failed to open output stream")
+                        },
+                    )
 
                     val msg = context.getString(R.string.backup_create_success)
                     _backupEvent.tryEmit(msg)
@@ -1079,6 +938,165 @@ class BackupRestoreViewModel
                     "github_now_playing_custom_api_key",
                     "firebase_google_email",
                 )
+
+            internal suspend fun performBackupToUri(
+                context: Context,
+                database: MusicDatabase,
+                uri: Uri,
+                categories: Set<BackupCategory>,
+                onProgress: (step: String, percent: Int, indeterminate: Boolean) -> Unit = { _, _, _ -> },
+            ) {
+                val includeSettings = BackupCategory.SETTINGS in categories
+                val includeAccount = BackupCategory.ACCOUNT in categories
+                val includeLibrary = BackupCategory.LIBRARY in categories
+                val settingsExcludedKeys = if (includeAccount) emptySet() else ACCOUNT_PREF_KEYS
+                val dbFile = context.getDatabasePath(InternalDatabase.DB_NAME)
+                val dbFiles =
+                    if (includeLibrary) {
+                        listOf(
+                            dbFile,
+                            dbFile.resolveSibling("${InternalDatabase.DB_NAME}-wal"),
+                            dbFile.resolveSibling("${InternalDatabase.DB_NAME}-shm"),
+                            dbFile.resolveSibling("${InternalDatabase.DB_NAME}-journal"),
+                        ).filter { it.exists() }
+                    } else {
+                        emptyList()
+                    }
+
+                val listeningFiles =
+                    if (includeLibrary) {
+                        ListeningStats.flushAndGetFiles(context)
+                    } else {
+                        emptyList()
+                    }
+
+                val extraBackupEntries =
+                    collectExtraBackupEntries(
+                        context = context,
+                        includeSettings = includeSettings,
+                        includeAccount = includeAccount,
+                    )
+
+                val totalUnits =
+                    (if (includeSettings) 1 else 0) +
+                        (if (includeLibrary) 1 else 0) +
+                        dbFiles.size +
+                        listeningFiles.size +
+                        extraBackupEntries.size
+                val unitSpan = 100f / totalUnits.coerceAtLeast(1)
+                var completedUnits = 0
+                var lastPercent = -1
+                var lastStep = ""
+
+                fun emit(
+                    step: String,
+                    unitFraction: Float = 0f,
+                    indeterminate: Boolean = false,
+                ) {
+                    val p =
+                        ((completedUnits + unitFraction.coerceIn(0f, 1f)) * unitSpan)
+                            .roundToInt()
+                            .coerceIn(0, 100)
+                    if (p != lastPercent || step != lastStep) {
+                        lastPercent = p
+                        lastStep = step
+                        onProgress(step, p, indeterminate)
+                    }
+                }
+
+                context.applicationContext.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                    outputStream.buffered().zipOutputStream().use { zipStream ->
+                        if (includeSettings) {
+                            emit(context.getString(R.string.backup_step_export_settings), indeterminate = true)
+                            zipStream.putNextEntry(ZipEntry(SETTINGS_XML_FILENAME))
+                            writeSettingsToXml(context, zipStream, settingsExcludedKeys)
+                            zipStream.closeEntry()
+                            completedUnits++
+                        }
+
+                        if (extraBackupEntries.isNotEmpty()) {
+                            val extraBuffer = ByteArray(BUFFER_SIZE)
+                            extraBackupEntries.forEach { (entryName, file) ->
+                                emit(
+                                    context.getString(R.string.backup_step_copying_file, file.name),
+                                    unitFraction = 0f,
+                                    indeterminate = true,
+                                )
+                                zipStream.putNextEntry(ZipEntry(entryName))
+                                FileInputStream(file).use { input ->
+                                    while (true) {
+                                        val read = input.read(extraBuffer)
+                                        if (read <= 0) break
+                                        zipStream.write(extraBuffer, 0, read)
+                                    }
+                                }
+                                zipStream.closeEntry()
+                                completedUnits++
+                            }
+                        }
+
+                        if (includeLibrary) {
+                            emit(context.getString(R.string.backup_step_checkpoint_database), indeterminate = true)
+                            database.awaitIdle()
+                            database.checkpoint()
+                            completedUnits++
+
+                            val buffer = ByteArray(BUFFER_SIZE)
+                            dbFiles.forEach { file ->
+                                val fileSize = file.length().coerceAtLeast(1L)
+                                var bytesCopied = 0L
+                                emit(
+                                    context.getString(R.string.backup_step_copying_file, file.name),
+                                    unitFraction = 0f,
+                                    indeterminate = false,
+                                )
+                                zipStream.putNextEntry(ZipEntry(file.name))
+                                FileInputStream(file).use { input ->
+                                    while (true) {
+                                        val read = input.read(buffer)
+                                        if (read <= 0) break
+                                        zipStream.write(buffer, 0, read)
+                                        bytesCopied += read
+                                        emit(
+                                            context.getString(R.string.backup_step_copying_file, file.name),
+                                            unitFraction = bytesCopied.toFloat() / fileSize.toFloat(),
+                                            indeterminate = false,
+                                        )
+                                    }
+                                }
+                                zipStream.closeEntry()
+                                completedUnits++
+                            }
+
+                            listeningFiles.forEach { file ->
+                                val fileSize = file.length().coerceAtLeast(1L)
+                                var bytesCopied = 0L
+                                emit(
+                                    context.getString(R.string.backup_step_copying_file, file.name),
+                                    unitFraction = 0f,
+                                    indeterminate = false,
+                                )
+                                zipStream.putNextEntry(ZipEntry("$LISTENING_STATS_DIR/${file.name}"))
+                                FileInputStream(file).use { input ->
+                                    while (true) {
+                                        val read = input.read(buffer)
+                                        if (read <= 0) break
+                                        zipStream.write(buffer, 0, read)
+                                        bytesCopied += read
+                                        emit(
+                                            context.getString(R.string.backup_step_copying_file, file.name),
+                                            unitFraction = bytesCopied.toFloat() / fileSize.toFloat(),
+                                            indeterminate = false,
+                                        )
+                                    }
+                                }
+                                zipStream.closeEntry()
+                                completedUnits++
+                            }
+                        }
+                    }
+                } ?: throw IllegalStateException("Failed to open output stream")
+            }
         }
     }
 

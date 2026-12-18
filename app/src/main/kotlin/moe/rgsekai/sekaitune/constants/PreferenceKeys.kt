@@ -982,5 +982,11 @@ val GitHubNowPlayingCustomUrlKey = stringPreferencesKey("github_now_playing_cust
 val GitHubNowPlayingCustomApiKeyKey = stringPreferencesKey("github_now_playing_custom_api_key")
 val FirebaseGoogleEmailKey = stringPreferencesKey("firebase_google_email")
 
+// Auto Backup
+val AutoBackupEnabledKey = booleanPreferencesKey("auto_backup_enabled")
+val AutoBackupFolderUriKey = stringPreferencesKey("auto_backup_folder_uri")
+val AutoBackupIntervalDaysKey = intPreferencesKey("auto_backup_interval_days")
+val AutoBackupLastTimestampKey = longPreferencesKey("auto_backup_last_timestamp")
+
 
 
