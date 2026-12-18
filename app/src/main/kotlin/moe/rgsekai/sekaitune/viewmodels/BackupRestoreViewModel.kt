@@ -400,55 +400,6 @@ class BackupRestoreViewModel
             }
         }
 
-        private suspend fun writeSettingsToXml(
-            context: Context,
-            outputStream: java.io.OutputStream,
-            excludedKeyNames: Set<String> = emptySet(),
-        ) {
-            val prefs =
-                context.dataStore.data
-                    .first()
-                    .asMap()
-            val serializer = android.util.Xml.newSerializer()
-            serializer.setOutput(outputStream, "UTF-8")
-            serializer.startDocument("UTF-8", true)
-            serializer.startTag(null, "SekaiTuneBackup")
-            serializer.startTag(null, "Settings")
-
-            for ((key, value) in prefs) {
-                if (key.name in excludedKeyNames) continue
-                val tagName =
-                    when (value) {
-                        is Boolean -> "boolean"
-                        is Int -> "int"
-                        is Long -> "long"
-                        is Float -> "float"
-                        is String -> "string"
-                        is Set<*> -> "string-set"
-                        else -> null
-                    }
-                if (tagName != null) {
-                    serializer.startTag(null, tagName)
-                    serializer.attribute(null, "name", key.name)
-                    if (value is Set<*>) {
-                        value.forEach { item ->
-                            serializer.startTag(null, "item")
-                            serializer.text(item.toString())
-                            serializer.endTag(null, "item")
-                        }
-                    } else {
-                        serializer.attribute(null, "value", value.toString())
-                    }
-                    serializer.endTag(null, tagName)
-                }
-            }
-
-            serializer.endTag(null, "Settings")
-            serializer.endTag(null, "SekaiTuneBackup")
-            serializer.endDocument()
-            serializer.flush()
-        }
-
         private suspend fun restoreSettingsFromXml(
             context: Context,
             inputStream: java.io.InputStream,
@@ -773,49 +724,6 @@ class BackupRestoreViewModel
 
         private fun isSafeListeningStatsEntry(name: String): Boolean = isSafeSubdirEntry(name, LISTENING_STATS_DIR)
 
-        private fun collectExtraBackupEntries(
-            context: Context,
-            includeSettings: Boolean,
-            includeAccount: Boolean,
-        ): List<Pair<String, File>> {
-            val entries = mutableListOf<Pair<String, File>>()
-            val sharedPrefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
-
-            fun addPrefs(names: Set<String>) {
-                names.forEach { prefsName ->
-                    val file = File(sharedPrefsDir, "$prefsName.xml")
-                    if (file.isFile) {
-                        entries += "$SHARED_PREFS_DIR/$prefsName.xml" to file
-                    }
-                }
-            }
-
-            fun addSubdir(dirName: String) {
-                val dir = File(context.filesDir, dirName)
-                if (dir.isDirectory) {
-                    dir.listFiles()?.filter { it.isFile }?.forEach { file ->
-                        entries += "$dirName/${file.name}" to file
-                    }
-                }
-            }
-
-            if (includeSettings) {
-                addPrefs(SETTINGS_SHARED_PREFS)
-                addSubdir(AUTOEQ_DIR)
-                addSubdir(CUSTOM_FONTS_DIR)
-            }
-            if (includeAccount) {
-                addPrefs(ACCOUNT_SHARED_PREFS)
-                SCROBBLE_QUEUE_FILES.forEach { queueFile ->
-                    val file = File(context.filesDir, queueFile)
-                    if (file.isFile) {
-                        entries += "$SCROBBLE_DIR/$queueFile" to file
-                    }
-                }
-            }
-            return entries
-        }
-
         private fun isRestorableExtraEntry(
             name: String,
             includeSettings: Boolean,
@@ -938,6 +846,98 @@ class BackupRestoreViewModel
                     "github_now_playing_custom_api_key",
                     "firebase_google_email",
                 )
+
+            internal suspend fun writeSettingsToXml(
+                context: Context,
+                outputStream: java.io.OutputStream,
+                excludedKeyNames: Set<String> = emptySet(),
+            ) {
+                val prefs =
+                    context.dataStore.data
+                        .first()
+                        .asMap()
+                val serializer = android.util.Xml.newSerializer()
+                serializer.setOutput(outputStream, "UTF-8")
+                serializer.startDocument("UTF-8", true)
+                serializer.startTag(null, "SekaiTuneBackup")
+                serializer.startTag(null, "Settings")
+
+                for ((key, value) in prefs) {
+                    if (key.name in excludedKeyNames) continue
+                    val tagName =
+                        when (value) {
+                            is Boolean -> "boolean"
+                            is Int -> "int"
+                            is Long -> "long"
+                            is Float -> "float"
+                            is String -> "string"
+                            is Set<*> -> "string-set"
+                            else -> null
+                        }
+                    if (tagName != null) {
+                        serializer.startTag(null, tagName)
+                        serializer.attribute(null, "name", key.name)
+                        if (value is Set<*>) {
+                            value.forEach { item ->
+                                serializer.startTag(null, "item")
+                                serializer.text(item.toString())
+                                serializer.endTag(null, "item")
+                            }
+                        } else {
+                            serializer.attribute(null, "value", value.toString())
+                        }
+                        serializer.endTag(null, tagName)
+                    }
+                }
+
+                serializer.endTag(null, "Settings")
+                serializer.endTag(null, "SekaiTuneBackup")
+                serializer.endDocument()
+                serializer.flush()
+            }
+
+            internal fun collectExtraBackupEntries(
+                context: Context,
+                includeSettings: Boolean,
+                includeAccount: Boolean,
+            ): List<Pair<String, File>> {
+                val entries = mutableListOf<Pair<String, File>>()
+                val sharedPrefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
+
+                fun addPrefs(names: Set<String>) {
+                    names.forEach { prefsName ->
+                        val file = File(sharedPrefsDir, "$prefsName.xml")
+                        if (file.isFile) {
+                            entries += "$SHARED_PREFS_DIR/$prefsName.xml" to file
+                        }
+                    }
+                }
+
+                fun addSubdir(dirName: String) {
+                    val dir = File(context.filesDir, dirName)
+                    if (dir.isDirectory) {
+                        dir.listFiles()?.filter { it.isFile }?.forEach { file ->
+                            entries += "$dirName/${file.name}" to file
+                        }
+                    }
+                }
+
+                if (includeSettings) {
+                    addPrefs(SETTINGS_SHARED_PREFS)
+                    addSubdir(AUTOEQ_DIR)
+                    addSubdir(CUSTOM_FONTS_DIR)
+                }
+                if (includeAccount) {
+                    addPrefs(ACCOUNT_SHARED_PREFS)
+                    SCROBBLE_QUEUE_FILES.forEach { queueFile ->
+                        val file = File(context.filesDir, queueFile)
+                        if (file.isFile) {
+                            entries += "$SCROBBLE_DIR/$queueFile" to file
+                        }
+                    }
+                }
+                return entries
+            }
 
             internal suspend fun performBackupToUri(
                 context: Context,
