@@ -75,6 +75,7 @@ class VoiceListenerService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        logDebug(this, "onStartCommand action=${intent?.action} startId=$startId")
         if (intent?.action == ACTION_STOP) {
             serviceScope.launch {
                 runCatching { dataStore.edit { it[VoiceCommandEnabledKey] = false } }
@@ -84,7 +85,7 @@ class VoiceListenerService : Service() {
         }
 
         if (!hasRecordAudioPermission()) {
-            Timber.tag(TAG).w("RECORD_AUDIO permission missing; disabling voice listener")
+            logDebug(this, "RECORD_AUDIO permission missing; disabling voice listener")
             serviceScope.launch {
                 runCatching { dataStore.edit { it[VoiceCommandEnabledKey] = false } }
             }
@@ -92,12 +93,15 @@ class VoiceListenerService : Service() {
             return START_NOT_STICKY
         }
 
+        logDebug(this, "calling startAsMicrophoneForeground()")
         startAsMicrophoneForeground()
+        logDebug(this, "startAsMicrophoneForeground() done; calling startListeningIfNeeded()")
         startListeningIfNeeded()
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        logDebug(this, "onDestroy()")
         stopListening()
         serviceScope.cancel()
         super.onDestroy()
@@ -156,13 +160,18 @@ class VoiceListenerService : Service() {
     }
 
     private fun startListeningIfNeeded() {
-        if (!isRunning.compareAndSet(false, true)) return
+        if (!isRunning.compareAndSet(false, true)) {
+            logDebug(this, "startListeningIfNeeded: already running")
+            return
+        }
 
+        logDebug(this, "spawning VoiceListenerAudioThread")
         workerThread =
             Thread({
                 runCatching {
                     runKeywordLoop()
                 }.onFailure { error ->
+                    logDebug(this, "runKeywordLoop FAILED: ${error::class.java.name}: ${error.message}\n${error.stackTraceToString()}")
                     Timber.tag(TAG).e(error, "VoiceListenerService audio loop failed")
                     serviceScope.launch {
                         runCatching { dataStore.edit { it[VoiceCommandEnabledKey] = false } }
@@ -185,8 +194,11 @@ class VoiceListenerService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun runKeywordLoop() {
+        logDebug(this, "runKeywordLoop: creating KeywordSpotter")
         val spotter = createKeywordSpotter()
+        logDebug(this, "runKeywordLoop: KeywordSpotter created; calling createStream()")
         val stream = spotter.createStream()
+        logDebug(this, "runKeywordLoop: OnlineStream created")
         keywordSpotter = spotter
         onlineStream = stream
 
@@ -196,6 +208,7 @@ class VoiceListenerService : Service() {
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
             ).coerceAtLeast(SAMPLE_RATE / 5 * 2)
+        logDebug(this, "runKeywordLoop: creating AudioRecord minBufferBytes=$minBufferBytes")
 
         val recorder =
             AudioRecord(
@@ -205,6 +218,7 @@ class VoiceListenerService : Service() {
                 AudioFormat.ENCODING_PCM_16BIT,
                 minBufferBytes,
             )
+        logDebug(this, "runKeywordLoop: AudioRecord state=${recorder.state}")
         if (recorder.state != AudioRecord.STATE_INITIALIZED) {
             recorder.release()
             throw IllegalStateException("AudioRecord failed to initialize")
@@ -215,10 +229,13 @@ class VoiceListenerService : Service() {
         val pcmBuffer = ShortArray(chunkSamples)
         val floatBuffer = FloatArray(chunkSamples)
 
+        logDebug(this, "runKeywordLoop: calling startRecording()")
         recorder.startRecording()
+        logDebug(this, "runKeywordLoop: recording started, entering read loop")
+        var loopCount = 0L
         while (isRunning.get()) {
             if (!hasRecordAudioPermission()) {
-                Timber.tag(TAG).w("RECORD_AUDIO revoked while listening; stopping service")
+                logDebug(this, "RECORD_AUDIO revoked while listening")
                 serviceScope.launch {
                     runCatching { dataStore.edit { it[VoiceCommandEnabledKey] = false } }
                 }
@@ -226,8 +243,11 @@ class VoiceListenerService : Service() {
             }
 
             val read = recorder.read(pcmBuffer, 0, pcmBuffer.size)
+            if (loopCount == 0L) {
+                logDebug(this, "runKeywordLoop: first AudioRecord.read returned $read")
+            }
             if (read < 0) {
-                Timber.tag(TAG).w("AudioRecord.read returned error %d; stopping service", read)
+                logDebug(this, "AudioRecord.read returned error $read")
                 break
             }
             if (read == 0) continue
@@ -243,7 +263,15 @@ class VoiceListenerService : Service() {
             }
 
             val keyword = spotter.getResult(stream).keyword
+            if (loopCount == 0L) {
+                logDebug(this, "runKeywordLoop: first decode+getResult completed")
+            }
+            loopCount++
+            if (loopCount % 50L == 0L) {
+                logDebug(this, "runKeywordLoop: alive heartbeat loopCount=$loopCount")
+            }
             if (keyword.isNotBlank()) {
+                logDebug(this, "runKeywordLoop: matched keyword='$keyword'")
                 spotter.reset(stream)
                 handleKeywordMatch(keyword)
             }
@@ -431,13 +459,32 @@ class VoiceListenerService : Service() {
         const val ACTION_STOP = "moe.rgsekai.sekaitune.VOICE_LISTENER_STOP"
 
         fun start(context: Context) {
+            logDebug(context, "VoiceListenerService.start() called")
             val intent = Intent(context, VoiceListenerService::class.java)
             ContextCompat.startForegroundService(context, intent)
         }
 
         fun stop(context: Context) {
+            logDebug(context, "VoiceListenerService.stop() called")
             val intent = Intent(context, VoiceListenerService::class.java)
             context.stopService(intent)
+        }
+
+        fun logDebug(
+            context: Context,
+            message: String,
+        ) {
+            Timber.tag(TAG).i(message)
+            runCatching {
+                val ts = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
+                val line = "[$ts] $message\n"
+                val extDir = context.getExternalFilesDir(null)
+                val logFile = java.io.File(extDir ?: context.filesDir, "voice_debug.log")
+                java.io.FileOutputStream(logFile, true).use { fos ->
+                    fos.write(line.toByteArray(Charsets.UTF_8))
+                    fos.flush()
+                }
+            }
         }
     }
 }

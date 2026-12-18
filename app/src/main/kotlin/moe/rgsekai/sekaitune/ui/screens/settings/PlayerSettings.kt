@@ -737,9 +737,11 @@ fun PlayerSettings(navController: NavController) {
                                         android.Manifest.permission.RECORD_AUDIO,
                                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
                             if (micGranted) {
+                                moe.rgsekai.sekaitune.VoiceListenerService.logDebug(context, "Permission granted -> starting service")
                                 onVoiceCommandEnabledChange(true)
                                 moe.rgsekai.sekaitune.VoiceListenerService.start(context)
                             } else {
+                                moe.rgsekai.sekaitune.VoiceListenerService.logDebug(context, "Permission denied -> keeping toggle OFF")
                                 onVoiceCommandEnabledChange(false)
                                 moe.rgsekai.sekaitune.VoiceListenerService.stop(context)
                             }
