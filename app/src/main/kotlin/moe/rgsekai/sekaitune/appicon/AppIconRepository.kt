@@ -185,6 +185,17 @@ class AppIconRepository
                 )
                 add(
                     AppIcon(
+                        id = "pure_black",
+                        name = "Pure Black",
+                        author = "Sekai Tune",
+                        githubAuthorUrl = null,
+                        previewDrawableResId = R.drawable.ic_pure_black,
+                        aliasClassName = "${context.packageName}.launcher.PureBlackAlias",
+                        isDefault = false,
+                    ),
+                )
+                add(
+                    AppIcon(
                         id = "red_pulse",
                         name = "Red Pulse",
                         author = "Sekai Tune",

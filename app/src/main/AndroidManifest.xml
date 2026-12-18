@@ -342,6 +342,25 @@
         </activity-alias>
 
         <activity-alias
+            android:name="moe.rgsekai.sekaitune.launcher.PureBlackAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_pure_black"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_pure_black"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
             android:name="moe.rgsekai.sekaitune.launcher.LiquidGlassClearAlias"
             android:enabled="false"
             android:exported="true"
