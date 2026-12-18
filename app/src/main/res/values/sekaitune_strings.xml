@@ -1145,6 +1145,7 @@
     <string name="github_now_playing_copied">Copied to clipboard</string>
     <string name="github_now_playing_guide_title">Setup &amp; Privacy Guide</string>
     <string name="github_now_playing_guide_desc">Use on GitHub, Notion, websites, or your own self-hosted service</string>
+    <string name="github_now_playing_preview_title">Live Card Preview</string>
     <string name="github_now_playing_account_section">Permanent ID (Optional)</string>
     <string name="github_now_playing_google_sign_in">Sign in with Google</string>
     <string name="github_now_playing_google_sign_in_desc">Optional — use if you want the same Markdown URL to keep working after reinstalling or switching devices</string>

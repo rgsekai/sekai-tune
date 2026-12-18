@@ -15,7 +15,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -64,6 +70,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -73,6 +80,7 @@ import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
+import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.auth.GoogleAuthHelper
 import moe.rgsekai.sekaitune.constants.FirebaseGoogleEmailKey
@@ -102,6 +110,9 @@ fun GitHubNowPlayingScreen(
     val context = LocalContext.current
     val isTv = LocalIsTv.current
     val playerInsets = LocalPlayerAwareWindowInsets.current
+    val playerConnection = LocalPlayerConnection.current
+    val currentMedia by playerConnection?.mediaMetadata?.collectAsState() ?: remember { mutableStateOf(null) }
+    val isPlayingNow by playerConnection?.isPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     val (enabled, onEnabledChange) = rememberPreference(GitHubNowPlayingEnabledKey, false)
@@ -191,6 +202,26 @@ fun GitHubNowPlayingScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            item {
+                ExpressiveSectionCard(title = stringResource(R.string.github_now_playing_preview_title)) {
+                    Box(modifier = Modifier.padding(16.dp)) {
+                        GitHubCardPreview(
+                            title = currentMedia?.title?.takeIf { it.isNotBlank() } ?: "Sekai Tune",
+                            subtitle = currentMedia?.let { meta ->
+                                listOfNotNull(
+                                    meta.artists.joinToString(", ") { it.name }.takeIf { it.isNotBlank() },
+                                    meta.album?.title?.takeIf { it.isNotBlank() },
+                                ).joinToString(" • ").ifBlank { "Playing on Sekai Tune" }
+                            } ?: "Play a track to see live preview",
+                            artworkUrl = currentMedia?.thumbnailUrl,
+                            isPlaying = currentMedia != null && isPlayingNow,
+                            hasTrack = currentMedia != null,
+                            isLightTheme = theme == "light",
+                        )
+                    }
+                }
+            }
+
             if (!isServiceConfigured) {
                 item {
                     ExpressiveSectionCard(title = stringResource(R.string.scrobble_not_configured_title)) {
@@ -538,6 +569,125 @@ fun GitHubNowPlayingScreen(
                             },
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GitHubCardPreview(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    isPlaying: Boolean,
+    hasTrack: Boolean,
+    isLightTheme: Boolean,
+) {
+    val bgColor = if (isLightTheme) Color(0xFFFFFFFF) else Color(0xFF0D1117)
+    val borderColor = if (isLightTheme) Color(0xFFD0D7DE) else Color(0xFF30363D)
+    val artBgColor = if (isLightTheme) Color(0xFFF6F8FA) else Color(0xFF161B22)
+    val titleColor = if (isLightTheme) Color(0xFF1F2328) else Color(0xFFF0F6FC)
+    val subtitleColor = if (isLightTheme) Color(0xFF656D76) else Color(0xFF8B949E)
+    val mutedColor = if (isLightTheme) Color(0xFF8C959F) else Color(0xFF6E7681)
+    val accentGreen = Color(0xFF1DB954)
+
+    val statusText = when {
+        !hasTrack -> "SEKAI TUNE"
+        isPlaying -> "NOW PLAYING"
+        else -> "LAST PLAYED"
+    }
+
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(120.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(artBgColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!artworkUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = artworkUrl,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.music_note),
+                        contentDescription = null,
+                        tint = subtitleColor,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(86.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (isPlaying) accentGreen else subtitleColor),
+                    )
+                    Text(
+                        text = statusText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        color = if (isPlaying) accentGreen else subtitleColor,
+                    )
+                }
+
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = subtitleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Sekai Tune",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = mutedColor,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
                 }
             }
         }
