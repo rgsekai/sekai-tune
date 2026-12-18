@@ -16,6 +16,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 import java.security.SecureRandom
@@ -60,8 +61,27 @@ object GoogleAuthHelper {
                 val idToken = googleIdTokenCredential.idToken
                 val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
                 val authResult = FirebaseAuth.getInstance().signInWithCredential(firebaseCredential).await()
-                Timber.d("Google sign-in success: ${authResult.user?.displayName}")
-                onSuccess(authResult.user)
+                val user = authResult.user
+                if (user != null) {
+                    val googleName = googleIdTokenCredential.displayName?.trim()?.takeIf { it.isNotBlank() }
+                    val googlePhoto = googleIdTokenCredential.profilePictureUri
+                    val needsNameSync = googleName != null && googleName != user.displayName
+                    val needsPhotoSync = googlePhoto != null && googlePhoto != user.photoUrl
+                    if (needsNameSync || needsPhotoSync) {
+                        runCatching {
+                            val profileUpdates = UserProfileChangeRequest.Builder().apply {
+                                if (needsNameSync) setDisplayName(googleName)
+                                if (needsPhotoSync) setPhotoUri(googlePhoto)
+                            }.build()
+                            user.updateProfile(profileUpdates).await()
+                        }.onFailure { err ->
+                            Timber.w(err, "Failed to sync Google profile fields to FirebaseUser")
+                        }
+                    }
+                }
+                val updatedUser = FirebaseAuth.getInstance().currentUser ?: user
+                Timber.d("Google sign-in success: ${updatedUser?.displayName}")
+                onSuccess(updatedUser)
             }
         } catch (e: Exception) {
             Timber.e(e, "Google sign-in failed")
