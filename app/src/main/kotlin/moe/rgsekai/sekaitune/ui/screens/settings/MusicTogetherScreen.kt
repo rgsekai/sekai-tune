@@ -121,6 +121,7 @@ import moe.rgsekai.sekaitune.auth.GoogleAuthHelper
 import moe.rgsekai.sekaitune.ui.component.TextFieldDialog
 import moe.rgsekai.sekaitune.ui.utils.appBarScrollBehavior
 import moe.rgsekai.sekaitune.ui.utils.backToMain
+import moe.rgsekai.sekaitune.utils.rememberPreference
 import moe.rgsekai.sekaitune.viewmodels.MusicTogetherActivityLogItemUiModel
 import moe.rgsekai.sekaitune.viewmodels.MusicTogetherActivityLogUiModels
 import moe.rgsekai.sekaitune.viewmodels.MusicTogetherDialogUiState
