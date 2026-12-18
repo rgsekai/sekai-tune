@@ -205,4 +205,8 @@
 -dontwarn com.google.type.**
 -dontwarn com.google.protobuf.**
 
+## Sherpa-ONNX JNI classes & fields
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-dontwarn com.k2fsa.sherpa.onnx.**
+
 

@@ -164,6 +164,17 @@ class VoiceListenerService : Service() {
                     runKeywordLoop()
                 }.onFailure { error ->
                     Timber.tag(TAG).e(error, "VoiceListenerService audio loop failed")
+                    serviceScope.launch {
+                        runCatching { dataStore.edit { it[VoiceCommandEnabledKey] = false } }
+                    }
+                    mainHandler.post {
+                        android.widget.Toast
+                            .makeText(
+                                this@VoiceListenerService,
+                                error.message ?: "Voice listener failed to start",
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                    }
                 }
                 releaseAudioAndRecognizer()
                 if (isRunning.getAndSet(false)) {
