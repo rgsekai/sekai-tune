@@ -26,11 +26,25 @@ internal object PlaybackResumptionPlanner {
         currentPositionMs: Long,
         persistedItems: PersistedItems<T>?,
         isForPlayback: Boolean,
+    ): Result<T> =
+        resolve(
+            currentItems = currentItems,
+            currentIndex = currentIndex,
+            currentPositionMs = currentPositionMs,
+            persistedCandidates = listOfNotNull(persistedItems),
+            isForPlayback = isForPlayback,
+        )
+
+    fun <T> resolve(
+        currentItems: List<T>,
+        currentIndex: Int,
+        currentPositionMs: Long,
+        persistedCandidates: List<PersistedItems<T>>,
+        isForPlayback: Boolean,
     ): Result<T> {
-        val persisted = persistedItems
+        val persisted = persistedCandidates.firstOrNull { it.items.isNotEmpty() }
         val usePersistedItems =
             persisted != null &&
-                persisted.items.isNotEmpty() &&
                 (
                     currentItems.isEmpty() || (
                         isForPlayback &&

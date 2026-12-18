@@ -2683,6 +2683,13 @@ class MainActivity : ComponentActivity() {
                 pendingVoiceSearchQuery = query
                 startMusicServiceSafely()
                 playPendingVoiceSearchIfReady()
+            } else {
+                val serviceIntent =
+                    Intent(moe.rgsekai.sekaitune.widget.ACTION_PLAY)
+                        .setClass(this, MusicService::class.java)
+                runCatching {
+                    ContextCompat.startForegroundService(this, serviceIntent)
+                }.onFailure { reportException(it) }
             }
             return
         }
