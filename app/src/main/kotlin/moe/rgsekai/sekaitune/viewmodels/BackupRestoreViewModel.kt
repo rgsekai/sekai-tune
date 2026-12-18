@@ -897,6 +897,8 @@ class BackupRestoreViewModel
                     "spotify_access_token_expires_at",
                     "spotify_account_name",
                     "spotify_account_avatar_url",
+                    "github_now_playing_custom_api_key",
+                    "firebase_google_email",
                 )
         }
     }
