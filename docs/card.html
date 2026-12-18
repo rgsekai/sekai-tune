@@ -9,26 +9,29 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: transparent;
+      background: #191919;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      padding: 6px;
+    }
+    body.light {
+      background: #ffffff;
     }
     .card {
       width: 100%;
-      max-width: 520px;
-      height: 120px;
+      max-width: 480px;
+      height: 128px;
       border-radius: 16px;
-      padding: 16px 18px;
+      padding: 18px;
       display: flex;
       align-items: center;
       gap: 16px;
       background: #0d1117;
       border: 1px solid #30363d;
       color: #f0f6fc;
-      position: relative;
       text-decoration: none;
     }
     body.light .card {
@@ -61,10 +64,10 @@
     .info {
       flex: 1;
       min-width: 0;
+      height: 90px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 4px;
+      justify-content: space-between;
     }
     .status-row {
       display: inline-flex;
@@ -82,7 +85,7 @@
       display: none;
       align-items: flex-end;
       gap: 2px;
-      height: 10px;
+      height: 11px;
     }
     .card.is-playing .eq {
       display: inline-flex;
@@ -98,11 +101,11 @@
     .eq i:nth-child(3) { animation-delay: 0.5s; }
     @keyframes eq {
       0% { height: 3px; }
-      100% { height: 10px; }
+      100% { height: 11px; }
     }
     .dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #8b949e;
     }
@@ -110,7 +113,7 @@
       display: none;
     }
     .title {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -118,34 +121,29 @@
       line-height: 1.25;
     }
     .subtitle {
-      font-size: 13px;
+      font-size: 13.5px;
       color: #8b949e;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      line-height: 1.25;
     }
     body.light .subtitle {
       color: #656d76;
     }
-    .brand {
-      position: absolute;
-      right: 16px;
-      bottom: 12px;
-      display: inline-flex;
+    .footer-row {
+      display: flex;
+      justify-content: flex-end;
       align-items: center;
-      gap: 5px;
+    }
+    .brand {
       font-size: 10.5px;
       font-weight: 600;
       color: #6e7681;
+      line-height: 1;
     }
-    .brand img {
-      width: 12px;
-      height: 12px;
-      object-fit: contain;
-      opacity: 0.8;
-    }
-    body.light .brand img {
-      filter: invert(1);
+    body.light .brand {
+      color: #8c959f;
     }
   </style>
 </head>
@@ -162,11 +160,10 @@
       </div>
       <div id="title" class="title">Loading…</div>
       <div id="subtitle" class="subtitle">Sekai Tune</div>
+      <div class="footer-row">
+        <span class="brand">Sekai Tune</span>
+      </div>
     </div>
-    <span class="brand">
-      <img src="assets/sekai_tune.svg" alt="" />
-      Sekai Tune
-    </span>
   </a>
 
   <script>
