@@ -256,20 +256,13 @@ class VoiceListenerService : Service() {
                 floatBuffer[i] = pcmBuffer[i] / 32768.0f
             }
             val samples = if (read == floatBuffer.size) floatBuffer else floatBuffer.copyOf(read)
-            if (loopCount < 15L) logDebug(this, "loop=$loopCount: acceptWaveform($read)")
             stream.acceptWaveform(samples = samples, sampleRate = SAMPLE_RATE)
 
-            var decodeCount = 0
             while (spotter.isReady(stream)) {
-                if (loopCount < 15L) logDebug(this, "loop=$loopCount: decode #$decodeCount start")
                 spotter.decode(stream)
-                if (loopCount < 15L) logDebug(this, "loop=$loopCount: decode #$decodeCount end")
-                decodeCount++
             }
 
-            if (loopCount < 15L) logDebug(this, "loop=$loopCount: getResult start (decodes=$decodeCount)")
             val keyword = spotter.getResult(stream).keyword
-            if (loopCount < 15L) logDebug(this, "loop=$loopCount: getResult end keyword='$keyword'")
             loopCount++
             if (loopCount % 50L == 0L) {
                 logDebug(this, "runKeywordLoop: alive heartbeat loopCount=$loopCount")
@@ -290,7 +283,7 @@ class VoiceListenerService : Service() {
                 transducer =
                     OnlineTransducerModelConfig(
                         encoder = java.io.File(modelDir, "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx").absolutePath,
-                        decoder = java.io.File(modelDir, "decoder-epoch-12-avg-2-chunk-16-left-64.onnx").absolutePath,
+                        decoder = java.io.File(modelDir, "decoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx").absolutePath,
                         joiner = java.io.File(modelDir, "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx").absolutePath,
                     ),
                 tokens = java.io.File(modelDir, "tokens.txt").absolutePath,
@@ -314,7 +307,7 @@ class VoiceListenerService : Service() {
         val files =
             listOf(
                 "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
-                "decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
+                "decoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
                 "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
                 "tokens.txt",
                 "keywords.txt",
@@ -479,16 +472,6 @@ class VoiceListenerService : Service() {
             message: String,
         ) {
             Timber.tag(TAG).i(message)
-            runCatching {
-                val ts = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
-                val line = "[$ts] $message\n"
-                val extDir = context.getExternalFilesDir(null)
-                val logFile = java.io.File(extDir ?: context.filesDir, "voice_debug.log")
-                java.io.FileOutputStream(logFile, true).use { fos ->
-                    fos.write(line.toByteArray(Charsets.UTF_8))
-                    fos.flush()
-                }
-            }
         }
     }
 }
