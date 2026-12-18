@@ -163,18 +163,14 @@ class GitHubNowPlayingClient @Inject constructor(
     }
 
     suspend fun refreshQuotaStatus(uid: String) = withContext(Dispatchers.IO) {
-        if (uid.isBlank()) return@withContext
-        val prefs = context.dataStore.data.first()
-        val endpoint = resolveEndpoint(prefs)
-        if (endpoint.baseUrl.isBlank() || (!endpoint.isCustom && endpoint.apiKey.isBlank())) return@withContext
+        if (!isRelayConfigured || uid.isBlank()) return@withContext
         try {
-            val requestBuilder = Request.Builder()
-                .url("${endpoint.baseUrl}/now-playing-status?uid=$uid")
+            val request = Request.Builder()
+                .url("$defaultBaseUrl/now-playing-status?uid=$uid")
+                .addHeader("X-Relay-Key", defaultApiKey)
                 .get()
-            if (endpoint.apiKey.isNotBlank()) {
-                requestBuilder.addHeader("X-Relay-Key", endpoint.apiKey)
-            }
-            httpClient.newCall(requestBuilder.build()).execute().use { response ->
+                .build()
+            httpClient.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (response.isSuccessful) {
                     parseQuotaFromBody(body)
