@@ -2,10 +2,8 @@
 <resources>
     <string name="home">Home</string>
     <string name="tile_play_label">Play</string>
-    <string name="voice_command_title">Voice control (Hey Sekai)</string>
-    <string name="voice_command_desc">Uses the microphone continuously. A mic indicator and notification will show.</string>
-    <string name="voice_listener_notification_title">Listening for \'Hey Sekai\'</string>
-    <string name="voice_listener_stop">Stop</string>
+    <string name="nothing_to_play">Nothing to play</string>
+    <string name="no_internet_connection">No internet connection</string>
     <string name="songs">Songs</string>
     <string name="artists">Artists</string>
     <string name="albums">Albums</string>

@@ -10104,10 +10104,57 @@ class MusicService :
                         when (action) {
                             moe.rgsekai.sekaitune.widget.ACTION_PLAY,
                             "moe.rgsekai.sekaitune.WIDGET_PLAY" -> {
-                                if (player.playbackState == Player.STATE_IDLE) {
-                                    player.prepare()
+                                if (player.mediaItemCount == 0) {
+                                    val caps = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+                                    val isOnline =
+                                        moe.rgsekai.sekaitune.utils.isInternetAvailable(this@MusicService) &&
+                                            caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+                                            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                                    if (!isOnline) {
+                                        widgetUpdater.setBuffering(false)
+                                        android.widget.Toast
+                                            .makeText(
+                                                this@MusicService,
+                                                R.string.no_internet_connection,
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        stopForegroundAndSelf()
+                                    } else {
+                                        val shuffleQueue =
+                                            runCatching {
+                                                kotlinx.coroutines.withTimeout(10_000L) {
+                                                    val queue =
+                                                        withContext(Dispatchers.IO) {
+                                                            val localItems =
+                                                                moe.rgsekai.sekaitune.playback.queues.HomeShuffleQueueResolver
+                                                                    .loadLocalShuffleItems(database)
+                                                            moe.rgsekai.sekaitune.playback.queues.HomeShuffleQueueResolver.resolveQueue(
+                                                                database = database,
+                                                                localItems = localItems,
+                                                                ytItems = emptyList(),
+                                                            )
+                                                        }
+                                                    queue?.also { playQueue(it, playWhenReady = true) }
+                                                }
+                                            }.onFailure { reportException(it) }.getOrNull()
+
+                                        if (shuffleQueue == null) {
+                                            widgetUpdater.setBuffering(false)
+                                            android.widget.Toast
+                                                .makeText(
+                                                    this@MusicService,
+                                                    R.string.nothing_to_play,
+                                                    android.widget.Toast.LENGTH_SHORT,
+                                                ).show()
+                                            stopForegroundAndSelf()
+                                        }
+                                    }
+                                } else {
+                                    if (player.playbackState == Player.STATE_IDLE) {
+                                        player.prepare()
+                                    }
+                                    player.play()
                                 }
-                                player.play()
                             }
 
                             "moe.rgsekai.sekaitune.WIDGET_PLAY_PAUSE" -> {

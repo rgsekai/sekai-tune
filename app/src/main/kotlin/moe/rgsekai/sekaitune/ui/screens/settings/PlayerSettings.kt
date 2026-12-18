@@ -178,11 +178,6 @@ fun PlayerSettings(navController: NavController) {
             AutoDownloadOnLikeKey,
             defaultValue = false,
         )
-    val (voiceCommandEnabled, onVoiceCommandEnabledChange) =
-        rememberPreference(
-            moe.rgsekai.sekaitune.constants.VoiceCommandEnabledKey,
-            defaultValue = false,
-        )
     val (autoSkipNextOnError, onAutoSkipNextOnErrorChange) =
         rememberPreference(
             AutoSkipNextOnErrorKey,
@@ -721,69 +716,6 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.bolt), null) },
                         checked = wakelockEnabled,
                         onCheckedChange = onWakelockChange,
-                    )
-                }
-
-                item {
-                    val context = LocalContext.current
-                    val voicePermissionLauncher =
-                        androidx.activity.compose.rememberLauncherForActivityResult(
-                            androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-                        ) { results ->
-                            val micGranted =
-                                results[android.Manifest.permission.RECORD_AUDIO] == true ||
-                                    androidx.core.content.ContextCompat.checkSelfPermission(
-                                        context,
-                                        android.Manifest.permission.RECORD_AUDIO,
-                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            if (micGranted) {
-                                moe.rgsekai.sekaitune.VoiceListenerService.logDebug(context, "Permission granted -> starting service")
-                                onVoiceCommandEnabledChange(true)
-                                moe.rgsekai.sekaitune.VoiceListenerService.start(context)
-                            } else {
-                                moe.rgsekai.sekaitune.VoiceListenerService.logDebug(context, "Permission denied -> keeping toggle OFF")
-                                onVoiceCommandEnabledChange(false)
-                                moe.rgsekai.sekaitune.VoiceListenerService.stop(context)
-                            }
-                        }
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.voice_command_title)) },
-                        description = stringResource(R.string.voice_command_desc),
-                        icon = { Icon(painterResource(R.drawable.mic), null) },
-                        checked = voiceCommandEnabled,
-                        onCheckedChange = { enabled ->
-                            if (!enabled) {
-                                onVoiceCommandEnabledChange(false)
-                                moe.rgsekai.sekaitune.VoiceListenerService.stop(context)
-                            } else {
-                                val missing =
-                                    buildList {
-                                        if (
-                                            androidx.core.content.ContextCompat.checkSelfPermission(
-                                                context,
-                                                android.Manifest.permission.RECORD_AUDIO,
-                                            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                                        ) {
-                                            add(android.Manifest.permission.RECORD_AUDIO)
-                                        }
-                                        if (
-                                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-                                            androidx.core.content.ContextCompat.checkSelfPermission(
-                                                context,
-                                                android.Manifest.permission.POST_NOTIFICATIONS,
-                                            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                                        ) {
-                                            add(android.Manifest.permission.POST_NOTIFICATIONS)
-                                        }
-                                    }
-                                if (missing.isEmpty()) {
-                                    onVoiceCommandEnabledChange(true)
-                                    moe.rgsekai.sekaitune.VoiceListenerService.start(context)
-                                } else {
-                                    voicePermissionLauncher.launch(missing.toTypedArray())
-                                }
-                            }
-                        },
                     )
                 }
             }

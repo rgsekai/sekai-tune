@@ -860,66 +860,15 @@ class HomeViewModel
         fun shuffle(playerConnection: PlayerConnection) {
             val localItems = _allLocalItems.value
             val ytItems = _allYtItems.value
-            val useLocalSource =
-                when {
-                    localItems.isNotEmpty() && ytItems.isNotEmpty() -> Random.nextFloat() < 0.5f
-                    localItems.isNotEmpty() -> true
-                    else -> false
-                }
-
             viewModelScope.launch(Dispatchers.Main) {
-                if (useLocalSource) {
-                    when (val luckyItem = localItems.random()) {
-                        is Song -> {
-                            playerConnection.playQueue(
-                                if (luckyItem.song.isLocal) {
-                                    ListQueue(items = listOf(luckyItem.toMediaItem()))
-                                } else {
-                                    YouTubeQueue.radio(luckyItem.toMediaMetadata())
-                                },
-                            )
-                        }
-
-                        is Album -> {
-                            val albumWithSongs =
-                                withContext(Dispatchers.IO) {
-                                    database.albumWithSongs(luckyItem.id).first()
-                                }
-
-                            albumWithSongs?.let {
-                                playerConnection.playQueue(LocalAlbumRadio(it))
-                            }
-                        }
-
-                        is Artist -> Unit
-                        is Playlist -> Unit
-                    }
-                } else if (ytItems.isNotEmpty()) {
-                    when (val luckyItem = ytItems.random()) {
-                        is SongItem -> {
-                            playerConnection.playQueue(
-                                YouTubeQueue.radio(luckyItem.toMediaMetadata()),
-                            )
-                        }
-
-                        is AlbumItem -> {
-                            playerConnection.playQueue(
-                                YouTubeAlbumRadio(luckyItem.playlistId),
-                            )
-                        }
-
-                        is ArtistItem -> {
-                            luckyItem.radioEndpoint?.let {
-                                playerConnection.playQueue(YouTubeQueue(it))
-                            }
-                        }
-
-                        is PlaylistItem -> {
-                            luckyItem.playEndpoint?.let {
-                                playerConnection.playQueue(YouTubeQueue.playlist(it))
-                            }
-                        }
-                    }
+                val queue =
+                    moe.rgsekai.sekaitune.playback.queues.HomeShuffleQueueResolver.resolveQueue(
+                        database = database,
+                        localItems = localItems,
+                        ytItems = ytItems,
+                    )
+                if (queue != null) {
+                    playerConnection.playQueue(queue)
                 }
             }
         }
