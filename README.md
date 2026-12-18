@@ -6,7 +6,7 @@
     <strong>Sekai Tune is an open-source, privacy-focused YouTube Music client for Android built with Jetpack Compose and Material 3 design.</strong>
   </p>
 
-  ![Sekai Tune Now Playing](https://sekai-tune.onrender.com/now-playing/st_25fca7b643614afd.svg?theme=dark)
+  ![Sekai Tune Now Playing](https://sekai-tune.onrender.com/now-playing/TwDPVPNcw8bxwq1De8s2MlE5ETi1.svg?theme=dark)
   <br />
   <sub>Want this on your own GitHub profile? See the <a href="docs/GITHUB_NOW_PLAYING.md">GitHub Profile Now Playing Guide</a>.</sub>
 

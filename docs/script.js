@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mockupEl = document.getElementById('live-player-mockup');
     if (mockupEl) {
         const params = new URLSearchParams(window.location.search);
-        const uid = (params.get('id') || 'st_25fca7b643614afd').trim();
+        const uid = (params.get('id') || 'TwDPVPNcw8bxwq1De8s2MlE5ETi1').trim();
         const endpoint = `https://sekai-tune.onrender.com/now-playing/${encodeURIComponent(uid)}.json`;
 
         const bgEl = document.getElementById('live-player-bg');
