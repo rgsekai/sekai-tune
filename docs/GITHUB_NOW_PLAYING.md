@@ -58,13 +58,24 @@ Notion's `/image` block caches images aggressively, so use Notion's **`/embed`**
 
 ---
 
-## 🛠️ Step 3 (Optional): Self-Host Your Own Service
+## 🛠️ Step 3 (Optional): Self-Host Your Own Service (What, Why, Where & How)
 
-Want 100% control over your own server and quotas without compiling a custom APK?
+Want 100% control over your own server and quotas without compiling a custom APK? You have **two ways** to self-host:
 
-1. Deploy [`relay-service/`](../relay-service/README.md) on your own free Render, Railway, or VPS account (or build your own server implementing `POST /now-playing`, `GET /now-playing/:uid.svg`, and `GET /now-playing/:uid.json`).
-2. In Sekai Tune, open **Settings → Account → GitHub Profile**.
-3. Scroll to **Custom Self-Hosted Service**, turn on **Use custom server**, enter your **Server Base URL** (`https://...`) and optional **`X-Relay-Key`**, and tap **Save Custom Server**.
+### Option A: Deploy `relay-service/` from this repo (Recommended)
+- **What you need:** Your own free **Render** account + your own free **Firebase** project (you cannot use Sekai Tune's Firebase because `FIREBASE_SERVICE_ACCOUNT_JSON` is private).
+- **Why Firebase is needed here:** `relay-service/index.js` stores `github_now_playing/{uid}` in Cloud Firestore so your last-played track is not lost when Render's free tier sleeps after 15 minutes of inactivity.
+- **Where & How:** Follow [`relay-service/README.md`](../relay-service/README.md) to deploy `relay-service/` on Render with `RELAY_API_KEY` and your own `FIREBASE_SERVICE_ACCOUNT_JSON`.
+
+### Option B: Build a Firebase-Free Custom Server (No Firebase Needed)
+- **What you need:** Any Node/Express server, VPS, Vercel function, or Cloudflare Worker + KV/SQLite/JSON storage.
+- **Why it works:** Sekai Tune simply sends a standard HTTPS `POST /now-playing` JSON request to whatever base URL you enter, so you don't need Firebase at all if your own server stores the latest track itself.
+- **How:** Implement `POST /now-playing` (to save the track) and `GET /now-playing/:uid.svg` (and optionally `GET /now-playing/:uid.json` with CORS) on your server.
+
+### Connect Your Custom Server in Sekai Tune
+1. Open **Settings → Account → GitHub Profile** in Sekai Tune.
+2. Scroll to **Custom Self-Hosted Service** and turn on **Use custom server**.
+3. Enter your **Server Base URL** (`https://...`) and optional **`X-Relay-Key`**, then tap **Save Custom Server**.
 4. **Copy Markdown** and **Copy SVG URL** will automatically use your custom server URL.
 
 ### `POST /now-playing` JSON Payload
