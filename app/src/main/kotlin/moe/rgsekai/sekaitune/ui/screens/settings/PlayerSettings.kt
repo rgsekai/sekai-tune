@@ -725,6 +725,7 @@ fun PlayerSettings(navController: NavController) {
                 }
 
                 item {
+                    val context = LocalContext.current
                     SwitchPreference(
                         title = { Text(stringResource(R.string.voice_command_title)) },
                         description = stringResource(R.string.voice_command_desc),
