@@ -726,14 +726,61 @@ fun PlayerSettings(navController: NavController) {
 
                 item {
                     val context = LocalContext.current
+                    val voicePermissionLauncher =
+                        androidx.activity.compose.rememberLauncherForActivityResult(
+                            androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                        ) { results ->
+                            val micGranted =
+                                results[android.Manifest.permission.RECORD_AUDIO] == true ||
+                                    androidx.core.content.ContextCompat.checkSelfPermission(
+                                        context,
+                                        android.Manifest.permission.RECORD_AUDIO,
+                                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (micGranted) {
+                                onVoiceCommandEnabledChange(true)
+                                moe.rgsekai.sekaitune.VoiceListenerService.start(context)
+                            } else {
+                                onVoiceCommandEnabledChange(false)
+                                moe.rgsekai.sekaitune.VoiceListenerService.stop(context)
+                            }
+                        }
                     SwitchPreference(
                         title = { Text(stringResource(R.string.voice_command_title)) },
                         description = stringResource(R.string.voice_command_desc),
                         icon = { Icon(painterResource(R.drawable.mic), null) },
                         checked = voiceCommandEnabled,
                         onCheckedChange = { enabled ->
-                            onVoiceCommandEnabledChange(enabled)
-                            moe.rgsekai.sekaitune.VoiceTileService.setEnabled(context, enabled)
+                            if (!enabled) {
+                                onVoiceCommandEnabledChange(false)
+                                moe.rgsekai.sekaitune.VoiceListenerService.stop(context)
+                            } else {
+                                val missing =
+                                    buildList {
+                                        if (
+                                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                                context,
+                                                android.Manifest.permission.RECORD_AUDIO,
+                                            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            add(android.Manifest.permission.RECORD_AUDIO)
+                                        }
+                                        if (
+                                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                                context,
+                                                android.Manifest.permission.POST_NOTIFICATIONS,
+                                            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            add(android.Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                    }
+                                if (missing.isEmpty()) {
+                                    onVoiceCommandEnabledChange(true)
+                                    moe.rgsekai.sekaitune.VoiceListenerService.start(context)
+                                } else {
+                                    voicePermissionLauncher.launch(missing.toTypedArray())
+                                }
+                            }
                         },
                     )
                 }

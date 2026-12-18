@@ -40,9 +40,6 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
-        <intent>
-            <action android:name="android.speech.RecognitionService" />
-        </intent>
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.youtube" />
         <package android:name="com.google.android.projection.gearhead" />
@@ -388,14 +385,6 @@
             android:theme="@style/Theme.SekaiTune.Transparent" />
 
         <activity
-            android:name=".VoiceCommandActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Sekai.PlayShortcut" />
-
-        <activity
             android:name=".RestoreBackupFileActivity"
             android:exported="true"
             android:theme="@style/Theme.SekaiTune"
@@ -463,16 +452,9 @@
         </service>
 
         <service
-            android:name=".VoiceTileService"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@drawable/mic"
-            android:label="@string/tile_voice_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
+            android:name=".VoiceListenerService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <service
             android:name=".musicrecognition.MusicRecognitionTileService"

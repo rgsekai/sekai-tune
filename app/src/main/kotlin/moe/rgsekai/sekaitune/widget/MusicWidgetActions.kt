@@ -122,7 +122,7 @@ class PlayShortcutSongAction : ActionCallback {
 const val ACTION_PLAY = "moe.rgsekai.sekaitune.WIDGET_PLAY"
 const val ACTION_PAUSE = "moe.rgsekai.sekaitune.WIDGET_PAUSE"
 const val ACTION_PLAY_PAUSE = "moe.rgsekai.sekaitune.WIDGET_PLAY_PAUSE"
-private const val ACTION_SKIP_NEXT = "moe.rgsekai.sekaitune.WIDGET_SKIP_NEXT"
+const val ACTION_SKIP_NEXT = "moe.rgsekai.sekaitune.WIDGET_SKIP_NEXT"
 private const val ACTION_SKIP_PREV = "moe.rgsekai.sekaitune.WIDGET_SKIP_PREV"
 const val ACTION_TOGGLE_LIKE = "moe.rgsekai.sekaitune.WIDGET_TOGGLE_LIKE"
 const val ACTION_PLAY_LIKED_SONGS = "moe.rgsekai.sekaitune.WIDGET_PLAY_LIKED_SONGS"

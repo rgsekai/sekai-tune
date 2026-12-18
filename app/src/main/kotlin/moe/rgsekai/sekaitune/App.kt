@@ -171,12 +171,6 @@ class App :
         applicationScope.launch(Dispatchers.IO) {
             launch {
                 runCatching {
-                    val voiceEnabled = dataStore.get(VoiceCommandEnabledKey, false)
-                    VoiceTileService.setEnabled(this@App, voiceEnabled)
-                }
-            }
-            launch {
-                runCatching {
                     YTPlayerUtils.preWarm()
                 }.onFailure {
                     if (it !is kotlinx.coroutines.CancellationException) {
