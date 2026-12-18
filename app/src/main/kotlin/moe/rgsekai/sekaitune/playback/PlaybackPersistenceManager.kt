@@ -117,6 +117,25 @@ class PlaybackPersistenceManager
             }
         }
 
+        fun readLastRadioStation(): moe.rgsekai.sekaitune.radio.PersistedRadioStation? {
+            synchronized(persistentStateLock) {
+                val targetFile = context.filesDir.resolve(LAST_RADIO_STATION_FILE)
+                if (!targetFile.exists()) return null
+                return runCatching {
+                    val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                    json.decodeFromString(
+                        moe.rgsekai.sekaitune.radio.PersistedRadioStation.serializer(),
+                        targetFile.readText(),
+                    )
+                }.getOrNull()
+            }
+        }
+
+        fun readValidLastRadioStation(): moe.rgsekai.sekaitune.radio.PersistedRadioStation? =
+            readLastRadioStation()?.takeIf {
+                it.url.startsWith("http://", true) || it.url.startsWith("https://", true)
+            }
+
         companion object {
             private const val TAG = "PlaybackPersistence"
             const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
@@ -124,5 +143,6 @@ class PlaybackPersistenceManager
             const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
             const val PERSISTENT_LOCAL_QUEUE_FILE = "persistent_local_queue.data"
             const val PERSISTENT_LOCAL_PLAYER_STATE_FILE = "persistent_local_player_state.data"
+            const val LAST_RADIO_STATION_FILE = "last_radio_station.json"
         }
     }
