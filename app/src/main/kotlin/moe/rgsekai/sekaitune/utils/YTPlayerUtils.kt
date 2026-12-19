@@ -1235,6 +1235,10 @@ object YTPlayerUtils {
                 Timber.tag(logTag).w("probeStreamClient: candidate itag=${candidate.itag} failed for ${describeClient(client)}: ${failure?.message}")
                 if (failure?.isJavaScriptPlayerExtractorFailure() == true) {
                     Timber.tag(logTag).w("probeStreamClient: Fast-failing remaining candidates for ${describeClient(client)} due to JavaScript deobfuscation failure")
+                    val clientKey = normalizeStreamClientKey(StreamClientUtils.buildClientKey(client))
+                    if (clientKey.isNotEmpty()) {
+                        globalFailedClientsUntil[clientKey] = System.currentTimeMillis() + 1_800_000L
+                    }
                     break
                 }
                 continue
@@ -1665,6 +1669,8 @@ object YTPlayerUtils {
             headers.forEach { (key, value) -> requestBuilder.header(key, value) }
             val client = okhttp3.OkHttpClient.Builder()
                 .proxy(YouTube.streamOkHttpProxy)
+                .dns(okhttp3.Dns { host -> moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.addressesFor(host, YouTube.dns.lookup(host)) })
+                .addInterceptor(moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.connectGuard)
                 .connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
                 .build()
