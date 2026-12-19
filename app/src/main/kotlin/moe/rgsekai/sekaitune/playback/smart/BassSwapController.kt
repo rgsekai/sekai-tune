@@ -32,6 +32,14 @@ class BassSwapController {
             val outEq = Equalizer(0, outgoingSessionId).apply { enabled = true }
             val inEq = Equalizer(0, incomingSessionId).apply { enabled = true }
 
+            if (outEq.numberOfBands <= 0 || inEq.numberOfBands <= 0) {
+                outEq.enabled = false
+                outEq.release()
+                inEq.enabled = false
+                inEq.release()
+                return
+            }
+
             outgoingOriginalLowBandLevel = outEq.getBandLevel(0)
             incomingOriginalLowBandLevel = inEq.getBandLevel(0)
 
@@ -57,22 +65,29 @@ class BassSwapController {
         runCatching {
             val minLevel = outEq.bandLevelRange?.getOrNull(0) ?: -1500
             val maxLevel = outEq.bandLevelRange?.getOrNull(1) ?: 1500
-            val neutralLevel: Short = 0
+            val swapFraction = bassSwapFraction.coerceIn(0.1f, 0.9f)
+            val clampedProgress = progress.coerceIn(0f, 1f)
+            val midLevel = (minLevel * 0.5f)
+            val suppressedInStart = (minLevel * 0.8f)
 
-            if (progress < bassSwapFraction) {
-                // Outgoing keeps bass, incoming bass is kept down to avoid mud
-                val factor = (progress / bassSwapFraction).coerceIn(0f, 1f)
-                val outDamp = (neutralLevel + (minLevel / 2 - neutralLevel) * factor).toInt().toShort()
-                outEq.setBandLevel(0, outDamp.coerceIn(minLevel, maxLevel))
-
-                // Incoming bass suppressed until crossover point
-                inEq.setBandLevel(0, (minLevel * 0.8f).toInt().toShort().coerceIn(minLevel, maxLevel))
+            if (clampedProgress < swapFraction) {
+                // Phase 1: gently attenuate outgoing bass toward midLevel; keep incoming bass suppressed toward midLevel
+                val factor = (clampedProgress / swapFraction).coerceIn(0f, 1f)
+                val outLevel = (outgoingOriginalLowBandLevel + (midLevel - outgoingOriginalLowBandLevel) * factor)
+                    .toInt().toShort().coerceIn(minLevel, maxLevel)
+                val inLevel = (suppressedInStart + (midLevel - suppressedInStart) * factor)
+                    .toInt().toShort().coerceIn(minLevel, maxLevel)
+                outEq.setBandLevel(0, outLevel)
+                inEq.setBandLevel(0, inLevel)
             } else {
-                // Past midpoint: swap low end! Incoming gets full bass, outgoing bass is cut
-                outEq.setBandLevel(0, minLevel)
-                val recoverFactor = ((progress - bassSwapFraction) / (1f - bassSwapFraction)).coerceIn(0f, 1f)
-                val inLevel = ((minLevel / 3) * (1f - recoverFactor) + neutralLevel * recoverFactor).toInt().toShort()
-                inEq.setBandLevel(0, inLevel.coerceIn(minLevel, maxLevel))
+                // Phase 2: smoothly cut remaining outgoing bass to minLevel while bringing incoming bass up to original
+                val recoverFactor = ((clampedProgress - swapFraction) / (1f - swapFraction)).coerceIn(0f, 1f)
+                val outLevel = (midLevel + (minLevel - midLevel) * recoverFactor)
+                    .toInt().toShort().coerceIn(minLevel, maxLevel)
+                val inLevel = (midLevel + (incomingOriginalLowBandLevel - midLevel) * recoverFactor)
+                    .toInt().toShort().coerceIn(minLevel, maxLevel)
+                outEq.setBandLevel(0, outLevel)
+                inEq.setBandLevel(0, inLevel)
             }
         }.onFailure { error ->
             Timber.tag(TAG).w(error, "Failed to modulate bass bands")

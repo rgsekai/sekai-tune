@@ -27,7 +27,7 @@ data class AutomixContext(
  */
 object AutomixPolicy {
 
-    const val MIN_PLAYABLE_DURATION_MS = 650L
+    const val MIN_PLAYABLE_DURATION_MS = AutomixPlanner.MIN_AUTOMIX_TRACK_DURATION_MS
 
     fun isAutomixSupported(context: AutomixContext): Boolean {
         if (!context.automixEnabled) return false

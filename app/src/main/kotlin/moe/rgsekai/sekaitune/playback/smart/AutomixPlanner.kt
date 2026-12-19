@@ -47,6 +47,7 @@ object AutomixPlanner {
         configuredFadeDurationMs: Long,
         incomingDurationMs: Long = 0L,
         isAutomixEnabled: Boolean = false,
+        requestedStyle: AutomixStyle = AutomixStyle.BASS_SWAP,
         cueInOffsetMs: Long = 0L,
         outroOffsetMs: Long = 0L
     ): AutomixPlan {
@@ -68,23 +69,37 @@ object AutomixPlanner {
         val safeOutro = outroOffsetMs.coerceIn(0L, outgoingDurationMs / 4)
         val mixAnchorMs = max(0L, outgoingDurationMs - GUARD_END_MS - safeOutro)
 
+        // Cue in: start incoming track past any dead air or silence padding
+        val effectiveCueIn = cueInOffsetMs.coerceIn(0L, DEFAULT_CUE_IN_MAX_MS)
+
+        if (requestedStyle == AutomixStyle.GAPLESS) {
+            return AutomixPlan(
+                transitionStartMs = mixAnchorMs,
+                transitionEndMs = mixAnchorMs,
+                fadeDurationMs = 0L,
+                cueInMs = effectiveCueIn,
+                style = AutomixStyle.GAPLESS,
+                bassSwap = false,
+                bassSwapFraction = 0.5f,
+                reason = "automix-gapless"
+            )
+        }
+
         // Effective fade duration clamped between min crossfade and max mix window
         val effectiveFadeMs = configuredFadeDurationMs
             .coerceIn(500L, MAX_AUTOMIX_FADE_DURATION_MS)
             .coerceAtMost(mixAnchorMs)
 
         val transitionStartMs = max(0L, mixAnchorMs - effectiveFadeMs)
-
-        // Cue in: start incoming track past any dead air or silence padding
-        val effectiveCueIn = cueInOffsetMs.coerceIn(0L, DEFAULT_CUE_IN_MAX_MS)
+        val useBassSwap = requestedStyle == AutomixStyle.BASS_SWAP
 
         return AutomixPlan(
             transitionStartMs = transitionStartMs,
             transitionEndMs = mixAnchorMs,
             fadeDurationMs = effectiveFadeMs,
             cueInMs = effectiveCueIn,
-            style = AutomixStyle.BASS_SWAP,
-            bassSwap = true,
+            style = requestedStyle,
+            bassSwap = useBassSwap,
             bassSwapFraction = 0.5f,
             reason = "automix-planned"
         )

@@ -94,6 +94,31 @@ class AutomixPlannerTest {
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(isCasting = true)))
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(repeatMode = Player.REPEAT_MODE_ONE)))
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(currentDurationMs = 500L)))
+        assertFalse(AutomixPolicy.isAutomixSupported(base.copy(currentDurationMs = 10_000L)))
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(isSameAlbum = true)))
+    }
+
+    @Test
+    fun planTransition_respectsRequestedStyle() {
+        val smoothPlan = AutomixPlanner.planTransition(
+            outgoingDurationMs = 200_000L,
+            configuredFadeDurationMs = 6_000L,
+            isAutomixEnabled = true,
+            requestedStyle = AutomixStyle.STANDARD_FADE
+        )
+        assertEquals(AutomixStyle.STANDARD_FADE, smoothPlan.style)
+        assertFalse(smoothPlan.bassSwap)
+        assertEquals(6_000L, smoothPlan.fadeDurationMs)
+
+        val gaplessPlan = AutomixPlanner.planTransition(
+            outgoingDurationMs = 200_000L,
+            configuredFadeDurationMs = 6_000L,
+            isAutomixEnabled = true,
+            requestedStyle = AutomixStyle.GAPLESS
+        )
+        assertEquals(AutomixStyle.GAPLESS, gaplessPlan.style)
+        assertFalse(gaplessPlan.bassSwap)
+        assertEquals(0L, gaplessPlan.fadeDurationMs)
+        assertEquals(gaplessPlan.transitionEndMs, gaplessPlan.transitionStartMs)
     }
 }

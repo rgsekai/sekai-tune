@@ -2343,14 +2343,21 @@ class MusicService :
             return
         }
 
-        val automixSupported = isAutomixSupported()
+        val automixSupported = isAutomixSupported(target)
         val plan = if (automixSupported) {
             moe.rgsekai.sekaitune.playback.smart.AutomixPlanner.planTransition(
                 outgoingDurationMs = duration,
                 configuredFadeDurationMs = effectiveDuration,
-                isAutomixEnabled = true
+                isAutomixEnabled = true,
+                requestedStyle = automixStyle,
             )
         } else null
+
+        if (plan?.style == moe.rgsekai.sekaitune.playback.smart.AutomixStyle.GAPLESS) {
+            localPlayer.pauseAtEndOfMediaItems = false
+            releaseSecondaryCrossfadePlayer()
+            return
+        }
 
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         val currentIndex = player.currentMediaItemIndex
@@ -2376,12 +2383,12 @@ class MusicService :
                         hasPreparedSecondaryPlayer = true
                     }
                     if (remainingToTrigger <= 0L) {
-                        val maxTargetEnd = plan?.transitionEndMs ?: duration
+                        val maxTargetEnd = plan?.transitionEndMs ?: (duration - CROSSFADE_END_GUARD_MS)
                         val adjustedDuration =
-                            (maxTargetEnd - player.currentPosition - CROSSFADE_END_GUARD_MS)
+                            (maxTargetEnd - player.currentPosition)
                                 .coerceAtMost(plannedFadeDuration)
                         if (adjustedDuration >= MIN_CROSSFADE_DURATION_MS) {
-                            startCrossfade(target, adjustedDuration)
+                            startCrossfade(target, adjustedDuration, cueInMs)
                         }
                         return@launch
                     }
@@ -2517,8 +2524,15 @@ class MusicService :
                 skipSilenceEnabled = localPlayer.skipSilenceEnabled
             }
 
-    private fun isAutomixSupported(): Boolean {
+    private fun isAutomixSupported(target: CrossfadeTarget? = null): Boolean {
         if (!::player.isInitialized) return false
+        val sameAlbum = if (crossfadeGapless && target != null) {
+            val currentItem = player.currentMediaItem
+            val targetItem = runCatching { player.getMediaItemAt(target.index) }.getOrNull()
+            currentItem != null && targetItem != null && isGaplessAlbumTransition(currentItem, targetItem)
+        } else {
+            false
+        }
         val context = moe.rgsekai.sekaitune.playback.smart.AutomixContext(
             automixEnabled = automixEnabled,
             crossfadeEnabled = crossfadeEnabled,
@@ -2526,7 +2540,7 @@ class MusicService :
             isCasting = isCastingActive(),
             repeatMode = player.repeatMode,
             currentDurationMs = if (player.duration != C.TIME_UNSET) player.duration else Long.MAX_VALUE,
-            isSameAlbum = false
+            isSameAlbum = sameAlbum
         )
         return moe.rgsekai.sekaitune.playback.smart.AutomixPolicy.isAutomixSupported(context)
     }
@@ -2540,10 +2554,11 @@ class MusicService :
     private fun startCrossfade(
         target: CrossfadeTarget,
         durationMs: Long,
+        cueInMs: Long = 0L,
     ) {
         if (isCrossfading || !crossfadeEnabled) return
 
-        val incomingPlayer = prepareSecondaryCrossfadePlayer(target) ?: return
+        val incomingPlayer = prepareSecondaryCrossfadePlayer(target, cueInMs) ?: return
         val outgoingMediaId = player.currentMediaItem?.mediaId ?: return
 
         crossfadeTriggerJob?.cancel()
@@ -2763,9 +2778,9 @@ class MusicService :
             }
 
             val seekDurationMs = ((System.nanoTime() - seekStartNs) / 1_000_000L).coerceAtLeast(1L)
-            val currentIncomingPos = incomingPlayer.currentPosition.coerceAtLeast(0L)
-            val currentPrimaryPos = player.currentPosition.coerceAtLeast(0L)
-            val gap = currentIncomingPos - currentPrimaryPos
+            var currentIncomingPos = incomingPlayer.currentPosition.coerceAtLeast(0L)
+            var currentPrimaryPos = player.currentPosition.coerceAtLeast(0L)
+            var gap = currentIncomingPos - currentPrimaryPos
             Timber.tag(TAG_AUTOMIX).i(
                 "Initial sync: incomingPos=%d playerPos=%d gap=%d ms (seekTook=%d ms)",
                 currentIncomingPos,
@@ -2774,10 +2789,21 @@ class MusicService :
                 seekDurationMs,
             )
 
-            // Equal-power handoff ramp based on measured gap (20ms - 50ms micro-fade).
-            // Primary player is already in STATE_READY; we crossfade directly to prevent
-            // a redundant secondary seek from discarding audio buffers and causing a playback stall.
-            val overlapDurationMs = (kotlin.math.abs(gap) * 2L).coerceIn(20L, 50L)
+            // If primary seek/buffer took noticeable time and primary already buffered ahead,
+            // do one fast catch-up seek on primary while volume is still 0f to eliminate audible jumps.
+            if (kotlin.math.abs(gap) > 40L && player.bufferedPosition >= currentIncomingPos + 50L) {
+                val catchUpTargetMs = (currentIncomingPos + (seekDurationMs / 8L).coerceAtMost(25L)).coerceAtLeast(0L)
+                player.seekTo(targetIndex, catchUpTargetMs)
+                val catchUpDeadlineMs = minOf(deadlineMs, android.os.SystemClock.elapsedRealtime() + 250L)
+                if (awaitPrimaryPlayerReady(catchUpDeadlineMs)) {
+                    currentIncomingPos = incomingPlayer.currentPosition.coerceAtLeast(0L)
+                    currentPrimaryPos = player.currentPosition.coerceAtLeast(0L)
+                    gap = currentIncomingPos - currentPrimaryPos
+                }
+            }
+
+            // Equal-power handoff micro-fade between incoming (secondary) and primary player.
+            val overlapDurationMs = kotlin.math.abs(gap).coerceIn(30L, 120L)
             val effectiveTargetVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
             val incomingStartVolume = incomingPlayer.volume
 
@@ -7577,8 +7603,16 @@ class MusicService :
             }
             return
         }
+        val isEndOfOutgoingItemPause =
+            !playWhenReady &&
+                isCrossfading &&
+                !crossfadeHandoffInProgress &&
+                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                localPlayer.pauseAtEndOfMediaItems
         if (!playWhenReady) {
-            isUserPaused = true
+            if (!isEndOfOutgoingItemPause) {
+                isUserPaused = true
+            }
             suppressFadeInForNextTrack = false
             cancelResumeFadeIn(resetToCurrentTarget = false)
             if (::player.isInitialized && !isCrossfading && !crossfadeHandoffInProgress) {
@@ -7596,10 +7630,6 @@ class MusicService :
         }
         secondaryCrossfadePlayer?.let { secondaryPlayer ->
             if (isCrossfading && !crossfadeHandoffInProgress) {
-                val isEndOfOutgoingItemPause =
-                    !playWhenReady &&
-                        reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
-                        localPlayer.pauseAtEndOfMediaItems
                 if (!isEndOfOutgoingItemPause) {
                     crossfadePlaybackRequested = playWhenReady
                 }
@@ -7645,7 +7675,7 @@ class MusicService :
             if (isCrossfading && !crossfadeHandoffInProgress) {
                 if (isPlaying) {
                     secondaryPlayer.play()
-                } else {
+                } else if (!crossfadePlaybackRequested) {
                     secondaryPlayer.pause()
                 }
             }
@@ -7672,7 +7702,7 @@ class MusicService :
             }
         } else {
             Timber.tag("FadeInDebug").i("[FadeIn] onIsPlayingChanged: isPlaying=false, playWhenReady=%b", player.playWhenReady)
-            if (!player.playWhenReady) {
+            if (!player.playWhenReady && !(isCrossfading && crossfadePlaybackRequested)) {
                 isUserPaused = true
                 cancelResumeFadeIn(resetToCurrentTarget = false)
             }
