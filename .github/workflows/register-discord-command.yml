@@ -1,0 +1,86 @@
+name: Register Discord Slash Command
+
+on:
+  workflow_dispatch:
+    inputs:
+      application_id:
+        description: 'Discord Application ID (from General Information)'
+        required: true
+        type: string
+
+jobs:
+  register:
+    name: Register /announce Command
+    runs-on: ubuntu-latest
+    steps:
+      - name: Register global /announce command
+        env:
+          APP_ID: ${{ inputs.application_id }}
+          BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+
+          app_id = os.environ.get("APP_ID", "").strip()
+          bot_token = os.environ.get("BOT_TOKEN", "").strip()
+          if not app_id or not bot_token:
+              print("Missing APP_ID or DISCORD_BOT_TOKEN secret.", file=sys.stderr)
+              sys.exit(1)
+
+          command = {
+              "name": "announce",
+              "description": "Publish or disable the Sekai Tune in-app popup announcement",
+              "options": [
+                  {
+                      "name": "message",
+                      "description": "Popup message body (type 'off' to disable)",
+                      "type": 3,
+                      "required": False,
+                  },
+                  {
+                      "name": "title",
+                      "description": "Popup title (default: Sekai Tune)",
+                      "type": 3,
+                      "required": False,
+                  },
+                  {
+                      "name": "disable",
+                      "description": "Set True to disable the active announcement",
+                      "type": 5,
+                      "required": False,
+                  },
+                  {
+                      "name": "expire_hours",
+                      "description": "Expiry duration in hours (default: 48, 0 = never)",
+                      "type": 10,
+                      "required": False,
+                  },
+                  {
+                      "name": "action_text",
+                      "description": "Optional action button label",
+                      "type": 3,
+                      "required": False,
+                  },
+                  {
+                      "name": "action_url",
+                      "description": "Optional action button URL",
+                      "type": 3,
+                      "required": False,
+                  },
+              ],
+          }
+
+          url = f"https://discord.com/api/v10/applications/{app_id}/commands"
+          req = urllib.request.Request(
+              url,
+              data=json.dumps([command]).encode("utf-8"),
+              headers={
+                  "Authorization": f"Bot {bot_token}",
+                  "Content-Type": "application/json",
+                  "User-Agent": "SekaiTune-CI/1.0",
+              },
+              method="PUT",
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print("Registered /announce:", resp.status, resp.read().decode("utf-8"))
+          PY

@@ -141,6 +141,7 @@ jobs:
         if: always()
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           ENABLED: ${{ inputs.enabled }}
           TITLE: ${{ inputs.title }}
           MESSAGE: ${{ inputs.message }}
@@ -152,8 +153,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, sys, urllib.request
-          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
-          if not webhook:
+          slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          discord_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+          if not slack_webhook and not discord_webhook:
               sys.exit(0)
           if os.environ.get("ENABLED") == "true":
               text = (
@@ -168,7 +170,12 @@ jobs:
                   f"*[Sekai Tune] In-App Announcement Disabled* (by {os.environ.get('ACTOR')})\n"
                   f"Run: {os.environ.get('RUN_URL')}"
               )
-          req = urllib.request.Request(webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-          with urllib.request.urlopen(req, timeout=15) as r:
-              print("Slack status:", r.status)
+          if slack_webhook:
+              req = urllib.request.Request(slack_webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  print("Slack status:", r.status)
+          if discord_webhook:
+              req = urllib.request.Request(discord_webhook, data=json.dumps({"content": text.replace("*", "**")}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  print("Discord status:", r.status)
           PY

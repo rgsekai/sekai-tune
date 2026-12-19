@@ -17,6 +17,7 @@ jobs:
       - name: Send Slack Notification
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           EVENT_NAME: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}
           ACTOR: ${{ github.actor }}
@@ -31,9 +32,10 @@ jobs:
           python3 - <<'PY'
           import json, os, sys, urllib.request
 
-          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
-          if not webhook:
-              print("SLACK_WEBHOOK_URL not set; skipping.")
+          slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          discord_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+          if not slack_webhook and not discord_webhook:
+              print("No webhook set; skipping.")
               sys.exit(0)
 
           ev = os.environ.get("EVENT_NAME", "")
@@ -59,8 +61,16 @@ jobs:
               snippet = comment if len(comment) <= 400 else comment[:400] + "..."
               text += f"\n```\n{snippet}\n```"
 
-          payload = json.dumps({"text": text}).encode("utf-8")
-          req = urllib.request.Request(webhook, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-          with urllib.request.urlopen(req, timeout=15) as resp:
-              print("Slack status:", resp.status)
+          if slack_webhook:
+              payload = json.dumps({"text": text}).encode("utf-8")
+              req = urllib.request.Request(slack_webhook, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print("Slack status:", resp.status)
+
+          if discord_webhook:
+              discord_text = text.replace("*", "**")[:1990]
+              payload = json.dumps({"content": discord_text}).encode("utf-8")
+              req = urllib.request.Request(discord_webhook, data=payload, headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print("Discord status:", resp.status)
           PY

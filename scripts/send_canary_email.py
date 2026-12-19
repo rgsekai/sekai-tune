@@ -34,6 +34,34 @@ def send_slack(webhook_url: str, subject: str, status: str, run_url: str, report
         print(f"Warning: Slack notification failed: {e}", file=sys.stderr)
 
 
+def send_discord(webhook_url: str, subject: str, status: str, run_url: str, report: str) -> None:
+    if not webhook_url:
+        return
+    trimmed = report.strip()
+    if len(trimmed) > 1500:
+        trimmed = trimmed[:1500] + "\n... (truncated)"
+    text = f"**{subject}**\nStatus: `{status}`\nRun: {run_url}"
+    if trimmed:
+        text += f"\n```\n{trimmed}\n```"
+    if len(text) > 1990:
+        text = text[:1980] + "\n```"
+    payload = json.dumps({"content": text}).encode("utf-8")
+    req = urllib.request.Request(
+        webhook_url,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "SekaiTune-CI/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            print(f"Sent Discord notification ({resp.status}).")
+    except Exception as e:
+        print(f"Warning: Discord notification failed: {e}", file=sys.stderr)
+
+
 def send_email(subject: str, status: str, run_url: str, report: str) -> None:
     smtp_user = os.environ.get("SMTP_USERNAME", "").strip()
     smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip()
@@ -85,8 +113,10 @@ def main() -> int:
 
     subject = os.environ.get("EMAIL_SUBJECT", "").strip() or f"[Sekai Tune] Playback Canary {status}"
     slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+    discord_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 
     send_slack(slack_webhook, subject, status, run_url, report)
+    send_discord(discord_webhook, subject, status, run_url, report)
     send_email(subject, status, run_url, report)
     return 0
 

@@ -365,6 +365,7 @@ jobs:
       - name: Send Slack Notification
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           BUILD_RES: ${{ needs.build.result }}
           TG_RES: ${{ needs.aggregateAndSend.result }}
           DEBUG_RES: ${{ needs.build_debug.result }}
@@ -375,8 +376,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, sys, urllib.request
-          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
-          if not webhook:
+          slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          discord_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+          if not slack_webhook and not discord_webhook:
               sys.exit(0)
           failed = any(os.environ.get(k) == "failure" for k in ("BUILD_RES", "TG_RES", "DEBUG_RES"))
           status = "FAILED" if failed else "PASSED"
@@ -386,7 +388,12 @@ jobs:
               f"Release APK: `{os.environ.get('BUILD_RES')}` | Telegram: `{os.environ.get('TG_RES')}` | Debug APK: `{os.environ.get('DEBUG_RES')}`\n"
               f"Run: {os.environ.get('RUN_URL')}"
           )
-          req = urllib.request.Request(webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-          with urllib.request.urlopen(req, timeout=15) as r:
-              print("Slack status:", r.status)
+          if slack_webhook:
+              req = urllib.request.Request(slack_webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  print("Slack status:", r.status)
+          if discord_webhook:
+              req = urllib.request.Request(discord_webhook, data=json.dumps({"content": text.replace("*", "**")}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  print("Discord status:", r.status)
           PY
