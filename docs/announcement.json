@@ -1,11 +1,11 @@
 {
-  "id": "",
-  "enabled": false,
-  "title": "",
-  "message": "",
+  "id": "msg-1797678592125",
+  "enabled": true,
+  "title": "sekai tune",
+  "message": "testing live update announcement feature",
   "dismissText": "Dismiss",
   "actionText": "",
   "actionUrl": "",
-  "createdAt": 1797678295648,
-  "expiresAt": 0
+  "createdAt": 1797678592125,
+  "expiresAt": 1797851392125
 }
