@@ -98,7 +98,9 @@ module.exports = async (req, res) => {
 
   const params = new URLSearchParams(rawBody);
   const text = (params.get('text') || '').trim();
+  const userId = (params.get('user_id') || '').trim();
   const userName = (params.get('user_name') || 'unknown').trim();
+  const userMention = userId ? `<@${userId}>` : `@${userName}`;
 
   if (!text || text.toLowerCase() === 'help') {
     res.status(200).json({
@@ -129,7 +131,7 @@ module.exports = async (req, res) => {
       createdAt: nowMs,
       expiresAt: 0,
     };
-    actionSummary = `Announcement disabled by @${userName}.`;
+    actionSummary = `Announcement disabled by ${userMention}.`;
   } else {
     let title = 'Sekai Tune';
     let message = text;
@@ -157,7 +159,7 @@ module.exports = async (req, res) => {
     };
     const expireIso = new Date(expiresAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
     actionSummary =
-      `*In-App Announcement Published* by @${userName}\n` +
+      `*In-App Announcement Published* by ${userMention}\n` +
       `*Title:* ${title}\n` +
       `*Message:* ${message}\n` +
       `*ID:* \`${id}\` | *Expires:* ${expireIso} (${expireHours}h)`;
