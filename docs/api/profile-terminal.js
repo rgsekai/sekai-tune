@@ -5,12 +5,12 @@ const REPO_CACHE_TTL_MS = 5 * 60 * 1000;
 const repoCache = new Map();
 
 function escapeXml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
@@ -29,15 +29,14 @@ async function fetchProfileViews(viewsUrl) {
       viewsUrl,
       {
         headers: {
-          'User-Agent': 'sekaitune-profile-terminal/1.0',
-          Accept: 'image/svg+xml,text/plain,*/*',
+          "User-Agent": "sekaitune-profile-terminal/1.0",
+          Accept: "image/svg+xml,text/plain,*/*",
         },
       },
       3500
     );
     if (!res.ok) return null;
     const text = await res.text();
-    // Extract numeric text nodes from badge SVG (e.g. komarev.com or visitor-badge)
     const matches = [...text.matchAll(/>(\s*[\d,]+\s*)</g)]
       .map((m) => m[1].trim())
       .filter((v) => /^[\d,]+$/.test(v));
@@ -61,15 +60,15 @@ async function fetchRepoStars(repo) {
       `https://api.github.com/repos/${repo}`,
       {
         headers: {
-          'User-Agent': 'sekaitune-profile-terminal/1.0',
-          Accept: 'application/vnd.github+json',
+          "User-Agent": "sekaitune-profile-terminal/1.0",
+          Accept: "application/vnd.github+json",
         },
       },
       3500
     );
     if (!res.ok) return cached ? cached.stars : null;
     const data = await res.json();
-    const stars = typeof data.stargazers_count === 'number' ? data.stargazers_count : null;
+    const stars = typeof data.stargazers_count === "number" ? data.stargazers_count : null;
     if (stars !== null) {
       repoCache.set(repo, { stars, fetchedAt: now });
     }
@@ -77,40 +76,6 @@ async function fetchRepoStars(repo) {
   } catch {
     return cached ? cached.stars : null;
   }
-}
-
-const BINARY_GLOBE = [
-  '       0000000       1',
-  '     00001110000000  1',
-  '   0000111111000000  0',
-  '  001101111111000000 0',
-  ' 0000011111111100000 0',
-  ' 0000011111111100000 0',
-  ' 0000011111111100000 0',
-  ' 0000000111111100000 0',
-  ' 0000000011111100000 0',
-  ' 0000000011111110000 0',
-  ' 0000000000001110000 0',
-  '  00000000001111111  0',
-  '  000000000001111111 0',
-  '   00000000000000000 0',
-  '    000111111111111  0',
-  '     00000001111110  0',
-  '       00000000000   1',
-];
-
-function renderBinaryGlobe(startX, startY, lineHeight) {
-  return BINARY_GLOBE.map((row, idx) => {
-    const y = startY + idx * lineHeight;
-    const tspans = [...row]
-      .map((ch) => {
-        if (ch === ' ') return ' ';
-        if (ch === '1') return '<tspan fill="#38bdf8" font-weight="600">1</tspan>';
-        return '<tspan fill="#30363d">0</tspan>';
-      })
-      .join('');
-    return `<text x="${startX}" y="${y}" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" xml:space="preserve">${tspans}</text>`;
-  }).join('\n    ');
 }
 
 function renderTerminalSvg({
@@ -128,68 +93,101 @@ function renderTerminalSvg({
   const safeViews = escapeXml(viewsText);
   const safeMotto = escapeXml(`"${motto}"`);
 
-  const globeSvg = renderBinaryGlobe(36, 72, 13.5);
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310" role="img" aria-label="${title}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="304" viewBox="0 0 840 304" role="img" aria-label="${title}">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0d1117"/>
-      <stop offset="100%" stop-color="#0b1320"/>
+    <linearGradient id="termBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b101b"/>
+      <stop offset="100%" stop-color="#111827"/>
     </linearGradient>
-    <style>
-      .label { fill: #58a6ff; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; }
-      .sep { fill: #6e7681; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; }
-      .val { fill: #e6edf3; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; }
-      .val-green { fill: #3fb950; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; font-weight: 600; }
-      .val-accent { fill: #79c0ff; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; font-weight: 600; }
-      .val-motto { fill: #3fb950; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; }
-      .cursor { fill: #58a6ff; animation: blink 1.1s steps(2, start) infinite; }
-      @keyframes blink { to { opacity: 0; } }
-    </style>
+    <clipPath id="rainClip">
+      <rect x="12" y="38" width="276" height="258" rx="8"/>
+    </clipPath>
   </defs>
 
-  <!-- Terminal Window -->
-  <rect x="1" y="1" width="838" height="308" rx="10" fill="url(#bgGrad)" stroke="#30363d" stroke-width="1.2"/>
+  <rect x="0.5" y="0.5" width="839" height="303" rx="14" fill="url(#termBg)" stroke="#30363d" stroke-width="1"/>
+  <!-- Title bar -->
+  <path d="M1 14.5 A13.5 13.5 0 0 1 14.5 1 H825.5 A13.5 13.5 0 0 1 839 14.5 V34 H1 Z" fill="#161b22"/>
+  <line x1="1" y1="34" x2="839" y2="34" stroke="#30363d" stroke-width="1"/>
+  <circle cx="20" cy="17.5" r="5.5" fill="#ff5f56"/>
+  <circle cx="38" cy="17.5" r="5.5" fill="#ffbd2e"/>
+  <circle cx="56" cy="17.5" r="5.5" fill="#27c93f"/>
+  <text x="420" y="21.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, monospace" font-size="12" fill="#8b949e">${title}</text>
 
-  <!-- Title Bar -->
-  <path d="M1 11C1 5.477 5.477 1 11 1H829C834.523 1 839 5.477 839 11V36H1V11Z" fill="#161b22"/>
-  <line x1="1" y1="36" x2="839" y2="36" stroke="#21262d" stroke-width="1"/>
-  <circle cx="22" cy="18.5" r="5.5" fill="#ff5f56"/>
-  <circle cx="40" cy="18.5" r="5.5" fill="#ffbd2e"/>
-  <circle cx="58" cy="18.5" r="5.5" fill="#27c93f"/>
-  <text x="420" y="23" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5">${title}</text>
+  <!-- Left: Falling Binary Rain + Binary Avatar -->
+  <g clip-path="url(#rainClip)">
+    <g><text x="26" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><text x="26" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">0</text><text x="26" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><text x="26" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><text x="26" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">0</text><text x="26" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><text x="26" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">0</text><text x="26" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">0</text><text x="26" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><text x="26" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><text x="26" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">0</text><text x="26" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.3">1</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="2.6s" begin="-0s" repeatCount="indefinite"/></g>
+    <g><text x="48" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">0</text><text x="48" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">1</text><text x="48" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">1</text><text x="48" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">0</text><text x="48" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">1</text><text x="48" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">0</text><text x="48" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">1</text><text x="48" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">1</text><text x="48" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">0</text><text x="48" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">0</text><text x="48" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">1</text><text x="48" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.22">0</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="3.4s" begin="-0.9s" repeatCount="indefinite"/></g>
+    <g><text x="70" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="70" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="70" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="70" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="70" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="70" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="70" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="70" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="70" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="70" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="70" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="70" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="2.9s" begin="-0.4s" repeatCount="indefinite"/></g>
+    <g><text x="92" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">0</text><text x="92" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">0</text><text x="92" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">1</text><text x="92" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">1</text><text x="92" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">0</text><text x="92" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">1</text><text x="92" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">0</text><text x="92" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">1</text><text x="92" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">1</text><text x="92" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">0</text><text x="92" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">0</text><text x="92" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.2">1</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="3.8s" begin="-1.5s" repeatCount="indefinite"/></g>
+    <g><text x="114" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><text x="114" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">0</text><text x="114" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><text x="114" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">0</text><text x="114" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><text x="114" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><text x="114" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">0</text><text x="114" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">0</text><text x="114" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><text x="114" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">0</text><text x="114" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><text x="114" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.25">1</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="2.5s" begin="-0.7s" repeatCount="indefinite"/></g>
+    <g><text x="136" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">0</text><text x="136" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">1</text><text x="136" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">0</text><text x="136" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">1</text><text x="136" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">1</text><text x="136" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">0</text><text x="136" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">1</text><text x="136" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">0</text><text x="136" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">0</text><text x="136" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">1</text><text x="136" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">1</text><text x="136" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.22">0</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="3.2s" begin="-1.8s" repeatCount="indefinite"/></g>
+    <g><text x="158" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><text x="158" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><text x="158" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">0</text><text x="158" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><text x="158" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">0</text><text x="158" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">0</text><text x="158" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><text x="158" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><text x="158" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">0</text><text x="158" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><text x="158" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">0</text><text x="158" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.24">1</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="2.8s" begin="-0.2s" repeatCount="indefinite"/></g>
+    <g><text x="180" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">0</text><text x="180" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">0</text><text x="180" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">1</text><text x="180" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">0</text><text x="180" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">1</text><text x="180" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">1</text><text x="180" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">0</text><text x="180" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">1</text><text x="180" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">1</text><text x="180" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">0</text><text x="180" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">1</text><text x="180" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.2">0</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="3.6s" begin="-1.1s" repeatCount="indefinite"/></g>
+    <g><text x="202" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="202" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="202" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="202" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="202" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="202" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="202" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="202" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="202" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="202" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">1</text><text x="202" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><text x="202" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.26">0</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="2.7s" begin="-1.6s" repeatCount="indefinite"/></g>
+    <g><text x="224" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">0</text><text x="224" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><text x="224" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><text x="224" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">0</text><text x="224" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">0</text><text x="224" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><text x="224" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">0</text><text x="224" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><text x="224" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><text x="224" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">0</text><text x="224" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><text x="224" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#22c55e" opacity="0.22">1</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="3.3s" begin="-0.5s" repeatCount="indefinite"/></g>
+    <g><text x="246" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">1</text><text x="246" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">1</text><text x="246" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">0</text><text x="246" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">1</text><text x="246" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">0</text><text x="246" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">1</text><text x="246" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">0</text><text x="246" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">0</text><text x="246" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">1</text><text x="246" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">0</text><text x="246" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">1</text><text x="246" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8" opacity="0.28">0</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="2.9s" begin="-1.3s" repeatCount="indefinite"/></g>
+    <g><text x="268" y="0" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">0</text><text x="268" y="18" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">1</text><text x="268" y="36" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">0</text><text x="268" y="54" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">0</text><text x="268" y="72" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">1</text><text x="268" y="90" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">1</text><text x="268" y="108" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">0</text><text x="268" y="126" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">1</text><text x="268" y="144" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">0</text><text x="268" y="162" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">1</text><text x="268" y="180" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">1</text><text x="268" y="198" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" fill="#1db954" opacity="0.24">0</text><animateTransform attributeName="transform" type="translate" from="0 -180" to="0 310" dur="3.5s" begin="-0.8s" repeatCount="indefinite"/></g>
+  </g>
+  <text x="24" y="66" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="78.2" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="90.4" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="102.6" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="114.8" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="127" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="139.2" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="151.39999999999998" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan></text>
+  <text x="24" y="163.6" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan></text>
+  <text x="24" y="175.8" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan></text>
+  <text x="24" y="188" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan></text>
+  <text x="24" y="200.2" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="212.39999999999998" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="224.6" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#38bdf8">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="236.79999999999998" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="249" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#1db954">1</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="261.2" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1db954">1</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
+  <text x="24" y="273.4" font-family="'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2"><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#22c55e">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#1e293b">0</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan><tspan fill="#0b101b">&#160;</tspan></text>
 
-  <!-- Binary Globe -->
-  <g>
-    ${globeSvg}
+  <!-- Vertical divider -->
+  <line x1="294" y1="52" x2="294" y2="282" stroke="#21262d" stroke-width="1"/>
+
+  <!-- Right: Live Profile Info -->
+  <g font-family="'SFMono-Regular', Consolas, monospace" font-size="14">
+    <text x="316" y="92" fill="#38bdf8">user</text>
+    <text x="404" y="92" fill="#64748b">:</text>
+    <text x="420" y="92" fill="#f8fafc">${safeUser}</text>
+
+    <text x="316" y="124" fill="#38bdf8">languages</text>
+    <text x="404" y="124" fill="#64748b">:</text>
+    <text x="420" y="124" fill="#f8fafc">${safeLangs}</text>
+
+    <text x="316" y="156" fill="#38bdf8">creator</text>
+    <text x="404" y="156" fill="#64748b">:</text>
+    <text x="420" y="156" fill="#38bdf8" font-weight="600">${safeCreator}</text>
+
+    <text x="316" y="188" fill="#38bdf8">views</text>
+    <text x="404" y="188" fill="#64748b">:</text>
+    <text x="420" y="188" fill="#1db954" font-weight="600">${safeViews}</text>
+
+    <text x="316" y="220" fill="#38bdf8">motto</text>
+    <text x="404" y="220" fill="#64748b">:</text>
+    <text x="420" y="220" fill="#1db954">${safeMotto}</text>
   </g>
 
-  <!-- Vertical Divider -->
-  <line x1="278" y1="62" x2="278" y2="276" stroke="#21262d" stroke-width="1"/>
-
-  <!-- Terminal Info -->
-  <text x="310" y="96"><tspan class="label">user</tspan><tspan class="sep">      : </tspan><tspan class="val">${safeUser}</tspan></text>
-  <text x="310" y="126"><tspan class="label">languages</tspan><tspan class="sep"> : </tspan><tspan class="val">${safeLangs}</tspan></text>
-  <text x="310" y="156"><tspan class="label">creator</tspan><tspan class="sep">   : </tspan><tspan class="val-accent">${safeCreator}</tspan></text>
-  <text x="310" y="186"><tspan class="label">views</tspan><tspan class="sep">     : </tspan><tspan class="val-green">${safeViews}</tspan></text>
-  <text x="310" y="216"><tspan class="label">motto</tspan><tspan class="sep">     : </tspan><tspan class="val-motto">${safeMotto}</tspan></text>
-
-  <!-- Prompt -->
-  <text x="310" y="256" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">
-    <tspan fill="#3fb950">&gt;</tspan>
+  <!-- Blinking cursor -->
+  <text x="316" y="262" font-family="'SFMono-Regular', Consolas, monospace" font-size="15" fill="#1db954">❯ <tspan fill="#e2e8f0">_</tspan>
+    <animate attributeName="opacity" values="1;0.2;1" dur="1.1s" repeatCount="indefinite"/>
   </text>
-  <rect class="cursor" x="326" y="244" width="8" height="14" rx="1"/>
 </svg>`;
 }
 
 module.exports = async function handler(req, res) {
   const query = req.query || {};
-  const username = String(query.username || 'rgsekai').trim() || 'rgsekai';
-  const name = String(query.name || 'Rinku').trim() || 'Rinku';
-  const languages = String(query.languages || 'Kotlin, JavaScript, Rust').trim();
-  const motto = String(query.motto || 'Code for fun || Build for all').trim();
+  const username = String(query.username || "rgsekai").trim() || "rgsekai";
+  const name = String(query.name || "Rinku").trim() || "Rinku";
+  const languages = String(query.languages || "Kotlin, JavaScript, Rust").trim();
+  const motto = String(query.motto || "Code for fun || Build for all").trim();
   const repo = String(query.repo || `${username}/sekai-tune`).trim();
-  const creatorLabel = String(query.creatorLabel || 'Sekai Tune').trim();
+  const creatorLabel = String(query.creatorLabel || "Sekai Tune").trim();
   const viewsUrl = String(
     query.viewsUrl || `https://komarev.com/ghpvc/?username=${encodeURIComponent(username)}`
   ).trim();
@@ -200,7 +198,7 @@ module.exports = async function handler(req, res) {
   ]);
 
   const creatorText = stars !== null ? `${creatorLabel} (★ ${stars})` : creatorLabel;
-  const viewsText = views !== null ? views : '—';
+  const viewsText = views !== null ? views : "—";
 
   const svg = renderTerminalSvg({
     username,
@@ -211,9 +209,9 @@ module.exports = async function handler(req, res) {
     viewsText,
   });
 
-  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
+  res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
   res.status(200).send(svg);
 };
