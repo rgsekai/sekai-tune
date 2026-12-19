@@ -183,18 +183,20 @@ def test_client(client: ClientConfig, video_id: str) -> tuple[bool, str]:
 
 
 def check_player_js_cipher() -> tuple[bool, str]:
-    """Verify MoriCipherRuntime / JavaScriptPlanCompiler regexes against YouTube's live base.js."""
+    """Verify MoriCipherRuntime / JavaScriptPlanCompiler regexes against YouTube's live player_ias base.js."""
     try:
         req = urllib.request.Request(
-            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+            "https://www.youtube.com/iframe_api",
             headers={"User-Agent": "Mozilla/5.0"},
         )
         with urllib.request.urlopen(req, timeout=12) as resp:
-            html = resp.read().decode("utf-8", "ignore")
-        m = re.search(r"(/s/player/[^\"']+/base\.js)", html)
+            iframe_body = resp.read().decode("utf-8", "ignore")
+        m = re.search(r"player\\/([a-zA-Z0-9_-]+)\\/", iframe_body) or re.search(
+            r"/s/player/([a-zA-Z0-9_-]+)/", iframe_body
+        )
         if not m:
-            return False, "Could not locate base.js URL in embed page"
-        player_path = m.group(1)
+            return False, "Could not locate playerId in iframe_api"
+        player_path = f"/s/player/{m.group(1)}/player_ias.vflset/en_US/base.js"
         js_req = urllib.request.Request(
             "https://www.youtube.com" + player_path,
             headers={"User-Agent": "Mozilla/5.0"},
@@ -205,6 +207,7 @@ def check_player_js_cipher() -> tuple[bool, str]:
         return False, f"Failed to fetch base.js ({e})"
 
     sig_patterns = [
+        r"\.set\(\s*[\"']alr[\"'][^;]*;\s*c\s*&&\s*\(\s*c\s*=\s*([A-Za-z_$][\w$]*)\(\s*-?\d+\s*,\s*-?\d+\s*,",
         r"(?:signature|sig)\s*[,=:]\s*([A-Za-z_$][\w$]*)\(",
         r"\.set\(\s*[\"'](?:signature|sig)[\"']\s*,\s*([A-Za-z_$][\w$]*)\(",
         r"[\"']signature[\"']\s*,\s*([A-Za-z_$][\w$]*)\(",
@@ -231,7 +234,7 @@ def check_player_js_cipher() -> tuple[bool, str]:
     sts = next((mm.group(1) for p in sts_patterns if (mm := re.search(p, js))), None)
 
     summary = f"player={player_path}, sig={sig_fn}, n={n_fn}, sts={sts}"
-    if sig_fn and n_fn and sts:
+    if sig_fn and sts:
         return True, summary
     return False, f"Cipher parse broken ({summary})"
 

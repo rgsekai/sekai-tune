@@ -9,24 +9,38 @@ package moe.rgsekai.sekaitune.morideobfuscator
 
 import java.security.MessageDigest
 
-internal const val JAVA_SCRIPT_PLAN_COMPILER_VERSION = 3
+internal const val JAVA_SCRIPT_PLAN_COMPILER_VERSION = 4
 
 internal class JavaScriptPlanCompiler {
     fun compile(
         script: PlayerScript,
         nowMillis: Long,
     ): TransformPlan {
-        val signatureFunction = findFunctionName(script.source, signatureCallPatterns)
+        val signatureDiscovery = findSignatureCall(script.source)
+        val signatureFunction = signatureDiscovery?.functionName
         val nTransform = findNTransform(script.source)
         val nFunction = nTransform.functionName
         val declarationCache = HashMap<String, String?>()
-        val signatureProgram =
+        val rawSignatureProgram =
             signatureFunction?.let {
                 buildProgram(
                     source = script.source,
                     rootName = it,
                     declarationCache = declarationCache,
                 )
+            }
+        val effectiveSignatureFunction =
+            if (rawSignatureProgram != null && signatureDiscovery.prefixArgs.isNotEmpty()) {
+                "__mori_sig"
+            } else {
+                signatureFunction
+            }
+        val signatureProgram =
+            if (rawSignatureProgram != null && signatureDiscovery.prefixArgs.isNotEmpty()) {
+                val argsPrefix = signatureDiscovery.prefixArgs.joinToString(",")
+                "$rawSignatureProgram\nfunction __mori_sig(s){return $signatureFunction($argsPrefix,s);}"
+            } else {
+                rawSignatureProgram
             }
         val nProgram =
             nFunction?.let {
@@ -53,13 +67,30 @@ internal class JavaScriptPlanCompiler {
             sourceSha256 = script.source.sha256(),
             signatureTimestamp = signatureTimestamp,
             signatureProgram = signatureProgram,
-            signatureFunction = signatureFunction,
+            signatureFunction = effectiveSignatureFunction,
             nProgram = nProgram,
             nFunction = nFunction,
             createdAtMillis = nowMillis,
             nTransformState = nTransform.state,
             compilerVersion = JAVA_SCRIPT_PLAN_COMPILER_VERSION,
         )
+    }
+
+    private data class SignatureDiscovery(
+        val functionName: String,
+        val prefixArgs: List<String> = emptyList(),
+    )
+
+    private fun findSignatureCall(source: String): SignatureDiscovery? {
+        alrPrefixedSignaturePattern.find(source)?.let { match ->
+            val fn = match.groupValues.getOrNull(1)?.takeIf(IDENTIFIER_PATTERN::matches)
+            val arg1 = match.groupValues.getOrNull(2)
+            val arg2 = match.groupValues.getOrNull(3)
+            if (fn != null && !arg1.isNullOrBlank() && !arg2.isNullOrBlank()) {
+                return SignatureDiscovery(fn, listOf(arg1, arg2))
+            }
+        }
+        return findFunctionName(source, signatureCallPatterns)?.let { SignatureDiscovery(it) }
     }
 
     private fun findFunctionName(
@@ -438,6 +469,9 @@ internal class JavaScriptPlanCompiler {
             Regex("""\b([A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*)\b""")
         val propertyOwnerPattern = Regex("""\b([A-Za-z_$][\w$]*)\s*(?:\.|\[)""")
         
+        val alrPrefixedSignaturePattern =
+            Regex("""\.set\(\s*["']alr["'][^;]*;\s*c\s*&&\s*\(\s*c\s*=\s*([A-Za-z_$][\w$]*)\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,""")
+
         val signatureCallPatterns =
             listOf(
                 Regex("""(?:signature|sig)\s*[,=:]\s*([A-Za-z_$][\w$]*)\("""),
