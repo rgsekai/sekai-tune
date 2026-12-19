@@ -1,11 +1,11 @@
 {
-  "id": "",
-  "enabled": false,
-  "title": "",
-  "message": "",
+  "id": "msg-1797677863957",
+  "enabled": true,
+  "title": "Sekai Tune",
+  "message": "testing live notifying integration",
   "dismissText": "Dismiss",
   "actionText": "",
   "actionUrl": "",
-  "createdAt": 0,
-  "expiresAt": 0
+  "createdAt": 1797677863957,
+  "expiresAt": 1797850663957
 }
