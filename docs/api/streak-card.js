@@ -92,9 +92,14 @@ function animateStreakSvg(svg) {
     (full, attrs, numStr) => {
       const target = parseInt(numStr, 10);
       if (!Number.isFinite(target) || target <= 0) return full;
-      const cleanAttrs = attrs.replace(/style='[^']*'/g, "").trim();
-      const xMatch = cleanAttrs.match(/x='([^']*)'/);
-      const yMatch = cleanAttrs.match(/y='([^']*)'/);
+      const cleanAttrs = attrs
+        .replace(/(?<![\w-])style='[^']*'/g, "")
+        .replace(/(?<![\w-])class='[^']*'/g, "")
+        .replace(/(?<![\w-])x='[^']*'/g, "")
+        .replace(/(?<![\w-])y='[^']*'/g, "")
+        .trim();
+      const xMatch = attrs.match(/(?<![\w-])x='([^']*)'/);
+      const yMatch = attrs.match(/(?<![\w-])y='([^']*)'/);
       const x = xMatch ? xMatch[1] : "0";
       const y = yMatch ? yMatch[1] : "32";
       const { css: cCss, texts } = buildSteppedCounter(
