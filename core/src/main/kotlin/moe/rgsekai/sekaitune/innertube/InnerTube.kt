@@ -131,6 +131,12 @@ class InnerTube {
 
     var useLoginForBrowse: Boolean = false
 
+    private val connectionPool = okhttp3.ConnectionPool()
+
+    fun evictConnections() {
+        connectionPool.evictAll()
+    }
+
     fun currentAuthState(): PlaybackAuthState = authState
 
     fun applyAuthState(value: PlaybackAuthState) {
@@ -165,7 +171,9 @@ class InnerTube {
 
             engine {
                 config {
-                    dns(this@InnerTube.dns)
+                    connectionPool(connectionPool)
+                    dns(Dns { host -> YouTubeAddressFamily.addressesFor(host, this@InnerTube.dns.lookup(host)) })
+                    addInterceptor(YouTubeAddressFamily.connectGuard)
                     val sel = this@InnerTube.proxySelector
                     if (sel != null) {
                         proxySelector(sel)

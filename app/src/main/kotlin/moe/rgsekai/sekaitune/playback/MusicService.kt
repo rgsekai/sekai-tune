@@ -473,6 +473,8 @@ class MusicService :
         OkHttpClient
             .Builder()
             .proxy(YouTube.streamOkHttpProxy)
+            .dns(okhttp3.Dns { host -> moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.addressesFor(host, YouTube.dns.lookup(host)) })
+            .addInterceptor(moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.connectGuard)
             .connectionPool(okhttp3.ConnectionPool(15, 10, TimeUnit.MINUTES))
             .followRedirects(true)
             .followSslRedirects(true)
@@ -530,6 +532,8 @@ class MusicService :
     @Volatile
     private var lastLoginRecoveryPrompt: Pair<String, Long>? = null
     private val playbackStreamRecoveryTracker = PlaybackStreamRecoveryTracker()
+    @Volatile
+    private var activeIpv4Trial: Pair<String, String>? = null
     private var nextHistorySessionToken = 0L
     private var currentHistorySessionToken = 0L
     private var currentHistoryMediaId: String? = null
@@ -3856,7 +3860,30 @@ class MusicService :
             resolveAudioStreamUseCase.invalidateUrl(failedUrl)
         }
         YTPlayerUtils.invalidateCachedStreamUrls(mediaId)
-        if (!failedExpiredUrl && requestProfile.clientKey.isNotEmpty()) {
+
+        var startedIpv4Trial = false
+        if (responseException.responseCode == 403 && !failedExpiredUrl) {
+            val currentTrial = activeIpv4Trial
+            if (currentTrial != null && currentTrial.first == mediaId) {
+                moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.endTrial(currentTrial.second, played = false)
+                activeIpv4Trial = null
+                runCatching { mediaOkHttpClient.connectionPool.evictAll() }
+            } else {
+                val trialKey = moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.beginTrial()
+                if (trialKey != null) {
+                    activeIpv4Trial = mediaId to trialKey
+                    runCatching { mediaOkHttpClient.connectionPool.evictAll() }
+                    startedIpv4Trial = true
+                    Timber.tag("MusicService").w(
+                        "HTTP 403 for %s (%s); retrying with YouTube/GoogleVideo pinned to IPv4",
+                        mediaId,
+                        requestProfile.variantLabel,
+                    )
+                }
+            }
+        }
+
+        if (!startedIpv4Trial && !failedExpiredUrl && requestProfile.clientKey.isNotEmpty()) {
             YTPlayerUtils.markStreamClientFailed(mediaId, requestProfile.clientKey, responseException.responseCode)
         }
 
@@ -7681,6 +7708,11 @@ class MusicService :
             }
         }
         if (isPlaying) {
+            val trial = activeIpv4Trial
+            if (trial != null && player.currentMediaItem?.mediaId == trial.first) {
+                moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.endTrial(trial.second, played = true)
+                activeIpv4Trial = null
+            }
             val shouldFadeIn = (isFirstSongStart || (isUserPaused && !suppressFadeInForNextTrack)) &&
                 !isCrossfading &&
                 !crossfadeHandoffInProgress &&

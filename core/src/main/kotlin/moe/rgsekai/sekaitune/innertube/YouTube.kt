@@ -198,6 +198,10 @@ object YouTube {
         set(value) {
             innerTube.dns = value
         }
+
+    fun evictConnections() {
+        innerTube.evictConnections()
+    }
     var streamBypassProxy: Boolean = false
     val streamProxy: Proxy?
         get() = if (streamBypassProxy) null else proxy

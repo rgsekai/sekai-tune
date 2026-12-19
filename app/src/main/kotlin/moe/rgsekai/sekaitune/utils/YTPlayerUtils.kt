@@ -1075,19 +1075,27 @@ object YTPlayerUtils {
         }
 
         if (resolutionResult == null && fallbackClients.isNotEmpty()) {
-            Timber.tag(logTag).w("Primary fast clients failed for $videoId; probing ${fallbackClients.size} fallback clients")
-            for (fallbackClient in fallbackClients) {
-                val candidate = probeStreamClient(
-                    client = fallbackClient,
-                    videoId = videoId,
-                    playlistId = playlistId,
-                    signatureTimestamp = signatureTimestamp,
-                    authState = authState,
-                    canUseLoggedInPlayback = canUseLoggedInPlayback,
-                    audioQuality = audioQuality,
-                    networkMetered = isMetered,
-                    expectedDurationMs = null,
-                )
+            Timber.tag(logTag).w("Primary fast clients failed for $videoId; racing ${fallbackClients.size} fallback clients in batches")
+            for (batch in fallbackClients.chunked(3)) {
+                val candidate = coroutineScope {
+                    raceFirstNonNull(
+                        batch.map { fallbackClient ->
+                            {
+                                probeStreamClient(
+                                    client = fallbackClient,
+                                    videoId = videoId,
+                                    playlistId = playlistId,
+                                    signatureTimestamp = signatureTimestamp,
+                                    authState = authState,
+                                    canUseLoggedInPlayback = canUseLoggedInPlayback,
+                                    audioQuality = audioQuality,
+                                    networkMetered = isMetered,
+                                    expectedDurationMs = null,
+                                )
+                            }
+                        },
+                    )
+                }
                 if (candidate != null) {
                     resolutionResult = candidate
                     break

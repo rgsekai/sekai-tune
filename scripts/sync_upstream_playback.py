@@ -29,6 +29,9 @@ WATCHED_REPOS = [
     ("kushagrasinghx/BitChord", [
         "app/src/main/java/com/music/bitchord/data/innertube/AndroidStreamHooks.kt",
         "app/src/main/java/com/music/bitchord/data/innertube/potoken/PoTokenWebView.kt",
+        "shared/src/jvmSharedMain/kotlin/com/music/bitchord/data/YouTubeAddressFamily.kt",
+        "shared/src/jvmSharedMain/kotlin/com/music/bitchord/data/innertube/StreamResolver.kt",
+        "shared/src/jvmSharedMain/kotlin/com/music/bitchord/data/Http.kt",
     ]),
 ]
 

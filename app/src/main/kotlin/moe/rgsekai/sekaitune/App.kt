@@ -318,6 +318,26 @@ class App :
             }
         }
 
+        val ytAddrPrefs = getSharedPreferences("youtube_address_family", Context.MODE_PRIVATE)
+        moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.install(
+            object : moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.Store {
+                override fun read(): String? = ytAddrPrefs.getString("ipv4_networks", null)
+                override fun write(value: String) {
+                    ytAddrPrefs.edit().putString("ipv4_networks", value).apply()
+                }
+            },
+        )
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.networkKey = {
+            runCatching { cm?.activeNetwork?.networkHandle?.toString() }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.UNKNOWN_NETWORK
+        }
+        moe.rgsekai.sekaitune.innertube.YouTubeAddressFamily.onEvictConnections = {
+            YouTube.evictConnections()
+        }
+
         applicationScope.launch(Dispatchers.IO) {
             dataStore.data
                 .map {

@@ -100,7 +100,7 @@ jobs:
           fi
 
       - name: Send Email Notification
-        if: steps.watch.outputs.has_alerts == 'true' || (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') || inputs.always_email == true
+        if: always()
         env:
           EMAIL_SUBJECT: ${{ (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') && '[Sekai Tune] Reference Client PR Ready' || (steps.watch.outputs.has_alerts == 'true' && '[Sekai Tune] New Reference Client Playback Commits' || '[Sekai Tune] Reference Client Watch Summary') }}
           CANARY_STATUS: ${{ (inputs.create_pr == true && steps.watch.outputs.has_changes == 'true') && format('PR Created ({0})', steps.pr.outputs.pr_url) || (steps.watch.outputs.has_alerts == 'true' && 'New Playback Commits Detected' || 'No New Commits in Last 24h (Summary Attached)') }}
