@@ -1,5 +1,12 @@
 // Deployed under docs/api/discord-announcement.js -> https://sekaitune.vercel.app/api/discord-announcement
 const crypto = require('crypto');
+const {
+  DEFAULT_EXPIRE_HOURS: POLL_DEFAULT_EXPIRE_HOURS,
+  getActivePollState,
+  createPoll,
+  disablePoll,
+  formatResultsBar,
+} = require('./_poll_store');
 
 const REPO_OWNER = 'rgsekai';
 const REPO_NAME = 'sekai-tune';
@@ -112,9 +119,95 @@ module.exports = async (req, res) => {
     return;
   }
 
-  // Type 2: Slash Command (/announce)
+  // Type 2: Slash Command (/announce or /poll)
   if (interaction.type !== 2) {
     res.status(400).json({ error: 'Unsupported interaction type' });
+    return;
+  }
+
+  const commandName = interaction.data?.name || 'announce';
+  const options = interaction.data?.options || [];
+  const userId = interaction.member?.user?.id || interaction.user?.id || '';
+  const userMention = userId ? `<@${userId}>` : 'user';
+
+  if (commandName === 'poll') {
+    const showResults = Boolean(getOption(options, 'results'));
+    const disableFlag = Boolean(getOption(options, 'disable'));
+    const questionInput = String(getOption(options, 'question') || '').trim();
+    const optionsInput = String(getOption(options, 'options') || '').trim();
+    const titleInput = String(getOption(options, 'title') || 'Community Poll').trim() || 'Community Poll';
+    const expireHoursRaw = getOption(options, 'expire_hours');
+    const expireHours =
+      typeof expireHoursRaw === 'number' && expireHoursRaw >= 0
+        ? expireHoursRaw
+        : POLL_DEFAULT_EXPIRE_HOURS;
+
+    try {
+      if (showResults) {
+        const { poll, counts, totalVotes } = await getActivePollState(Date.now(), { includeExpired: true });
+        if (!poll) {
+          res.status(200).json({ type: 4, data: { flags: 64, content: 'No poll found.' } });
+          return;
+        }
+        const lines = poll.options.map((opt, idx) => `• **${opt}**: \`${formatResultsBar(counts[idx] || 0, totalVotes)}\``);
+        const statusLabel = poll.enabled && (poll.expiresAt === 0 || Date.now() < poll.expiresAt) ? 'Active' : 'Closed/Expired';
+        res.status(200).json({
+          type: 4,
+          data: {
+            content:
+              `**Poll Results (${statusLabel})** — ${totalVotes} total votes\n` +
+              `**${poll.question}**\n` +
+              lines.join('\n') +
+              `\n*ID:* \`${poll.id}\``,
+          },
+        });
+        return;
+      }
+
+      if (disableFlag || questionInput.toLowerCase() === 'off' || questionInput.toLowerCase() === 'clear') {
+        await disablePoll();
+        res.status(200).json({ type: 4, data: { content: `Poll disabled by ${userMention}.` } });
+        return;
+      }
+
+      const parsedOptions = optionsInput
+        .split('|')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!questionInput || parsedOptions.length < 2) {
+        res.status(200).json({
+          type: 4,
+          data: {
+            flags: 64,
+            content: 'Provide `question` and at least 2 `options` separated by `|` (e.g. `Lyrics Sync | Equalizer | Sleep Timer`), or set `results: True` / `disable: True`.',
+          },
+        });
+        return;
+      }
+
+      const poll = await createPoll({
+        title: titleInput,
+        question: questionInput,
+        options: parsedOptions,
+        expireHours,
+      });
+      const expireIso =
+        poll.expiresAt > 0
+          ? new Date(poll.expiresAt).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+          : 'Never';
+      res.status(200).json({
+        type: 4,
+        data: {
+          content:
+            `**In-App Poll Published** by ${userMention}\n` +
+            `**Question:** ${poll.question}\n` +
+            `**Options:** ${poll.options.map((o, i) => `${i + 1}. ${o}`).join(' | ')}\n` +
+            `**ID:** \`${poll.id}\` | **Expires:** ${expireIso} (${expireHours}h)`,
+        },
+      });
+    } catch (err) {
+      res.status(200).json({ type: 4, data: { flags: 64, content: `Poll error: ${err.message}` } });
+    }
     return;
   }
 
@@ -129,7 +222,6 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const options = interaction.data?.options || [];
   const messageInput = String(getOption(options, 'message') || '').trim();
   const titleInput = String(getOption(options, 'title') || 'Sekai Tune').trim() || 'Sekai Tune';
   const disableFlag = Boolean(getOption(options, 'disable'));
@@ -140,9 +232,6 @@ module.exports = async (req, res) => {
       : DEFAULT_EXPIRE_HOURS;
   const actionText = String(getOption(options, 'action_text') || '').trim();
   const actionUrl = String(getOption(options, 'action_url') || '').trim();
-
-  const userId = interaction.member?.user?.id || interaction.user?.id || '';
-  const userMention = userId ? `<@${userId}>` : 'user';
   const nowMs = Date.now();
 
   const isDisable =

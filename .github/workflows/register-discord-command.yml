@@ -10,10 +10,10 @@ on:
 
 jobs:
   register:
-    name: Register /announce Command
+    name: Register /announce & /poll Commands
     runs-on: ubuntu-latest
     steps:
-      - name: Register global /announce command
+      - name: Register global /announce and /poll commands
         env:
           APP_ID: ${{ inputs.application_id }}
           BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
@@ -27,7 +27,7 @@ jobs:
               print("Missing APP_ID or DISCORD_BOT_TOKEN secret.", file=sys.stderr)
               sys.exit(1)
 
-          command = {
+          announce_cmd = {
               "name": "announce",
               "description": "Publish or disable the Sekai Tune in-app popup announcement",
               "options": [
@@ -70,10 +70,53 @@ jobs:
               ],
           }
 
+          poll_cmd = {
+              "name": "poll",
+              "description": "Create, view results, or disable the Sekai Tune in-app feature poll",
+              "options": [
+                  {
+                      "name": "question",
+                      "description": "Poll question (or 'off' to disable)",
+                      "type": 3,
+                      "required": False,
+                  },
+                  {
+                      "name": "options",
+                      "description": "2 to 6 choices separated by | (e.g. Lyrics | Equalizer | Sleep Timer)",
+                      "type": 3,
+                      "required": False,
+                  },
+                  {
+                      "name": "results",
+                      "description": "Set True to show live poll vote counts",
+                      "type": 5,
+                      "required": False,
+                  },
+                  {
+                      "name": "disable",
+                      "description": "Set True to disable the active poll",
+                      "type": 5,
+                      "required": False,
+                  },
+                  {
+                      "name": "title",
+                      "description": "Poll header title (default: Community Poll)",
+                      "type": 3,
+                      "required": False,
+                  },
+                  {
+                      "name": "expire_hours",
+                      "description": "Expiry duration in hours (default: 48, 0 = never)",
+                      "type": 10,
+                      "required": False,
+                  },
+              ],
+          }
+
           url = f"https://discord.com/api/v10/applications/{app_id}/commands"
           req = urllib.request.Request(
               url,
-              data=json.dumps([command]).encode("utf-8"),
+              data=json.dumps([announce_cmd, poll_cmd]).encode("utf-8"),
               headers={
                   "Authorization": f"Bot {bot_token}",
                   "Content-Type": "application/json",
@@ -82,5 +125,5 @@ jobs:
               method="PUT",
           )
           with urllib.request.urlopen(req, timeout=20) as resp:
-              print("Registered /announce:", resp.status, resp.read().decode("utf-8"))
+              print("Registered commands:", resp.status, resp.read().decode("utf-8"))
           PY

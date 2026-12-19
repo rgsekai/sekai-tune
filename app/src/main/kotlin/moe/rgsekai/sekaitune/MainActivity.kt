@@ -31,14 +31,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rgsekai.sekaitune.constants.AnnouncementDismissedIdKey
+import moe.rgsekai.sekaitune.constants.PollDismissedIdKey
+import moe.rgsekai.sekaitune.constants.PollInstallIdKey
 import moe.rgsekai.sekaitune.constants.UpdateDismissedVersionKey
 import moe.rgsekai.sekaitune.link.LinkPlayer
 import moe.rgsekai.sekaitune.link.phone.PhoneLinkHost
 import moe.rgsekai.sekaitune.ui.component.AnnouncementDialog
+import moe.rgsekai.sekaitune.ui.component.PollDialog
 import moe.rgsekai.sekaitune.ui.component.UpdatePromptDialog
 import moe.rgsekai.sekaitune.utils.AnnouncementChecker
 import moe.rgsekai.sekaitune.utils.AppUpdateInstaller
+import moe.rgsekai.sekaitune.utils.PollChecker
 import moe.rgsekai.sekaitune.utils.RemoteAnnouncement
+import moe.rgsekai.sekaitune.utils.RemotePoll
 import moe.rgsekai.sekaitune.utils.UpdateDownloadState
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -655,6 +660,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var activeAnnouncement by remember { mutableStateOf<RemoteAnnouncement?>(null) }
+            var activePoll by remember { mutableStateOf<RemotePoll?>(null) }
 
             LaunchedEffect(Unit) {
                 while (playerConnection == null) {
@@ -680,6 +686,11 @@ class MainActivity : ComponentActivity() {
                         activeAnnouncement = announcement
                     }
                 }
+                if (System.currentTimeMillis() - PollChecker.lastCheckTime > 1.hours.inWholeMilliseconds) {
+                    PollChecker.fetchActivePoll().onSuccess { poll ->
+                        activePoll = poll
+                    }
+                }
             }
 
             // Use remembered instances so the same state object is used everywhere
@@ -700,6 +711,15 @@ class MainActivity : ComponentActivity() {
                 rememberPreference(UpdateDismissedVersionKey, defaultValue = "")
             val (dismissedAnnouncementId, onDismissedAnnouncementIdChange) =
                 rememberPreference(AnnouncementDismissedIdKey, defaultValue = "")
+            val (dismissedPollId, onDismissedPollIdChange) =
+                rememberPreference(PollDismissedIdKey, defaultValue = "")
+            val (pollInstallId, onPollInstallIdChange) =
+                rememberPreference(PollInstallIdKey, defaultValue = "")
+            LaunchedEffect(pollInstallId) {
+                if (pollInstallId.isBlank()) {
+                    onPollInstallIdChange(java.util.UUID.randomUUID().toString())
+                }
+            }
             var showUpdatePromptDialog by rememberSaveable { mutableStateOf(false) }
             var hasCheckedDismissedVersionOnLaunch by rememberSaveable { mutableStateOf(false) }
             var updateIconTargetOffset by remember { mutableStateOf<Offset?>(null) }
@@ -826,6 +846,25 @@ class MainActivity : ComponentActivity() {
                         onActionClick = { url ->
                             runCatching { uriHandler.openUri(url) }
                             dismissAnnouncement()
+                        },
+                    )
+                }
+
+                val pollToShow =
+                    activePoll?.takeIf {
+                        !isTv &&
+                            !showUpdatePromptDialog &&
+                            announcementToShow == null &&
+                            it.id.isNotBlank() &&
+                            it.id != dismissedPollId
+                    }
+                if (pollToShow != null && pollInstallId.isNotBlank()) {
+                    PollDialog(
+                        poll = pollToShow,
+                        installId = pollInstallId,
+                        onDismiss = {
+                            onDismissedPollIdChange(pollToShow.id)
+                            activePoll = null
                         },
                     )
                 }
