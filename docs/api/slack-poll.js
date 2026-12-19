@@ -1,5 +1,6 @@
 // Deployed under docs/api/slack-poll.js -> https://sekaitune.vercel.app/api/slack-poll
 const crypto = require('crypto');
+const { normalizeEmojis } = require('./_emoji');
 const {
   DEFAULT_EXPIRE_HOURS,
   getActivePollState,
@@ -59,7 +60,7 @@ module.exports = async (req, res) => {
   }
 
   const params = new URLSearchParams(rawBody);
-  const text = (params.get('text') || '').trim();
+  const text = normalizeEmojis((params.get('text') || '').trim());
   const userId = (params.get('user_id') || '').trim();
   const userName = (params.get('user_name') || 'unknown').trim();
   const userMention = userId ? `<@${userId}>` : `@${userName}`;

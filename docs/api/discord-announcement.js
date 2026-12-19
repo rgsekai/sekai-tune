@@ -1,5 +1,6 @@
 // Deployed under docs/api/discord-announcement.js -> https://sekaitune.vercel.app/api/discord-announcement
 const crypto = require('crypto');
+const { normalizeEmojis } = require('./_emoji');
 const {
   DEFAULT_EXPIRE_HOURS: POLL_DEFAULT_EXPIRE_HOURS,
   getActivePollState,
@@ -133,9 +134,9 @@ module.exports = async (req, res) => {
   if (commandName === 'poll') {
     const showResults = Boolean(getOption(options, 'results'));
     const disableFlag = Boolean(getOption(options, 'disable'));
-    const questionInput = String(getOption(options, 'question') || '').trim();
-    const optionsInput = String(getOption(options, 'options') || '').trim();
-    const titleInput = String(getOption(options, 'title') || 'Community Poll').trim() || 'Community Poll';
+    const questionInput = normalizeEmojis(String(getOption(options, 'question') || '').trim());
+    const optionsInput = normalizeEmojis(String(getOption(options, 'options') || '').trim());
+    const titleInput = normalizeEmojis(String(getOption(options, 'title') || 'Community Poll').trim() || 'Community Poll');
     const expireHoursRaw = getOption(options, 'expire_hours');
     const expireHours =
       typeof expireHoursRaw === 'number' && expireHoursRaw >= 0
@@ -222,8 +223,8 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const messageInput = String(getOption(options, 'message') || '').trim();
-  const titleInput = String(getOption(options, 'title') || 'Sekai Tune').trim() || 'Sekai Tune';
+  const messageInput = normalizeEmojis(String(getOption(options, 'message') || '').trim());
+  const titleInput = normalizeEmojis(String(getOption(options, 'title') || 'Sekai Tune').trim() || 'Sekai Tune');
   const disableFlag = Boolean(getOption(options, 'disable'));
   const expireHoursRaw = getOption(options, 'expire_hours');
   const expireHours =
