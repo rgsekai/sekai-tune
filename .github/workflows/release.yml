@@ -510,3 +510,62 @@ jobs:
             --notes-file release_notes.md \
             "$MOBILE_UNIVERSAL_APK" \
             $OTHER_APKS
+
+  notify-email:
+    name: VirusTotal Scan & Release Email
+    needs: [check-version, reproducibility, build, create-release]
+    if: always() && (needs.check-version.outputs.version_changed == 'true' || needs.check-version.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/send_canary_email.py
+            scripts/virustotal_upload.py
+
+      - name: Download Release APKs for VirusTotal
+        if: needs.build.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: app-*-release
+          path: downloaded_artifacts
+
+      - name: Upload APKs to VirusTotal
+        if: needs.build.result == 'success'
+        continue-on-error: true
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          VT_ARTIFACTS_DIR: downloaded_artifacts
+          VT_REPORT_PATH: ${{ runner.temp }}/vt_report.txt
+        run: python3 scripts/virustotal_upload.py
+
+      - name: Prepare Release Report
+        run: |
+          REPORT_FILE="${{ runner.temp }}/release_report.txt"
+          {
+            echo "Sekai Tune Release Report"
+            echo "========================================"
+            echo "Version: v${{ needs.check-version.outputs.new_version }}"
+            echo "Commit: ${{ github.sha }}"
+            echo "Actor: ${{ github.actor }}"
+            echo "check-version:   ${{ needs.check-version.result }}"
+            echo "reproducibility: ${{ needs.reproducibility.result }}"
+            echo "build:           ${{ needs.build.result }}"
+            echo "create-release:  ${{ needs.create-release.result }}"
+            if [ -f "${{ runner.temp }}/vt_report.txt" ]; then
+              echo ""
+              cat "${{ runner.temp }}/vt_report.txt"
+            fi
+          } > "$REPORT_FILE"
+
+      - name: Send Email Notification
+        env:
+          EMAIL_SUBJECT: ${{ needs.create-release.result == 'success' && format('[Sekai Tune] Release v{0} Published', needs.check-version.outputs.new_version) || format('[Sekai Tune] Release v{0} FAILED', needs.check-version.outputs.new_version) }}
+          CANARY_STATUS: ${{ needs.create-release.result == 'success' && 'PASSED' || 'FAILED' }}
+          CANARY_REPORT_PATH: ${{ runner.temp }}/release_report.txt
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: python3 scripts/send_canary_email.py
