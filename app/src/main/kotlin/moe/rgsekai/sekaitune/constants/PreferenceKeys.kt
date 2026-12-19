@@ -863,6 +863,7 @@ val LastUpdateCheckKey = longPreferencesKey("lastUpdateCheck")
 val MoriCipherManualRefreshHistoryKey = stringSetPreferencesKey("moriCipherManualRefreshHistory")
 val LastNotifiedVersionKey = stringPreferencesKey("lastNotifiedVersion")
 val UpdateDismissedVersionKey = stringPreferencesKey("update_dismissed_version")
+val AnnouncementDismissedIdKey = stringPreferencesKey("announcement_dismissed_id")
 
 val GitHubContributorsEtagKey = stringPreferencesKey("github_contributors_etag")
 val GitHubContributorsJsonKey = stringPreferencesKey("github_contributors_json")

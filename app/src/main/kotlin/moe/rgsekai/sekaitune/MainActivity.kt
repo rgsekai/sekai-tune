@@ -30,11 +30,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import moe.rgsekai.sekaitune.constants.AnnouncementDismissedIdKey
 import moe.rgsekai.sekaitune.constants.UpdateDismissedVersionKey
 import moe.rgsekai.sekaitune.link.LinkPlayer
 import moe.rgsekai.sekaitune.link.phone.PhoneLinkHost
 import moe.rgsekai.sekaitune.ui.component.UpdatePromptDialog
+import moe.rgsekai.sekaitune.utils.AnnouncementChecker
 import moe.rgsekai.sekaitune.utils.AppUpdateInstaller
+import moe.rgsekai.sekaitune.utils.RemoteAnnouncement
 import moe.rgsekai.sekaitune.utils.UpdateDownloadState
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -83,6 +86,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -669,6 +673,11 @@ class MainActivity : ComponentActivity() {
                 }
                 moe.rgsekai.sekaitune.utils.UpdateNotificationManager
                     .checkForUpdates(this@MainActivity)
+                if (System.currentTimeMillis() - AnnouncementChecker.lastCheckTime > 1.hours.inWholeMilliseconds) {
+                    AnnouncementChecker.fetchActiveAnnouncement().onSuccess { announcement ->
+                        activeAnnouncement = announcement
+                    }
+                }
             }
 
             // Use remembered instances so the same state object is used everywhere
@@ -687,6 +696,9 @@ class MainActivity : ComponentActivity() {
                 }
             val (dismissedUpdateVersion, onDismissedUpdateVersionChange) =
                 rememberPreference(UpdateDismissedVersionKey, defaultValue = "")
+            val (dismissedAnnouncementId, onDismissedAnnouncementIdChange) =
+                rememberPreference(AnnouncementDismissedIdKey, defaultValue = "")
+            var activeAnnouncement by remember { mutableStateOf<RemoteAnnouncement?>(null) }
             var showUpdatePromptDialog by rememberSaveable { mutableStateOf(false) }
             var hasCheckedDismissedVersionOnLaunch by rememberSaveable { mutableStateOf(false) }
             var updateIconTargetOffset by remember { mutableStateOf<Offset?>(null) }
@@ -791,6 +803,49 @@ class MainActivity : ComponentActivity() {
                             val url = Updater.getChangelogUrl(latestVersionName)
                             runCatching { uriHandler.openUri(url) }
                         },
+                    )
+                }
+
+                val announcementToShow =
+                    activeAnnouncement?.takeIf {
+                        !isTv &&
+                            !showUpdatePromptDialog &&
+                            it.id.isNotBlank() &&
+                            it.id != dismissedAnnouncementId
+                    }
+                if (announcementToShow != null) {
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    val dismissAnnouncement = {
+                        onDismissedAnnouncementIdChange(announcementToShow.id)
+                        activeAnnouncement = null
+                    }
+                    AlertDialog(
+                        onDismissRequest = dismissAnnouncement,
+                        title = { Text(announcementToShow.title) },
+                        text = { Text(announcementToShow.message) },
+                        confirmButton = {
+                            TextButton(onClick = dismissAnnouncement) {
+                                Text(announcementToShow.dismissText)
+                            }
+                        },
+                        dismissButton =
+                            if (
+                                announcementToShow.actionText.isNotBlank() &&
+                                announcementToShow.actionUrl.isNotBlank()
+                            ) {
+                                {
+                                    TextButton(
+                                        onClick = {
+                                            runCatching { uriHandler.openUri(announcementToShow.actionUrl) }
+                                            dismissAnnouncement()
+                                        },
+                                    ) {
+                                        Text(announcementToShow.actionText)
+                                    }
+                                }
+                            } else {
+                                null
+                            },
                     )
                 }
 

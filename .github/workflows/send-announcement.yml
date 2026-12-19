@@ -1,0 +1,174 @@
+name: Send In-App Announcement
+
+on:
+  workflow_dispatch:
+    inputs:
+      enabled:
+        description: 'Show announcement popup (uncheck to disable active popup)'
+        required: true
+        type: boolean
+        default: true
+      title:
+        description: 'Popup Title'
+        required: false
+        type: string
+        default: 'Sekai Tune'
+      message:
+        description: 'Popup Message'
+        required: false
+        type: string
+        default: ''
+      dismiss_text:
+        description: 'Dismiss Button Text'
+        required: false
+        type: string
+        default: 'Dismiss'
+      action_text:
+        description: 'Optional Action Button Text (leave blank for none)'
+        required: false
+        type: string
+        default: ''
+      action_url:
+        description: 'Optional Action URL (leave blank for none)'
+        required: false
+        type: string
+        default: ''
+      expire_hours:
+        description: 'Expiry duration in hours (default 48)'
+        required: false
+        type: string
+        default: '48'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-announcement:
+    name: Publish Announcement
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update docs/announcement.json
+        id: update
+        env:
+          INPUT_ENABLED: ${{ inputs.enabled }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_MESSAGE: ${{ inputs.message }}
+          INPUT_DISMISS_TEXT: ${{ inputs.dismiss_text }}
+          INPUT_ACTION_TEXT: ${{ inputs.action_text }}
+          INPUT_ACTION_URL: ${{ inputs.action_url }}
+          INPUT_EXPIRE_HOURS: ${{ inputs.expire_hours }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time
+          from datetime import datetime, timezone
+
+          enabled = os.environ.get("INPUT_ENABLED", "true").lower() == "true"
+          title = (os.environ.get("INPUT_TITLE") or "Sekai Tune").strip()
+          message = (os.environ.get("INPUT_MESSAGE") or "").strip()
+          dismiss_text = (os.environ.get("INPUT_DISMISS_TEXT") or "Dismiss").strip() or "Dismiss"
+          action_text = (os.environ.get("INPUT_ACTION_TEXT") or "").strip()
+          action_url = (os.environ.get("INPUT_ACTION_URL") or "").strip()
+          try:
+              expire_hours = float(os.environ.get("INPUT_EXPIRE_HOURS") or "48")
+          except ValueError:
+              expire_hours = 48.0
+
+          if enabled and not message:
+              print("Error: message cannot be empty when enabled=true", file=sys.stderr)
+              sys.exit(1)
+
+          now_ms = int(time.time() * 1000)
+          if enabled:
+              msg_id = f"msg-{now_ms}"
+              expires_at = now_ms + int(expire_hours * 3600 * 1000) if expire_hours > 0 else 0
+          else:
+              msg_id = ""
+              title = ""
+              message = ""
+              action_text = ""
+              action_url = ""
+              expires_at = 0
+
+          payload = {
+              "id": msg_id,
+              "enabled": enabled,
+              "title": title,
+              "message": message,
+              "dismissText": dismiss_text,
+              "actionText": action_text,
+              "actionUrl": action_url,
+              "createdAt": now_ms,
+              "expiresAt": expires_at,
+          }
+
+          with open("docs/announcement.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+
+          expire_str = (
+              datetime.fromtimestamp(expires_at / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+              if expires_at > 0
+              else "Never"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"msg_id={msg_id}\n")
+              out.write(f"expire_str={expire_str}\n")
+              out.write(f"expire_hours={expire_hours:g}\n")
+          PY
+
+      - name: Commit and push announcement
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/announcement.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          if [ "${{ inputs.enabled }}" = "true" ]; then
+            git commit -m "chore(announcement): publish ${{ steps.update.outputs.msg_id }}"
+          else
+            git commit -m "chore(announcement): disable announcement"
+          fi
+          git push origin main
+
+      - name: Notify Slack
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          ENABLED: ${{ inputs.enabled }}
+          TITLE: ${{ inputs.title }}
+          MESSAGE: ${{ inputs.message }}
+          MSG_ID: ${{ steps.update.outputs.msg_id }}
+          EXPIRE_STR: ${{ steps.update.outputs.expire_str }}
+          EXPIRE_HOURS: ${{ steps.update.outputs.expire_hours }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          if not webhook:
+              sys.exit(0)
+          if os.environ.get("ENABLED") == "true":
+              text = (
+                  f"*[Sekai Tune] In-App Announcement Published* (by {os.environ.get('ACTOR')})\n"
+                  f"*Title:* {os.environ.get('TITLE')}\n"
+                  f"*Message:* {os.environ.get('MESSAGE')}\n"
+                  f"*ID:* `{os.environ.get('MSG_ID')}` | *Expires:* {os.environ.get('EXPIRE_STR')} ({os.environ.get('EXPIRE_HOURS')}h)\n"
+                  f"Run: {os.environ.get('RUN_URL')}"
+              )
+          else:
+              text = (
+                  f"*[Sekai Tune] In-App Announcement Disabled* (by {os.environ.get('ACTOR')})\n"
+                  f"Run: {os.environ.get('RUN_URL')}"
+              )
+          req = urllib.request.Request(webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+          with urllib.request.urlopen(req, timeout=15) as r:
+              print("Slack status:", r.status)
+          PY
