@@ -24,18 +24,68 @@ function firstLine(str, maxLen = 140) {
   return line.length > maxLen ? line.slice(0, maxLen - 1) + '…' : line;
 }
 
+function buildAuthor(payload) {
+  const name = payload.sender?.login || 'GitHub';
+  const icon_url = payload.sender?.avatar_url;
+  return icon_url ? { name, icon_url } : { name };
+}
+
 function formatGitHubEvent(event, payload) {
   const repo = payload.repository?.full_name || 'repo';
   const repoShort = payload.repository?.name || repo;
   const actor = payload.sender?.login || 'someone';
   const action = payload.action || '';
+  const author = buildAuthor(payload);
+
+  if (event === 'status') {
+    const state = String(payload.state || '').toLowerCase();
+    if (state !== 'failure' && state !== 'error') return null;
+    const ctx = payload.context || 'Status check';
+    const desc = firstLine(payload.description || '');
+    return {
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] ${ctx} ${state}`,
+          description: desc || undefined,
+          url: payload.target_url,
+          color: 0xda3633,
+        },
+      ],
+    };
+  }
+
+  if (event === 'deployment' || event === 'deployment_status') {
+    const state = String(payload.deployment_status?.state || '').toLowerCase();
+    if (state !== 'failure' && state !== 'error') return null;
+    const env = payload.deployment?.environment || 'deployment';
+    return {
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] ${env} ${state}`,
+          url: payload.deployment_status?.target_url,
+          color: 0xda3633,
+        },
+      ],
+    };
+  }
+
+  if (event === 'check_run' || event === 'check_suite' || event === 'page_build') {
+    return null;
+  }
 
   if (event === 'ping') {
     return {
-      content: `✅ Connected to \`${repo}\``,
-      embeds: payload.repository?.html_url
-        ? [{ title: `Open ${repo}`, url: payload.repository.html_url, color: 0x2ea44f }]
-        : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] Webhook connected`,
+          description: `Listening for events on ${repo}`,
+          url: payload.repository?.html_url,
+          color: 0x2ea44f,
+        },
+      ],
     };
   }
 
@@ -45,118 +95,149 @@ function formatGitHubEvent(event, payload) {
     const head = payload.head_commit || commits[commits.length - 1];
     if (!head && payload.deleted) {
       return {
-        content: `🗑️ ${actor} deleted branch \`${branch}\` on \`${repoShort}\``,
-        embeds: [],
+        embeds: [
+          {
+            author,
+            title: `[${repoShort}:${branch}] Branch deleted`,
+            color: 0xda3633,
+          },
+        ],
       };
     }
-    const sha = String(head?.id || payload.after || '').slice(0, 7);
-    const msg = firstLine(head?.message || 'New push');
-    const countNote = commits.length > 1 ? ` (+${commits.length - 1} more)` : '';
-    const url = head?.url || payload.compare || payload.repository?.html_url;
+    const count = Math.max(commits.length, 1);
+    const commitLines =
+      commits.length > 0
+        ? commits
+            .slice(0, 5)
+            .map((c) => `\`${String(c.id || '').slice(0, 7)}\` ${firstLine(c.message, 100)}`)
+            .join('\n') + (commits.length > 5 ? `\n+${commits.length - 5} more commits` : '')
+        : `\`${String(head?.id || payload.after || '').slice(0, 7)}\` ${firstLine(head?.message || 'New push', 120)}`;
+    const url = commits.length === 1 ? head?.url || payload.compare : payload.compare || head?.url;
     return {
-      content: `\`${sha}\` - ${msg}${countNote}`,
-      embeds: url
-        ? [{ title: `${repoShort}:${branch} • ${actor}`, url, color: 0x5865f2 }]
-        : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}:${branch}] ${count} new ${count === 1 ? 'commit' : 'commits'}`,
+          description: commitLines,
+          url: url || payload.repository?.html_url,
+          color: 0x5865f2,
+        },
+      ],
     };
   }
 
   if (event === 'issues' || event === 'pull_request') {
     const item = event === 'issues' ? payload.issue : payload.pull_request;
-    const label = event === 'issues' ? 'Issue' : payload.pull_request?.merged ? 'PR merged' : 'PR';
-    const verb = event === 'pull_request' && payload.pull_request?.merged ? 'merged' : action;
+    const isPr = event === 'pull_request';
+    const verb = isPr && payload.pull_request?.merged ? 'merged' : action;
+    const kind = isPr ? 'Pull request' : 'Issue';
     const num = item?.number || '';
-    const title = firstLine(item?.title || '');
-    const url = item?.html_url;
+    const title = firstLine(item?.title || '', 150);
+    const color =
+      verb === 'closed'
+        ? 0xda3633
+        : verb === 'merged'
+          ? 0x8957e5
+          : 0x238636;
     return {
-      content: `${actor} ${verb} ${label} #${num}: ${title}`,
-      embeds: url ? [{ title: `${repoShort} • ${label} #${num}`, url, color: 0x238636 }] : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] ${kind} ${verb}: #${num}`,
+          description: title,
+          url: item?.html_url,
+          color,
+        },
+      ],
     };
   }
 
   if (event === 'issue_comment' || event === 'pull_request_review_comment') {
     const num = payload.issue?.number || payload.pull_request?.number || '';
-    const snippet = firstLine(payload.comment?.body || '', 120);
-    const url = payload.comment?.html_url;
+    const snippet = firstLine(payload.comment?.body || '', 160);
     return {
-      content: `💬 ${actor} on #${num}: ${snippet}`,
-      embeds: url ? [{ title: `${repoShort} • Comment #${num}`, url, color: 0x1f6feb }] : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] New comment on #${num}`,
+          description: snippet,
+          url: payload.comment?.html_url,
+          color: 0x1f6feb,
+        },
+      ],
     };
   }
 
   if (event === 'release') {
     const tag = payload.release?.tag_name || payload.release?.name || '';
-    const url = payload.release?.html_url;
     return {
-      content: `🚀 Release \`${tag}\` ${action} on \`${repoShort}\``,
-      embeds: url ? [{ title: `${repoShort} • Release ${tag}`, url, color: 0x8957e5 }] : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] Release ${tag} ${action}`,
+          description: firstLine(payload.release?.name || '', 140) || undefined,
+          url: payload.release?.html_url,
+          color: 0x8957e5,
+        },
+      ],
     };
   }
 
   if (event === 'star' || event === 'watch') {
     const stars = payload.repository?.stargazers_count;
-    const starText = typeof stars === 'number' ? ` (★ ${stars})` : '';
     return {
-      content: `⭐ ${actor} starred \`${repoShort}\`${starText}`,
-      embeds: payload.repository?.html_url
-        ? [{ title: `Open ${repo}`, url: payload.repository.html_url, color: 0xe3b341 }]
-        : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] New star from ${actor}`,
+          description: typeof stars === 'number' ? `Total stars: ★ ${stars}` : undefined,
+          url: payload.repository?.html_url,
+          color: 0xe3b341,
+        },
+      ],
     };
   }
 
   if (event === 'fork') {
     const forkName = payload.forkee?.full_name || '';
     return {
-      content: `🍴 ${actor} forked \`${repoShort}\`${forkName ? ` → ${forkName}` : ''}`,
-      embeds: payload.forkee?.html_url
-        ? [{ title: `Open ${forkName || repo}`, url: payload.forkee.html_url, color: 0x5865f2 }]
-        : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] Forked by ${actor}`,
+          description: forkName ? `Fork: ${forkName}` : undefined,
+          url: payload.forkee?.html_url || payload.repository?.html_url,
+          color: 0x5865f2,
+        },
+      ],
     };
   }
 
   if (event === 'workflow_run') {
     const wf = payload.workflow_run?.name || 'Workflow';
     const conclusion = payload.workflow_run?.conclusion || payload.workflow_run?.status || action;
-    const url = payload.workflow_run?.html_url;
-    const icon = conclusion === 'success' ? '✅' : conclusion === 'failure' ? '❌' : '⚙️';
     return {
-      content: `${icon} ${wf}: ${conclusion} (${repoShort})`,
-      embeds: url ? [{ title: `${repoShort} • ${wf}`, url, color: conclusion === 'failure' ? 0xda3633 : 0x238636 }] : [],
+      embeds: [
+        {
+          author,
+          title: `[${repoShort}] ${wf}: ${conclusion}`,
+          url: payload.workflow_run?.html_url,
+          color: conclusion === 'failure' ? 0xda3633 : 0x238636,
+        },
+      ],
     };
-  }
-
-  if (event === 'status') {
-    const state = String(payload.state || '').toLowerCase();
-    if (state !== 'failure' && state !== 'error') return null;
-    const ctx = payload.context || 'Status check';
-    const desc = firstLine(payload.description || '');
-    return {
-      content: `❌ ${ctx} ${state} on \`${repoShort}\`${desc ? `: ${desc}` : ''}`,
-      embeds: payload.target_url ? [{ title: `View details`, url: payload.target_url, color: 0xda3633 }] : [],
-    };
-  }
-
-  if (event === 'deployment' || event === 'deployment_status') {
-    const state = String(payload.deployment_status?.state || '').toLowerCase();
-    if (state !== 'failure' && state !== 'error') return null;
-    const env = payload.deployment?.environment || 'deployment';
-    return {
-      content: `❌ ${env} ${state} on \`${repoShort}\``,
-      embeds: payload.deployment_status?.target_url
-        ? [{ title: `View deployment`, url: payload.deployment_status.target_url, color: 0xda3633 }]
-        : [],
-    };
-  }
-
-  if (event === 'check_run' || event === 'check_suite' || event === 'page_build') {
-    return null;
   }
 
   return {
-    content: `🔔 ${event}${action ? ` (${action})` : ''} on \`${repoShort}\` by ${actor}`,
-    embeds: payload.repository?.html_url
-      ? [{ title: `Open ${repo}`, url: payload.repository.html_url, color: 0x5865f2 }]
-      : [],
+    embeds: [
+      {
+        author,
+        title: `[${repoShort}] ${event}${action ? ` (${action})` : ''}`,
+        description: `Triggered by ${actor}`,
+        url: payload.repository?.html_url,
+        color: 0x5865f2,
+      },
+    ],
   };
 }
 
@@ -207,7 +288,6 @@ module.exports = async (req, res) => {
       body: JSON.stringify({
         username: 'GitHub',
         avatar_url: 'https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png',
-        content: String(formatted.content || '').slice(0, 1900),
         embeds: formatted.embeds || [],
       }),
     });
