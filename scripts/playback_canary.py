@@ -182,6 +182,60 @@ def test_client(client: ClientConfig, video_id: str) -> tuple[bool, str]:
     return False, "Audio formats present but no url/cipher"
 
 
+def check_player_js_cipher() -> tuple[bool, str]:
+    """Verify MoriCipherRuntime / JavaScriptPlanCompiler regexes against YouTube's live base.js."""
+    try:
+        req = urllib.request.Request(
+            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+            headers={"User-Agent": "Mozilla/5.0"},
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            html = resp.read().decode("utf-8", "ignore")
+        m = re.search(r"(/s/player/[^\"']+/base\.js)", html)
+        if not m:
+            return False, "Could not locate base.js URL in embed page"
+        player_path = m.group(1)
+        js_req = urllib.request.Request(
+            "https://www.youtube.com" + player_path,
+            headers={"User-Agent": "Mozilla/5.0"},
+        )
+        with urllib.request.urlopen(js_req, timeout=15) as resp:
+            js = resp.read().decode("utf-8", "ignore")
+    except Exception as e:
+        return False, f"Failed to fetch base.js ({e})"
+
+    sig_patterns = [
+        r"(?:signature|sig)\s*[,=:]\s*([A-Za-z_$][\w$]*)\(",
+        r"\.set\(\s*[\"'](?:signature|sig)[\"']\s*,\s*([A-Za-z_$][\w$]*)\(",
+        r"[\"']signature[\"']\s*,\s*([A-Za-z_$][\w$]*)\(",
+        r"\bc\s*&&\s*\(\s*c\s*=\s*([A-Za-z_$][\w$]*)\(decodeURIComponent",
+        r"c\s*&&\s*\(\s*c\s*=\s*decodeURIComponent\s*\([^)]*\)\s*,\s*c\s*=\s*([A-Za-z_$][\w$]*)\s*\(",
+        r"\.set\(\s*[\"']alr[\"'][^;]*;\s*c\s*&&\s*\(\s*c\s*=\s*([A-Za-z_$][\w$]*)\(",
+        r"(?:\b(?:a|b|c|sig|signature)\s*=\s*|decodeURIComponent\([^)]*\)\s*=\s*)([A-Za-z_$][\w$]*)\(decodeURIComponent\(",
+    ]
+    n_patterns = [
+        r"\.get\(\s*[\"']n[\"']\s*\)\s*\)\s*&&\s*\(\s*[A-Za-z_$][\w$]*\s*=\s*([A-Za-z_$][\w$]*)\s*\(\s*[A-Za-z_$][\w$]*\s*\)",
+        r"\[\s*[\"']n[\"']\s*]\s*\)\s*&&\s*\(\s*[A-Za-z_$][\w$]*\s*=\s*([A-Za-z_$][\w$]*)\s*\(\s*[A-Za-z_$][\w$]*\s*\)",
+        r"String\.fromCharCode\(\s*110\s*\)[\s\S]{0,256}?&&\s*\(\s*[A-Za-z_$][\w$]*\s*=\s*([A-Za-z_$][\w$]*)\s*\(\s*[A-Za-z_$][\w$]*\s*\)",
+        r"[\"']nn[\"']\s*\[\s*\+[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\s*\][\s\S]{0,512}?&&\s*\(\s*[A-Za-z_$][\w$]*\s*=\s*([A-Za-z_$][\w$]*)\s*\(\s*[A-Za-z_$][\w$]*\s*\)",
+        r"\.set\(\s*[\"']n[\"']\s*,\s*([A-Za-z_$][\w$]*)\s*\(",
+    ]
+    sts_patterns = [
+        r"signatureTimestamp[\"']?\s*[:=]\s*(\d{4,8})",
+        r"[\"']STS[\"']\s*:\s*(\d{4,8})",
+        r"\bsts\s*[:=]\s*(\d{4,8})",
+    ]
+
+    sig_fn = next((mm.group(1) for p in sig_patterns if (mm := re.search(p, js))), None)
+    n_fn = next((mm.group(1) for p in n_patterns if (mm := re.search(p, js))), None)
+    sts = next((mm.group(1) for p in sts_patterns if (mm := re.search(p, js))), None)
+
+    summary = f"player={player_path}, sig={sig_fn}, n={n_fn}, sts={sts}"
+    if sig_fn and n_fn and sts:
+        return True, summary
+    return False, f"Cipher parse broken ({summary})"
+
+
 def main() -> int:
     clients = parse_youtube_clients(YOUTUBE_CLIENT_KT)
     video_ids = [
@@ -216,8 +270,12 @@ def main() -> int:
         tag = "PASS" if passed_for_client else "FAIL"
         lines.append(f"[{tag}] {cname} ({client.client_name} v{client.client_version}): {'; '.join(details)}")
 
+    cipher_ok, cipher_msg = check_player_js_cipher()
+    lines.append(f"[{'PASS' if cipher_ok else 'FAIL'}] PLAYER_JS_CIPHER: {cipher_msg}")
+
+    overall_ok = any_passed and cipher_ok
     lines.append("")
-    lines.append(f"Overall status: {'HEALTHY' if any_passed else 'BROKEN (all tested clients failed)'}")
+    lines.append(f"Overall status: {'HEALTHY' if overall_ok else 'BROKEN'}")
     report = "\n".join(lines)
     print(report)
 
@@ -230,7 +288,7 @@ def main() -> int:
         with open(summary_file, "a", encoding="utf-8") as f:
             f.write("### Playback Canary Report\n\n```text\n" + report + "\n```\n")
 
-    return 0 if any_passed else 1
+    return 0 if overall_ok else 1
 
 
 if __name__ == "__main__":

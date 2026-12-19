@@ -30,7 +30,7 @@ jobs:
         run: python3 scripts/playback_canary.py
 
       - name: Send Email Notification
-        if: steps.canary.outcome != 'success' || inputs.always_email == true
+        if: always()
         env:
           CANARY_STATUS: ${{ steps.canary.outcome == 'success' && 'PASSED' || 'FAILED' }}
           CANARY_REPORT_PATH: ${{ runner.temp }}/canary_report.txt
