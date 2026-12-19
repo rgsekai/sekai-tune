@@ -1,15 +1,40 @@
 #!/usr/bin/env python3
-"""Send email alert for Sekai Tune Playback Canary results via SMTP."""
+"""Send email and Slack notifications for Sekai Tune CI, Canary, Watch, and Release results."""
 
 from __future__ import annotations
 
+import json
 import os
 import smtplib
 import sys
+import urllib.request
 from email.message import EmailMessage
 
 
-def main() -> int:
+def send_slack(webhook_url: str, subject: str, status: str, run_url: str, report: str) -> None:
+    if not webhook_url:
+        return
+    trimmed = report.strip()
+    if len(trimmed) > 3400:
+        trimmed = trimmed[:3400] + "\n... (truncated)"
+    text = f"*{subject}*\nStatus: `{status}`\nRun: {run_url}"
+    if trimmed:
+        text += f"\n```\n{trimmed}\n```"
+    payload = json.dumps({"text": text}).encode("utf-8")
+    req = urllib.request.Request(
+        webhook_url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            print(f"Sent Slack notification ({resp.status}).")
+    except Exception as e:
+        print(f"Warning: Slack notification failed: {e}", file=sys.stderr)
+
+
+def send_email(subject: str, status: str, run_url: str, report: str) -> None:
     smtp_user = os.environ.get("SMTP_USERNAME", "").strip()
     smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip()
     smtp_host = os.environ.get("SMTP_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"
@@ -21,21 +46,10 @@ def main() -> int:
             "Skipping email notification: set SMTP_USERNAME, SMTP_PASSWORD, and ALERT_EMAIL_TO secrets.",
             file=sys.stderr,
         )
-        return 0
-
-    status = os.environ.get("CANARY_STATUS", "FAILED")
-    repo = os.environ.get("GITHUB_REPOSITORY", "rgsekai/sekai-tune")
-    run_id = os.environ.get("GITHUB_RUN_ID", "")
-    run_url = f"https://github.com/{repo}/actions/runs/{run_id}" if run_id else f"https://github.com/{repo}/actions"
-    report_path = os.environ.get("CANARY_REPORT_PATH", "")
-
-    report = ""
-    if report_path and os.path.exists(report_path):
-        with open(report_path, "r", encoding="utf-8") as f:
-            report = f.read()
+        return
 
     msg = EmailMessage()
-    msg["Subject"] = os.environ.get("EMAIL_SUBJECT", "").strip() or f"[Sekai Tune] Playback Canary {status}"
+    msg["Subject"] = subject
     msg["From"] = smtp_user
     msg["To"] = email_to
     msg.set_content(
@@ -54,7 +68,26 @@ def main() -> int:
             server.login(smtp_user, smtp_pass)
             server.send_message(msg)
 
-    print(f"Sent canary alert email ({status}) to {email_to}.")
+    print(f"Sent alert email ({status}) to {email_to}.")
+
+
+def main() -> int:
+    status = os.environ.get("CANARY_STATUS", "FAILED")
+    repo = os.environ.get("GITHUB_REPOSITORY", "rgsekai/sekai-tune")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    run_url = f"https://github.com/{repo}/actions/runs/{run_id}" if run_id else f"https://github.com/{repo}/actions"
+    report_path = os.environ.get("CANARY_REPORT_PATH", "")
+
+    report = ""
+    if report_path and os.path.exists(report_path):
+        with open(report_path, "r", encoding="utf-8") as f:
+            report = f.read()
+
+    subject = os.environ.get("EMAIL_SUBJECT", "").strip() or f"[Sekai Tune] Playback Canary {status}"
+    slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+
+    send_slack(slack_webhook, subject, status, run_url, report)
+    send_email(subject, status, run_url, report)
     return 0
 
 
