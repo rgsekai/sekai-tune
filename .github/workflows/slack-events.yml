@@ -1,0 +1,66 @@
+name: Slack GitHub Events
+
+on:
+  issues:
+    types: [opened, reopened, closed]
+  pull_request:
+    types: [opened, ready_for_review, closed]
+  issue_comment:
+    types: [created]
+
+jobs:
+  notify:
+    name: Notify Slack on GitHub Event
+    if: github.actor != 'github-actions[bot]' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack Notification
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUM: ${{ github.event.issue.number || github.event.pull_request.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          ISSUE_URL: ${{ github.event.comment.html_url || github.event.issue.html_url || github.event.pull_request.html_url }}
+          IS_PR: ${{ github.event.pull_request != null || github.event.issue.pull_request != null }}
+          IS_MERGED: ${{ github.event.pull_request.merged == true }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+
+          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          if not webhook:
+              print("SLACK_WEBHOOK_URL not set; skipping.")
+              sys.exit(0)
+
+          ev = os.environ.get("EVENT_NAME", "")
+          action = os.environ.get("ACTION", "")
+          actor = os.environ.get("ACTOR", "")
+          num = os.environ.get("ISSUE_NUM", "")
+          title = os.environ.get("ISSUE_TITLE", "").strip()
+          url = os.environ.get("ISSUE_URL", "")
+          is_pr = os.environ.get("IS_PR", "").lower() == "true"
+          is_merged = os.environ.get("IS_MERGED", "").lower() == "true"
+          comment = os.environ.get("COMMENT_BODY", "").strip()
+
+          kind = "Pull Request" if is_pr else "Issue"
+          if ev == "pull_request" and action == "closed" and is_merged:
+              verb = "merged"
+          elif ev == "issue_comment":
+              verb = "commented on"
+          else:
+              verb = action
+
+          text = f"*[{os.environ.get('REPO')}] {actor} {verb} {kind} #{num}*\n>{title}\n{url}"
+          if comment:
+              snippet = comment if len(comment) <= 400 else comment[:400] + "..."
+              text += f"\n```\n{snippet}\n```"
+
+          payload = json.dumps({"text": text}).encode("utf-8")
+          req = urllib.request.Request(webhook, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("Slack status:", resp.status)
+          PY

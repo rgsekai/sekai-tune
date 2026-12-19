@@ -112,3 +112,37 @@ jobs:
             app/build/outputs/apk/gmsMobileUniversal/debug/*.apk
             app/build/outputs/apk/mobile/universal/debug/*.apk
             app/build/outputs/apk/mobileUniversal/debug/*.apk
+
+  notify-slack:
+    name: Notify Slack on PR Build
+    needs: [build]
+    if: always() && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack Notification
+        env:
+          SLACK_WEBHOOK_URL: ${{{{ secrets.SLACK_WEBHOOK_URL }}}}
+          BUILD_RES: ${{{{ needs.build.result }}}}
+          PR_NUM: ${{{{ github.event.pull_request.number }}}}
+          PR_TITLE: ${{{{ github.event.pull_request.title }}}}
+          PR_URL: ${{{{ github.event.pull_request.html_url }}}}
+          ACTOR: ${{{{ github.actor }}}}
+          RUN_URL: https://github.com/${{{{ github.repository }}}}/actions/runs/${{{{ github.run_id }}}}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          if not webhook:
+              sys.exit(0)
+          res = os.environ.get("BUILD_RES", "")
+          status = "PASSED" if res == "success" else res.upper()
+          text = (
+              f"*[Sekai Tune] PR #{os.environ.get('PR_NUM')} Build {status}*\n"
+              f">{os.environ.get('PR_TITLE')}\n"
+              f"Author: {os.environ.get('ACTOR')} | PR: {os.environ.get('PR_URL')}\n"
+              f"Run: {os.environ.get('RUN_URL')}"
+          )
+          req = urllib.request.Request(webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+          with urllib.request.urlopen(req, timeout=15) as r:
+              print("Slack status:", r.status)
+          PY

@@ -354,3 +354,38 @@ jobs:
       pull-requests: write
       contents: read
     secrets: inherit
+
+  notify-slack:
+    name: Notify Slack on Build Status
+    needs: [build, aggregateAndSend, build_debug]
+    if: always() && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Slack Notification
+        env:
+          SLACK_WEBHOOK_URL: ${{{{ secrets.SLACK_WEBHOOK_URL }}}}
+          BUILD_RES: ${{{{ needs.build.result }}}}
+          TG_RES: ${{{{ needs.aggregateAndSend.result }}}}
+          DEBUG_RES: ${{{{ needs.build_debug.result }}}}
+          REPO: ${{{{ github.repository }}}}
+          REF: ${{{{ github.ref_name }}}}
+          ACTOR: ${{{{ github.actor }}}}
+          RUN_URL: https://github.com/${{{{ github.repository }}}}/actions/runs/${{{{ github.run_id }}}}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+          if not webhook:
+              sys.exit(0)
+          failed = any(os.environ.get(k) == "failure" for k in ("BUILD_RES", "TG_RES", "DEBUG_RES"))
+          status = "FAILED" if failed else "PASSED"
+          text = (
+              f"*[Sekai Tune] Build APKs {status} ({os.environ.get('REF')})*\n"
+              f"Actor: {os.environ.get('ACTOR')}\n"
+              f"Release APK: `{os.environ.get('BUILD_RES')}` | Telegram: `{os.environ.get('TG_RES')}` | Debug APK: `{os.environ.get('DEBUG_RES')}`\n"
+              f"Run: {os.environ.get('RUN_URL')}"
+          )
+          req = urllib.request.Request(webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+          with urllib.request.urlopen(req, timeout=15) as r:
+              print("Slack status:", r.status)
+          PY
