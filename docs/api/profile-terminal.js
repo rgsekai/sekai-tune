@@ -23,13 +23,13 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
   }
 }
 
-async function fetchProfileViews(viewsUrl) {
+async function fetchProfileViews(viewsUrl, userAgent) {
   try {
     const res = await fetchWithTimeout(
       viewsUrl,
       {
         headers: {
-          "User-Agent": "sekaitune-profile-terminal/1.0",
+          "User-Agent": userAgent || "sekaitune-profile-terminal/1.0",
           Accept: "image/svg+xml,text/plain,*/*",
         },
       },
@@ -192,8 +192,12 @@ module.exports = async function handler(req, res) {
     query.viewsUrl || `https://komarev.com/ghpvc/?username=${encodeURIComponent(username)}`
   ).trim();
 
+  const incomingUserAgent = req.headers && req.headers["user-agent"]
+    ? String(req.headers["user-agent"])
+    : "sekaitune-profile-terminal/1.0";
+
   const [views, stars] = await Promise.all([
-    fetchProfileViews(viewsUrl),
+    fetchProfileViews(viewsUrl, incomingUserAgent),
     fetchRepoStars(repo),
   ]);
 
