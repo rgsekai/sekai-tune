@@ -1,11 +1,11 @@
 {
-  "id": "msg-1797678035116",
-  "enabled": true,
-  "title": "test again",
-  "message": "with tital",
+  "id": "",
+  "enabled": false,
+  "title": "",
+  "message": "",
   "dismissText": "Dismiss",
   "actionText": "",
   "actionUrl": "",
-  "createdAt": 1797678035116,
-  "expiresAt": 1797850835116
+  "createdAt": 1797678295648,
+  "expiresAt": 0
 }
