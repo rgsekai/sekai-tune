@@ -36,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -213,13 +218,52 @@ fun AnnouncementDialog(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Message body
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Message body with visible scrollbar when content overflows
+                    val scrollState = rememberScrollState()
+                    val scrollbarColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f)
                     Column(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(max = 260.dp)
-                                .verticalScroll(rememberScrollState()),
+                                .drawWithContent {
+                                    drawContent()
+                                    val maxScroll = scrollState.maxValue.toFloat()
+                                    if (maxScroll > 0f && size.height > 0f) {
+                                        val trackWidth = 3.dp.toPx()
+                                        val trackX = size.width - trackWidth
+                                        val totalContentHeight = size.height + maxScroll
+                                        val thumbHeight =
+                                            ((size.height / totalContentHeight) * size.height)
+                                                .coerceAtLeast(24.dp.toPx())
+                                        val scrollableTrack = (size.height - thumbHeight).coerceAtLeast(0f)
+                                        val thumbY = (scrollState.value / maxScroll) * scrollableTrack
+                                        val radius = CornerRadius(trackWidth / 2f, trackWidth / 2f)
+
+                                        drawRoundRect(
+                                            color = trackColor,
+                                            topLeft = Offset(trackX, 0f),
+                                            size = Size(trackWidth, size.height),
+                                            cornerRadius = radius,
+                                        )
+                                        drawRoundRect(
+                                            color = scrollbarColor,
+                                            topLeft = Offset(trackX, thumbY),
+                                            size = Size(trackWidth, thumbHeight),
+                                            cornerRadius = radius,
+                                        )
+                                    }
+                                }
+                                .verticalScroll(scrollState)
+                                .padding(end = if (scrollState.maxValue > 0) 12.dp else 0.dp),
                     ) {
                         Text(
                             text = announcement.message,
@@ -258,7 +302,7 @@ fun AnnouncementDialog(
                         Spacer(modifier = Modifier.height(6.dp))
                     }
 
-                    // White pill Dismiss button -> turns into Cancel with top-to-bottom dim timer fill
+                    // White pill Dismiss button -> turns into Cancel with left-to-right dim timer fill
                     Box(
                         modifier =
                             Modifier
@@ -275,9 +319,9 @@ fun AnnouncementDialog(
                             Box(
                                 modifier =
                                     Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight(dismissProgress.value.coerceIn(0f, 1f))
-                                        .align(Alignment.TopCenter)
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(dismissProgress.value.coerceIn(0f, 1f))
+                                        .align(Alignment.CenterStart)
                                         .background(Color.Black.copy(alpha = 0.28f)),
                             )
                         }
