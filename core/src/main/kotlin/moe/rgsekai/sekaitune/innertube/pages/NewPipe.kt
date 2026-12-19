@@ -164,7 +164,12 @@ object NewPipeUtils {
 
             urlBuilder.parameters[signatureParam] = deobfuscatedSig
 
-            val resolvedUrl = getUrlWithThrottlingParameterDeobfuscated(videoId, urlBuilder.buildString())
+            val resolvedUrl =
+                runCatching {
+                    getUrlWithThrottlingParameterDeobfuscated(videoId, urlBuilder.buildString())
+                }.getOrElse {
+                    urlBuilder.buildString()
+                }
 
             return Result.success(
                 YouTube.appendGvsPoToken(

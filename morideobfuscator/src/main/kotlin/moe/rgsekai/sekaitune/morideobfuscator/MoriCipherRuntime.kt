@@ -206,7 +206,8 @@ object MoriCipherRuntime : MoriCipherResolver {
             }
         val signedUrl = signatureResult.getOrElse { return Result.failure(it) }
         onStageReached?.invoke("Rhino resolveStreamUrl End")
-        return transformNParameter(videoId, signedUrl)
+        val nTransformed = transformNParameter(videoId, signedUrl).getOrNull()
+        return Result.success(nTransformed ?: signedUrl)
     }
 
     override suspend fun transformNParameter(
