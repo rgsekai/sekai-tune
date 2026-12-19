@@ -535,6 +535,7 @@ jobs:
         continue-on-error: true
         env:
           VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          RELEASE_VERSION: ${{ needs.check-version.outputs.new_version }}
           VT_ARTIFACTS_DIR: downloaded_artifacts
           VT_REPORT_PATH: ${{ runner.temp }}/vt_report.txt
         run: python3 scripts/virustotal_upload.py

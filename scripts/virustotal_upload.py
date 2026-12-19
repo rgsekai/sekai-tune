@@ -112,6 +112,34 @@ def main() -> int:
             lines.append(f"  SHA-256: {digest}")
             lines.append(f"  Report:  {gui_url}")
 
+    version = os.environ.get("RELEASE_VERSION", "").strip()
+    release_url = (
+        f"https://github.com/rgsekai/sekai-tune/releases/tag/v{version}"
+        if version
+        else "https://github.com/rgsekai/sekai-tune/releases"
+    )
+
+    if apks:
+        lines.append("")
+        lines.append("Google Play Protect Appeal Form Helper")
+        lines.append("-" * 40)
+        lines.append("Form URL: https://support.google.com/googleplay/android-developer/contact/protectappeals?hl=en")
+        lines.append("Developer name: Rinku (rgsekai)")
+        lines.append("Application package name: moe.rgsekai.sekaitune")
+        lines.append("")
+        lines.append("Additional information to support your appeal (copy & paste):")
+        lines.append(
+            f"Sekai Tune (v{version or 'latest'}) is a 100% open-source (GPL-3.0) music player for Android. "
+            f"This release APK was compiled reproducibly and signed cleanly by GitHub Actions directly from the public source repository "
+            f"(https://github.com/rgsekai/sekai-tune). There is no malware, adware, or hidden behavior. "
+            f"Release page: {release_url}"
+        )
+        if api_key:
+            for apk in apks:
+                name = os.path.basename(apk)
+                digest = sha256_file(apk)
+                lines.append(f"- {name}: https://www.virustotal.com/gui/file/{digest}")
+
     report = "\n".join(lines)
     print(report)
     if report_path:
