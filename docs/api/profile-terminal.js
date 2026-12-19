@@ -214,8 +214,6 @@ module.exports = async function handler(req, res) {
   });
 
   res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-  res.setHeader("Pragma", "no-cache");
-  res.setHeader("Expires", "0");
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300");
   res.status(200).send(svg);
 };
