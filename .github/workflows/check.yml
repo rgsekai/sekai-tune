@@ -67,7 +67,7 @@ jobs:
           ./gradlew :core:test :morideobfuscator:test :app:testGmsMobileArm64DebugUnitTest --no-daemon | tee "${{ runner.temp }}/test_output.txt"
 
       - name: Prepare test notification report
-        if: always()
+        if: steps.tests.outcome != 'success'
         run: |
           REPORT_FILE="${{ runner.temp }}/unit_test_report.txt"
           {
@@ -94,7 +94,7 @@ jobs:
             app/build/reports/tests/
 
       - name: Send Email Notification
-        if: always()
+        if: steps.tests.outcome != 'success'
         env:
           EMAIL_SUBJECT: ${{ steps.tests.outcome == 'success' && format('[Sekai Tune] Unit Tests PASSED ({0})', github.ref_name) || format('[Sekai Tune] Unit Tests FAILED ({0})', github.ref_name) }}
           CANARY_STATUS: ${{ steps.tests.outcome == 'success' && 'PASSED' || 'FAILED' }}
