@@ -9,31 +9,31 @@
   <text x="245" y="28.0" text-anchor="end">Arabic</text>
   <rect x="258" y="20.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="20.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="89.4" dur="0.85s" begin="0.00s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="87.9" dur="0.85s" begin="0.00s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="28.0" text-anchor="start">30%</text>
+  <text x="572" y="28.0" text-anchor="start">29%</text>
   <text x="245" y="52.0" text-anchor="end">Arabic (Egyptian)</text>
   <rect x="258" y="44.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="44.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="26.7" dur="0.85s" begin="0.02s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="26.4" dur="0.85s" begin="0.02s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="52.0" text-anchor="start">9%</text>
   <text x="245" y="76.0" text-anchor="end">Chinese (Simplified Han script)</text>
   <rect x="258" y="68.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="68.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="107.1" dur="0.85s" begin="0.04s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="105.3" dur="0.85s" begin="0.04s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="76.0" text-anchor="start">36%</text>
+  <text x="572" y="76.0" text-anchor="start">35%</text>
   <text x="245" y="100.0" text-anchor="end">Chinese (Traditional Han script)</text>
   <rect x="258" y="92.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="92.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="140.7" dur="0.85s" begin="0.06s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="138.3" dur="0.85s" begin="0.06s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="100.0" text-anchor="start">47%</text>
+  <text x="572" y="100.0" text-anchor="start">46%</text>
   <text x="245" y="124.0" text-anchor="end">Dutch</text>
   <rect x="258" y="116.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="116.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="42.9" dur="0.85s" begin="0.08s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="42.0" dur="0.85s" begin="0.08s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="124.0" text-anchor="start">14%</text>
   <text x="245" y="148.0" text-anchor="end">English</text>
@@ -45,99 +45,99 @@
   <text x="245" y="172.0" text-anchor="end">Estonian</text>
   <rect x="258" y="164.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="164.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="66.3" dur="0.85s" begin="0.12s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="65.1" dur="0.85s" begin="0.12s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="172.0" text-anchor="start">22%</text>
   <text x="245" y="196.0" text-anchor="end">French</text>
   <rect x="258" y="188.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="188.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="189.9" dur="0.85s" begin="0.14s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="186.9" dur="0.85s" begin="0.14s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="196.0" text-anchor="start">63%</text>
+  <text x="572" y="196.0" text-anchor="start">62%</text>
   <text x="245" y="220.0" text-anchor="end">German</text>
   <rect x="258" y="212.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
-  <rect x="258" y="212.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="150.3" dur="0.85s" begin="0.16s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+  <rect x="258" y="212.0" width="0" height="8" rx="4" fill="#E05D44">
+    <animate attributeName="width" from="0" to="147.9" dur="0.85s" begin="0.16s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="220.0" text-anchor="start">50%</text>
+  <text x="572" y="220.0" text-anchor="start">49%</text>
   <text x="245" y="244.0" text-anchor="end">Hebrew</text>
   <rect x="258" y="236.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="236.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="164.4" dur="0.85s" begin="0.18s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="161.7" dur="0.85s" begin="0.18s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="244.0" text-anchor="start">55%</text>
+  <text x="572" y="244.0" text-anchor="start">54%</text>
   <text x="245" y="268.0" text-anchor="end">Hindi</text>
   <rect x="258" y="260.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="260.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="16.2" dur="0.85s" begin="0.20s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="15.9" dur="0.85s" begin="0.20s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="268.0" text-anchor="start">5%</text>
   <text x="245" y="292.0" text-anchor="end">Indonesian</text>
   <rect x="258" y="284.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="284.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="158.7" dur="0.85s" begin="0.22s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="156.0" dur="0.85s" begin="0.22s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="292.0" text-anchor="start">53%</text>
+  <text x="572" y="292.0" text-anchor="start">52%</text>
   <text x="245" y="316.0" text-anchor="end">Italian</text>
   <rect x="258" y="308.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="308.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="107.7" dur="0.85s" begin="0.24s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="105.9" dur="0.85s" begin="0.24s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="316.0" text-anchor="start">36%</text>
+  <text x="572" y="316.0" text-anchor="start">35%</text>
   <text x="245" y="340.0" text-anchor="end">Japanese</text>
   <rect x="258" y="332.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="332.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="190.5" dur="0.85s" begin="0.26s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="187.2" dur="0.85s" begin="0.26s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="340.0" text-anchor="start">64%</text>
+  <text x="572" y="340.0" text-anchor="start">62%</text>
   <text x="245" y="364.0" text-anchor="end">Javanese</text>
   <rect x="258" y="356.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="356.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="153.3" dur="0.85s" begin="0.28s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="150.6" dur="0.85s" begin="0.28s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="364.0" text-anchor="start">51%</text>
+  <text x="572" y="364.0" text-anchor="start">50%</text>
   <text x="245" y="388.0" text-anchor="end">Korean</text>
   <rect x="258" y="380.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="380.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="187.8" dur="0.85s" begin="0.30s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="184.8" dur="0.85s" begin="0.30s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="388.0" text-anchor="start">63%</text>
+  <text x="572" y="388.0" text-anchor="start">62%</text>
   <text x="245" y="412.0" text-anchor="end">Malay</text>
   <rect x="258" y="404.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="404.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="17.7" dur="0.85s" begin="0.32s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="17.4" dur="0.85s" begin="0.32s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="412.0" text-anchor="start">6%</text>
   <text x="245" y="436.0" text-anchor="end">Malayalam</text>
   <rect x="258" y="428.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="428.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="10.2" dur="0.85s" begin="0.34s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="9.9" dur="0.85s" begin="0.34s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="436.0" text-anchor="start">3%</text>
   <text x="245" y="460.0" text-anchor="end">Portuguese (Brazil)</text>
   <rect x="258" y="452.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="452.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="187.8" dur="0.85s" begin="0.36s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="184.8" dur="0.85s" begin="0.36s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="460.0" text-anchor="start">63%</text>
+  <text x="572" y="460.0" text-anchor="start">62%</text>
   <text x="245" y="484.0" text-anchor="end">Russian</text>
   <rect x="258" y="476.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="476.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="123.3" dur="0.85s" begin="0.38s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="121.2" dur="0.85s" begin="0.38s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="484.0" text-anchor="start">41%</text>
+  <text x="572" y="484.0" text-anchor="start">40%</text>
   <text x="245" y="508.0" text-anchor="end">Sanskrit</text>
   <rect x="258" y="500.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="500.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="10.2" dur="0.85s" begin="0.40s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="9.9" dur="0.85s" begin="0.40s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="508.0" text-anchor="start">3%</text>
   <text x="245" y="532.0" text-anchor="end">Spanish</text>
   <rect x="258" y="524.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="524.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="172.2" dur="0.85s" begin="0.42s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="169.2" dur="0.85s" begin="0.42s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="532.0" text-anchor="start">57%</text>
+  <text x="572" y="532.0" text-anchor="start">56%</text>
   <text x="245" y="556.0" text-anchor="end">Tamil</text>
   <rect x="258" y="548.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="548.0" width="0" height="8" rx="4" fill="#E05D44">
@@ -147,31 +147,31 @@
   <text x="245" y="580.0" text-anchor="end">Thai</text>
   <rect x="258" y="572.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="572.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="17.4" dur="0.85s" begin="0.46s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="17.1" dur="0.85s" begin="0.46s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
   <text x="572" y="580.0" text-anchor="start">6%</text>
   <text x="245" y="604.0" text-anchor="end">Turkish</text>
   <rect x="258" y="596.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="596.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="91.8" dur="0.85s" begin="0.48s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="90.3" dur="0.85s" begin="0.48s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="604.0" text-anchor="start">31%</text>
+  <text x="572" y="604.0" text-anchor="start">30%</text>
   <text x="245" y="628.0" text-anchor="end">Ukrainian</text>
   <rect x="258" y="620.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="620.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="122.4" dur="0.85s" begin="0.50s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="120.3" dur="0.85s" begin="0.50s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="628.0" text-anchor="start">41%</text>
+  <text x="572" y="628.0" text-anchor="start">40%</text>
   <text x="245" y="652.0" text-anchor="end">Urdu</text>
   <rect x="258" y="644.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="644.0" width="0" height="8" rx="4" fill="#E05D44">
-    <animate attributeName="width" from="0" to="89.4" dur="0.85s" begin="0.52s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="87.9" dur="0.85s" begin="0.52s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="652.0" text-anchor="start">30%</text>
+  <text x="572" y="652.0" text-anchor="start">29%</text>
   <text x="245" y="676.0" text-anchor="end">Vietnamese</text>
   <rect x="258" y="668.0" width="300" height="8" rx="4" fill="#6E7681" fill-opacity="0.22"/>
   <rect x="258" y="668.0" width="0" height="8" rx="4" fill="#3B82F6">
-    <animate attributeName="width" from="0" to="187.2" dur="0.85s" begin="0.54s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+    <animate attributeName="width" from="0" to="184.2" dur="0.85s" begin="0.54s" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
   </rect>
-  <text x="572" y="676.0" text-anchor="start">62%</text>
+  <text x="572" y="676.0" text-anchor="start">61%</text>
 </svg>
