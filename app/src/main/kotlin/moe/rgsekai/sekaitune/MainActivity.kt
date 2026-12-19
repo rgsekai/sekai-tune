@@ -654,6 +654,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            var activeAnnouncement by remember { mutableStateOf<RemoteAnnouncement?>(null) }
+
             LaunchedEffect(Unit) {
                 while (playerConnection == null) {
                     delay(100)
@@ -698,7 +700,6 @@ class MainActivity : ComponentActivity() {
                 rememberPreference(UpdateDismissedVersionKey, defaultValue = "")
             val (dismissedAnnouncementId, onDismissedAnnouncementIdChange) =
                 rememberPreference(AnnouncementDismissedIdKey, defaultValue = "")
-            var activeAnnouncement by remember { mutableStateOf<RemoteAnnouncement?>(null) }
             var showUpdatePromptDialog by rememberSaveable { mutableStateOf(false) }
             var hasCheckedDismissedVersionOnLaunch by rememberSaveable { mutableStateOf(false) }
             var updateIconTargetOffset by remember { mutableStateOf<Offset?>(null) }
