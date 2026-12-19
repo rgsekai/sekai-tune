@@ -125,6 +125,33 @@ function formatGitHubEvent(event, payload) {
     };
   }
 
+  if (event === 'status') {
+    const state = String(payload.state || '').toLowerCase();
+    if (state !== 'failure' && state !== 'error') return null;
+    const ctx = payload.context || 'Status check';
+    const desc = firstLine(payload.description || '');
+    return {
+      content: `❌ ${ctx} ${state} on \`${repoShort}\`${desc ? `: ${desc}` : ''}`,
+      embeds: payload.target_url ? [{ title: `View details`, url: payload.target_url, color: 0xda3633 }] : [],
+    };
+  }
+
+  if (event === 'deployment' || event === 'deployment_status') {
+    const state = String(payload.deployment_status?.state || '').toLowerCase();
+    if (state !== 'failure' && state !== 'error') return null;
+    const env = payload.deployment?.environment || 'deployment';
+    return {
+      content: `❌ ${env} ${state} on \`${repoShort}\``,
+      embeds: payload.deployment_status?.target_url
+        ? [{ title: `View deployment`, url: payload.deployment_status.target_url, color: 0xda3633 }]
+        : [],
+    };
+  }
+
+  if (event === 'check_run' || event === 'check_suite' || event === 'page_build') {
+    return null;
+  }
+
   return {
     content: `🔔 ${event}${action ? ` (${action})` : ''} on \`${repoShort}\` by ${actor}`,
     embeds: payload.repository?.html_url
@@ -164,6 +191,10 @@ module.exports = async (req, res) => {
 
   const event = String(req.headers['x-github-event'] || 'unknown').trim();
   const formatted = formatGitHubEvent(event, payload);
+  if (!formatted) {
+    res.status(200).json({ ok: true, skipped: true });
+    return;
+  }
 
   const discordUrl = `https://discord.com/api/webhooks/${id}/${token}`;
   try {
