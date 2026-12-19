@@ -1,11 +1,11 @@
 {
-  "id": "msg-1797682494402",
-  "enabled": true,
-  "title": "testing from discord",
-  "message": "sekai tune resting live chat show for user",
+  "id": "",
+  "enabled": false,
+  "title": "",
+  "message": "",
   "dismissText": "Dismiss",
   "actionText": "",
   "actionUrl": "",
-  "createdAt": 1797682494402,
-  "expiresAt": 1797855294402
+  "createdAt": 1797687252210,
+  "expiresAt": 0
 }
