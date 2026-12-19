@@ -34,6 +34,7 @@ import moe.rgsekai.sekaitune.constants.AnnouncementDismissedIdKey
 import moe.rgsekai.sekaitune.constants.UpdateDismissedVersionKey
 import moe.rgsekai.sekaitune.link.LinkPlayer
 import moe.rgsekai.sekaitune.link.phone.PhoneLinkHost
+import moe.rgsekai.sekaitune.ui.component.AnnouncementDialog
 import moe.rgsekai.sekaitune.ui.component.UpdatePromptDialog
 import moe.rgsekai.sekaitune.utils.AnnouncementChecker
 import moe.rgsekai.sekaitune.utils.AppUpdateInstaller
@@ -86,7 +87,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -820,33 +820,13 @@ class MainActivity : ComponentActivity() {
                         onDismissedAnnouncementIdChange(announcementToShow.id)
                         activeAnnouncement = null
                     }
-                    AlertDialog(
-                        onDismissRequest = dismissAnnouncement,
-                        title = { Text(announcementToShow.title) },
-                        text = { Text(announcementToShow.message) },
-                        confirmButton = {
-                            TextButton(onClick = dismissAnnouncement) {
-                                Text(announcementToShow.dismissText)
-                            }
+                    AnnouncementDialog(
+                        announcement = announcementToShow,
+                        onDismiss = dismissAnnouncement,
+                        onActionClick = { url ->
+                            runCatching { uriHandler.openUri(url) }
+                            dismissAnnouncement()
                         },
-                        dismissButton =
-                            if (
-                                announcementToShow.actionText.isNotBlank() &&
-                                announcementToShow.actionUrl.isNotBlank()
-                            ) {
-                                {
-                                    TextButton(
-                                        onClick = {
-                                            runCatching { uriHandler.openUri(announcementToShow.actionUrl) }
-                                            dismissAnnouncement()
-                                        },
-                                    ) {
-                                        Text(announcementToShow.actionText)
-                                    }
-                                }
-                            } else {
-                                null
-                            },
                     )
                 }
 
