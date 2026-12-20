@@ -71,8 +71,25 @@ function formatGitHubEvent(event, payload) {
     };
   }
 
-  if (event === 'check_run' || event === 'check_suite' || event === 'page_build' || event === 'workflow_job' || event === 'workflow_run') {
+  if (
+    event === 'check_run' ||
+    event === 'check_suite' ||
+    event === 'page_build' ||
+    event === 'workflow_job' ||
+    event === 'workflow_run' ||
+    event === 'create' ||
+    event === 'delete'
+  ) {
     return null;
+  }
+
+  if (actor === 'vercel[bot]' || actor === 'dependabot[bot]') {
+    if (event === 'issue_comment' || event === 'push') {
+      return null;
+    }
+    if (event === 'pull_request' && action === 'closed' && !payload.pull_request?.merged) {
+      return null;
+    }
   }
 
   if (event === 'ping') {
@@ -154,8 +171,10 @@ function formatGitHubEvent(event, payload) {
   }
 
   if (event === 'issue_comment' || event === 'pull_request_review_comment') {
+    const rawBody = String(payload.comment?.body || '');
+    if (rawBody.trimStart().startsWith('[vc]:')) return null;
     const num = payload.issue?.number || payload.pull_request?.number || '';
-    const snippet = firstLine(payload.comment?.body || '', 160);
+    const snippet = firstLine(rawBody, 160);
     return {
       embeds: [
         {

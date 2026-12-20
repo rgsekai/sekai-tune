@@ -11,7 +11,7 @@ on:
 jobs:
   notify:
     name: Notify Slack on GitHub Event
-    if: github.actor != 'github-actions[bot]' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    if: github.actor != 'github-actions[bot]' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]' && github.actor != 'vercel[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Send Slack Notification
