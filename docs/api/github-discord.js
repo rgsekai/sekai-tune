@@ -71,7 +71,7 @@ function formatGitHubEvent(event, payload) {
     };
   }
 
-  if (event === 'check_run' || event === 'check_suite' || event === 'page_build') {
+  if (event === 'check_run' || event === 'check_suite' || event === 'page_build' || event === 'workflow_job' || event === 'workflow_run') {
     return null;
   }
 
@@ -208,21 +208,6 @@ function formatGitHubEvent(event, payload) {
           description: forkName ? `Fork: ${forkName}` : undefined,
           url: payload.forkee?.html_url || payload.repository?.html_url,
           color: 0x5865f2,
-        },
-      ],
-    };
-  }
-
-  if (event === 'workflow_run') {
-    const wf = payload.workflow_run?.name || 'Workflow';
-    const conclusion = payload.workflow_run?.conclusion || payload.workflow_run?.status || action;
-    return {
-      embeds: [
-        {
-          author,
-          title: `[${repoShort}] ${wf}: ${conclusion}`,
-          url: payload.workflow_run?.html_url,
-          color: conclusion === 'failure' ? 0xda3633 : 0x238636,
         },
       ],
     };
