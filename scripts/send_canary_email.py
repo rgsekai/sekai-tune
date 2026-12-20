@@ -37,15 +37,36 @@ def send_slack(webhook_url: str, subject: str, status: str, run_url: str, report
 def send_discord(webhook_url: str, subject: str, status: str, run_url: str, report: str) -> None:
     if not webhook_url:
         return
+    upper = status.upper()
+    subj_lower = subject.lower()
+    is_fail = any(k in upper for k in ("FAIL", "ERROR", "BROKEN", "UNHEALTHY"))
+    is_pass = any(k in upper for k in ("PASS", "HEALTHY", "SUCCESS", "OK"))
+
+    if is_fail:
+        color = 0xDA3633  # Red
+        icon = "❌"
+    elif "release" in subj_lower or "virustotal" in subj_lower or "bump" in subj_lower:
+        color = 0x8957E5  # Purple
+        icon = "🚀" if not is_pass else "✅"
+    elif is_pass:
+        color = 0x238636  # Green
+        icon = "✅"
+    else:
+        color = 0x5865F2  # Blurple
+        icon = "📡"
+
     trimmed = report.strip()
-    if len(trimmed) > 1500:
-        trimmed = trimmed[:1500] + "\n... (truncated)"
-    text = f"**{subject}**\nStatus: `{status}`\nRun: {run_url}"
-    if trimmed:
-        text += f"\n```\n{trimmed}\n```"
-    if len(text) > 1990:
-        text = text[:1980] + "\n```"
-    payload = json.dumps({"content": text}).encode("utf-8")
+    if len(trimmed) > 3600:
+        trimmed = trimmed[:3600] + "\n... (truncated)"
+
+    embed = {
+        "title": f"{icon} {subject}",
+        "url": run_url,
+        "color": color,
+        "description": f"```\n{trimmed}\n```" if trimmed else f"Status: `{status}`",
+        "footer": {"text": f"Status: {status}"},
+    }
+    payload = json.dumps({"embeds": [embed]}).encode("utf-8")
     req = urllib.request.Request(
         webhook_url,
         data=payload,

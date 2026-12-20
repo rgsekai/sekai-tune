@@ -393,7 +393,20 @@ jobs:
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Slack status:", r.status)
           if discord_webhook:
-              req = urllib.request.Request(discord_webhook, data=json.dumps({"content": text.replace("*", "**")}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              def badge(v):
+                  return f"✅ {v}" if v == "success" else (f"❌ {v}" if v == "failure" else f"⏭️ {v}")
+              embed = {
+                  "title": f"{'❌' if failed else '✅'} [Sekai Tune] Build APKs {status} ({os.environ.get('REF')})",
+                  "url": os.environ.get("RUN_URL"),
+                  "color": 0xDA3633 if failed else 0x238636,
+                  "fields": [
+                      {"name": "Release APK", "value": badge(os.environ.get("BUILD_RES", "")), "inline": True},
+                      {"name": "Telegram", "value": badge(os.environ.get("TG_RES", "")), "inline": True},
+                      {"name": "Debug APK", "value": badge(os.environ.get("DEBUG_RES", "")), "inline": True},
+                  ],
+                  "footer": {"text": f"Actor: {os.environ.get('ACTOR')}"},
+              }
+              req = urllib.request.Request(discord_webhook, data=json.dumps({"embeds": [embed]}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Discord status:", r.status)
           PY

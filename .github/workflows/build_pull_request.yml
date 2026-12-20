@@ -149,7 +149,18 @@ jobs:
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Slack status:", r.status)
           if discord_webhook:
-              req = urllib.request.Request(discord_webhook, data=json.dumps({"content": text.replace("*", "**")}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              is_pass = res == "success"
+              embed = {
+                  "title": f"⬇️ [Sekai Tune] PR #{os.environ.get('PR_NUM')} Build {'✅ PASSED' if is_pass else '❌ ' + status}",
+                  "description": os.environ.get("PR_TITLE"),
+                  "url": os.environ.get("RUN_URL"),
+                  "color": 0x238636 if is_pass else 0xDA3633,
+                  "fields": [
+                      {"name": "Author", "value": os.environ.get("ACTOR", ""), "inline": True},
+                      {"name": "Pull Request", "value": f"[View PR #{os.environ.get('PR_NUM')}]({os.environ.get('PR_URL')})", "inline": True},
+                  ],
+              }
+              req = urllib.request.Request(discord_webhook, data=json.dumps({"embeds": [embed]}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Discord status:", r.status)
           PY

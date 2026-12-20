@@ -98,7 +98,7 @@ function formatGitHubEvent(event, payload) {
         embeds: [
           {
             author,
-            title: `[${repoShort}:${branch}] Branch deleted`,
+            title: `🗑️ [${repoShort}:${branch}] Branch deleted`,
             color: 0xda3633,
           },
         ],
@@ -117,7 +117,7 @@ function formatGitHubEvent(event, payload) {
       embeds: [
         {
           author,
-          title: `[${repoShort}:${branch}] ${count} new ${count === 1 ? 'commit' : 'commits'}`,
+          title: `📌 [${repoShort}:${branch}] ${count} new ${count === 1 ? 'commit' : 'commits'}`,
           description: commitLines,
           url: url || payload.repository?.html_url,
           color: 0x5865f2,
@@ -139,11 +139,12 @@ function formatGitHubEvent(event, payload) {
         : verb === 'merged'
           ? 0x8957e5
           : 0x238636;
+    const icon = isPr ? '⬇️' : '🐛';
     return {
       embeds: [
         {
           author,
-          title: `[${repoShort}] ${kind} ${verb}: #${num}`,
+          title: `${icon} [${repoShort}] ${kind} ${verb}: #${num}`,
           description: title,
           url: item?.html_url,
           color,
@@ -159,7 +160,7 @@ function formatGitHubEvent(event, payload) {
       embeds: [
         {
           author,
-          title: `[${repoShort}] New comment on #${num}`,
+          title: `💬 [${repoShort}] New comment on #${num}`,
           description: snippet,
           url: payload.comment?.html_url,
           color: 0x1f6feb,
@@ -174,7 +175,7 @@ function formatGitHubEvent(event, payload) {
       embeds: [
         {
           author,
-          title: `[${repoShort}] Release ${tag} ${action}`,
+          title: `🚀 [${repoShort}] Release ${tag} ${action}`,
           description: firstLine(payload.release?.name || '', 140) || undefined,
           url: payload.release?.html_url,
           color: 0x8957e5,
@@ -189,7 +190,7 @@ function formatGitHubEvent(event, payload) {
       embeds: [
         {
           author,
-          title: `[${repoShort}] New star from ${actor}`,
+          title: `⭐ [${repoShort}] New star from ${actor}`,
           description: typeof stars === 'number' ? `Total stars: ★ ${stars}` : undefined,
           url: payload.repository?.html_url,
           color: 0xe3b341,
@@ -204,7 +205,7 @@ function formatGitHubEvent(event, payload) {
       embeds: [
         {
           author,
-          title: `[${repoShort}] Forked by ${actor}`,
+          title: `🍴 [${repoShort}] Forked by ${actor}`,
           description: forkName ? `Fork: ${forkName}` : undefined,
           url: payload.forkee?.html_url || payload.repository?.html_url,
           color: 0x5865f2,

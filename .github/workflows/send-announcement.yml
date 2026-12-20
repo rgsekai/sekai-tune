@@ -175,7 +175,27 @@ jobs:
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Slack status:", r.status)
           if discord_webhook:
-              req = urllib.request.Request(discord_webhook, data=json.dumps({"content": text.replace("*", "**")}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              is_on = os.environ.get("ENABLED") == "true"
+              if is_on:
+                  embed = {
+                      "title": f"📢 [Sekai Tune] In-App Announcement Published",
+                      "url": os.environ.get("RUN_URL"),
+                      "color": 0xE3B341,
+                      "fields": [
+                          {"name": "Title", "value": os.environ.get("TITLE", ""), "inline": True},
+                          {"name": "Expires", "value": f"{os.environ.get('EXPIRE_STR')} ({os.environ.get('EXPIRE_HOURS')}h)", "inline": True},
+                          {"name": "Message", "value": os.environ.get("MESSAGE", ""), "inline": False},
+                      ],
+                      "footer": {"text": f"By {os.environ.get('ACTOR')} • ID: {os.environ.get('MSG_ID')}"},
+                  }
+              else:
+                  embed = {
+                      "title": "🔕 [Sekai Tune] In-App Announcement Disabled",
+                      "url": os.environ.get("RUN_URL"),
+                      "color": 0x6E7681,
+                      "footer": {"text": f"By {os.environ.get('ACTOR')}"},
+                  }
+              req = urllib.request.Request(discord_webhook, data=json.dumps({"embeds": [embed]}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Discord status:", r.status)
           PY
