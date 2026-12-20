@@ -121,7 +121,6 @@ fun UpdatePromptDialog(
     }
 
     val progress = collapseProgress.value
-    val scrimAlpha = (1f - progress) * 0.55f
     val cardAlpha = if (progress > 0.92f) ((1f - progress) / 0.08f).coerceIn(0f, 1f) else 1f
     val contentAlpha = (1f - progress * 3f).coerceIn(0f, 1f)
     val cornerRadius = androidx.compose.ui.unit.lerp(28.dp, 100.dp, progress)
@@ -170,7 +169,6 @@ fun UpdatePromptDialog(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = scrimAlpha.coerceIn(0f, 0.55f)))
                     .padding(horizontal = 24.dp, vertical = 32.dp),
             contentAlignment = Alignment.Center,
         ) {
