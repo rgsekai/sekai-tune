@@ -123,6 +123,8 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          CI_NOTIFY_KEY: ${{ secrets.CI_NOTIFY_KEY }}
+          REPO: ${{ github.repository }}
           BUILD_RES: ${{ needs.build.result }}
           PR_NUM: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -134,7 +136,8 @@ jobs:
           import json, os, sys, urllib.request
           slack_webhook = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
           discord_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
-          if not slack_webhook and not discord_webhook:
+          ci_notify_key = os.environ.get("CI_NOTIFY_KEY", "").strip()
+          if not slack_webhook and not discord_webhook and not ci_notify_key:
               sys.exit(0)
           res = os.environ.get("BUILD_RES", "")
           status = "PASSED" if res == "success" else res.upper()
@@ -148,7 +151,7 @@ jobs:
               req = urllib.request.Request(slack_webhook, data=json.dumps({"text": text}).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Slack status:", r.status)
-          if discord_webhook:
+          if ci_notify_key or discord_webhook:
               is_pass = res == "success"
               embed = {
                   "title": f"⬇️ [Sekai Tune] PR #{os.environ.get('PR_NUM')} Build {'✅ PASSED' if is_pass else '❌ ' + status}",
@@ -160,7 +163,10 @@ jobs:
                       {"name": "Pull Request", "value": f"[View PR #{os.environ.get('PR_NUM')}]({os.environ.get('PR_URL')})", "inline": True},
                   ],
               }
-              req = urllib.request.Request(discord_webhook, data=json.dumps({"embeds": [embed]}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
+              if ci_notify_key:
+                  req = urllib.request.Request("https://sekainest.sekainest.workers.dev/api/ci-notify", data=json.dumps({"repo": os.environ.get("REPO"), "embeds": [embed]}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0", "X-Notify-Key": ci_notify_key}, method="POST")
+              else:
+                  req = urllib.request.Request(discord_webhook, data=json.dumps({"embeds": [embed]}).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "SekaiTune-CI/1.0"}, method="POST")
               with urllib.request.urlopen(req, timeout=15) as r:
                   print("Discord status:", r.status)
           PY

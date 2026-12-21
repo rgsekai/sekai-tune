@@ -571,4 +571,5 @@ jobs:
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          CI_NOTIFY_KEY: ${{ secrets.CI_NOTIFY_KEY }}
         run: python3 scripts/send_canary_email.py

@@ -34,8 +34,17 @@ def send_slack(webhook_url: str, subject: str, status: str, run_url: str, report
         print(f"Warning: Slack notification failed: {e}", file=sys.stderr)
 
 
-def send_discord(webhook_url: str, subject: str, status: str, run_url: str, report: str) -> None:
-    if not webhook_url:
+def send_discord(
+    webhook_url: str,
+    subject: str,
+    status: str,
+    run_url: str,
+    report: str,
+    repo: str = "rgsekai/sekai-tune",
+) -> None:
+    ci_notify_key = os.environ.get("CI_NOTIFY_KEY", "").strip()
+    ci_notify_url = os.environ.get("CI_NOTIFY_URL", "").strip() or "https://sekainest.sekainest.workers.dev/api/ci-notify"
+    if not ci_notify_key and not webhook_url:
         return
     upper = status.upper()
     subj_lower = subject.lower()
@@ -66,14 +75,25 @@ def send_discord(webhook_url: str, subject: str, status: str, run_url: str, repo
         "description": f"```\n{trimmed}\n```" if trimmed else f"Status: `{status}`",
         "footer": {"text": f"Status: {status}"},
     }
-    payload = json.dumps({"embeds": [embed]}).encode("utf-8")
-    req = urllib.request.Request(
-        webhook_url,
-        data=payload,
-        headers={
+    if ci_notify_key:
+        target_url = ci_notify_url
+        payload = json.dumps({"repo": repo, "embeds": [embed]}).encode("utf-8")
+        headers = {
             "Content-Type": "application/json",
             "User-Agent": "SekaiTune-CI/1.0",
-        },
+            "X-Notify-Key": ci_notify_key,
+        }
+    else:
+        target_url = webhook_url
+        payload = json.dumps({"embeds": [embed]}).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "SekaiTune-CI/1.0",
+        }
+    req = urllib.request.Request(
+        target_url,
+        data=payload,
+        headers=headers,
         method="POST",
     )
     try:
@@ -137,7 +157,7 @@ def main() -> int:
     discord_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
 
     send_slack(slack_webhook, subject, status, run_url, report)
-    send_discord(discord_webhook, subject, status, run_url, report)
+    send_discord(discord_webhook, subject, status, run_url, report, repo=repo)
     send_email(subject, status, run_url, report)
     return 0
 
