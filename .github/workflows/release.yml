@@ -541,12 +541,29 @@ jobs:
         run: python3 scripts/virustotal_upload.py
 
       - name: Prepare Release Report
+        id: prep
         run: |
           REPORT_FILE="${{ runner.temp }}/release_report.txt"
+          COMMIT_BODY="$(git log -1 --format=%b | sed '/^[[:space:]]*$/d' | head -c 800 || true)"
+          if [ -n "$COMMIT_BODY" ]; then
+            CUSTOM_MSG="$COMMIT_BODY"
+          elif [ "${{ needs.create-release.result }}" = "success" ]; then
+            CUSTOM_MSG="🎉 Sekai Tune v${{ needs.check-version.outputs.new_version }} is now live! Tap below to view the release, VirusTotal scan, and APKs."
+          else
+            CUSTOM_MSG="⚠️ Sekai Tune v${{ needs.check-version.outputs.new_version }} release workflow encountered an issue. Check the build logs below."
+          fi
           {
+            echo "CUSTOM_MSG<<EOF"
+            echo "$CUSTOM_MSG"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "$CUSTOM_MSG"
+            echo ""
             echo "Sekai Tune Release Report"
             echo "========================================"
             echo "Version: v${{ needs.check-version.outputs.new_version }}"
+            echo "Release: https://github.com/${{ github.repository }}/releases/tag/v${{ needs.check-version.outputs.new_version }}"
             echo "Commit: ${{ github.sha }}"
             echo "Actor: ${{ github.actor }}"
             echo "check-version:   ${{ needs.check-version.result }}"
@@ -558,6 +575,46 @@ jobs:
               cat "${{ runner.temp }}/vt_report.txt"
             fi
           } > "$REPORT_FILE"
+
+      - name: Log Release to Notion
+        if: always()
+        continue-on-error: true
+        env:
+          CI_NOTIFY_KEY: ${{ secrets.CI_NOTIFY_KEY }}
+          VERSION: "v${{ needs.check-version.outputs.new_version }}"
+          RELEASE_STATUS: ${{ needs.create-release.result == 'success' && 'Published' || 'Failed' }}
+          RELEASE_URL: "https://github.com/${{ github.repository }}/releases/tag/v${{ needs.check-version.outputs.new_version }}"
+          CUSTOM_MSG: ${{ steps.prep.outputs.CUSTOM_MSG }}
+          REPORT_FILE: ${{ runner.temp }}/release_report.txt
+        run: |
+          [ -n "$CI_NOTIFY_KEY" ] || exit 0
+          python3 - <<'PY'
+          import json, os, urllib.request
+          notes = ""
+          rf = os.environ.get("REPORT_FILE", "")
+          if rf and os.path.exists(rf):
+              notes = open(rf, encoding="utf-8").read()
+          payload = {
+              "app": "Sekai Tune",
+              "version": os.environ["VERSION"],
+              "status": os.environ["RELEASE_STATUS"],
+              "release_url": os.environ["RELEASE_URL"],
+              "custom_message": os.environ.get("CUSTOM_MSG", ""),
+              "notes": notes,
+          }
+          req = urllib.request.Request(
+              "https://sekainest.sekainest.workers.dev/api/notion-release",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "X-Notify-Key": os.environ["CI_NOTIFY_KEY"],
+                  "User-Agent": "SekaiTune-Release/1.0",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              print("Notion release log:", resp.status, resp.read().decode("utf-8"))
+          PY
 
       - name: Send Email Notification
         env:
