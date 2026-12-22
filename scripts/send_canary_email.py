@@ -75,9 +75,19 @@ def send_discord(
         "description": f"```\n{trimmed}\n```" if trimmed else f"Status: `{status}`",
         "footer": {"text": f"Status: {status}"},
     }
+    buttons = []
+    if run_url:
+        buttons.append({"type": 2, "style": 5, "label": "View Run", "url": run_url})
+    notion_url = os.environ.get("NOTION_PAGE_URL", "").strip()
+    if notion_url:
+        buttons.append({"type": 2, "style": 5, "label": "View in Notion", "url": notion_url})
+
     if ci_notify_key:
         target_url = ci_notify_url
-        payload = json.dumps({"repo": repo, "embeds": [embed]}).encode("utf-8")
+        body_obj = {"repo": repo, "embeds": [embed]}
+        if buttons:
+            body_obj["components"] = [{"type": 1, "components": buttons[:5]}]
+        payload = json.dumps(body_obj).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "SekaiTune-CI/1.0",
@@ -85,7 +95,10 @@ def send_discord(
         }
     else:
         target_url = webhook_url
-        payload = json.dumps({"embeds": [embed]}).encode("utf-8")
+        body_obj = {"embeds": [embed]}
+        if buttons:
+            body_obj["components"] = [{"type": 1, "components": buttons[:5]}]
+        payload = json.dumps(body_obj).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "SekaiTune-CI/1.0",

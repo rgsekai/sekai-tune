@@ -577,6 +577,7 @@ jobs:
           } > "$REPORT_FILE"
 
       - name: Log Release to Notion
+        id: notion
         if: always()
         continue-on-error: true
         env:
@@ -613,7 +614,13 @@ jobs:
               method="POST",
           )
           with urllib.request.urlopen(req, timeout=20) as resp:
-              print("Notion release log:", resp.status, resp.read().decode("utf-8"))
+              raw = resp.read().decode("utf-8")
+              print("Notion release log:", resp.status, raw)
+              data = json.loads(raw)
+              url = data.get("url", "")
+              if url and os.environ.get("GITHUB_OUTPUT"):
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                      out.write(f"notion_url={url}\n")
           PY
 
       - name: Send Email Notification
@@ -621,6 +628,7 @@ jobs:
           EMAIL_SUBJECT: ${{ needs.create-release.result == 'success' && format('[Sekai Tune] Release v{0} Published', needs.check-version.outputs.new_version) || format('[Sekai Tune] Release v{0} FAILED', needs.check-version.outputs.new_version) }}
           CANARY_STATUS: ${{ needs.create-release.result == 'success' && 'PASSED' || 'FAILED' }}
           CANARY_REPORT_PATH: ${{ runner.temp }}/release_report.txt
+          NOTION_PAGE_URL: ${{ steps.notion.outputs.notion_url }}
           SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
