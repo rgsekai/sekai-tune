@@ -75,16 +75,28 @@ def send_discord(
         "description": f"```\n{trimmed}\n```" if trimmed else f"Status: `{status}`",
         "footer": {"text": f"Status: {status}"},
     }
+    run_id = os.environ.get("GITHUB_RUN_ID", "").strip()
+    if not run_id and "/actions/runs/" in run_url:
+        run_id = run_url.rstrip("/").split("/")[-1]
+
     buttons = []
-    if run_url:
-        buttons.append({"type": 2, "style": 5, "label": "View Run", "url": run_url})
-    notion_url = os.environ.get("NOTION_PAGE_URL", "").strip()
-    if notion_url:
+    if notion_url := os.environ.get("NOTION_PAGE_URL", "").strip():
+        if run_id.isdigit() and len(f"gh:run:rerun:{repo}:{run_id}") <= 100:
+            buttons.append({"type": 2, "style": 2, "label": "Re-run", "emoji": {"name": "🔄"}, "custom_id": f"gh:run:rerun:{repo}:{run_id}"})
+        if run_url:
+            buttons.append({"type": 2, "style": 5, "label": "View Run", "url": run_url})
         buttons.append({"type": 2, "style": 5, "label": "View in Notion", "url": notion_url})
 
     if ci_notify_key:
         target_url = ci_notify_url
-        body_obj = {"repo": repo, "embeds": [embed]}
+        body_obj = {
+            "repo": repo,
+            "status": "fail" if is_fail else "pass",
+            "url": run_url,
+            "embeds": [embed],
+        }
+        if run_id.isdigit():
+            body_obj["run_id"] = run_id
         if buttons:
             body_obj["components"] = [{"type": 1, "components": buttons[:5]}]
         payload = json.dumps(body_obj).encode("utf-8")
@@ -171,7 +183,15 @@ def main() -> int:
 
     send_slack(slack_webhook, subject, status, run_url, report)
     send_discord(discord_webhook, subject, status, run_url, report, repo=repo)
-    send_email(subject, status, run_url, report)
+
+    upper = status.upper()
+    subj_lower = subject.lower()
+    is_fail = any(k in upper for k in ("FAIL", "ERROR", "BROKEN", "UNHEALTHY"))
+    is_release = "release" in subj_lower or "bump" in subj_lower or os.environ.get("EMAIL_ALWAYS", "").strip().lower() == "true"
+    if is_fail or is_release:
+        send_email(subject, status, run_url, report)
+    else:
+        print(f"Skipping email notification: status is {status} (email sent only on failures or releases).")
     return 0
 
 
