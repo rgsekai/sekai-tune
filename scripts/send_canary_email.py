@@ -80,12 +80,21 @@ def send_discord(
         run_id = run_url.rstrip("/").split("/")[-1]
 
     buttons = []
-    if notion_url := os.environ.get("NOTION_PAGE_URL", "").strip():
+    notion_url = os.environ.get("NOTION_PAGE_URL", "").strip()
+    is_release_msg = "release" in subj_lower or "bump" in subj_lower or bool(notion_url)
+    if is_release_msg:
         if run_id.isdigit() and len(f"gh:run:rerun:{repo}:{run_id}") <= 100:
             buttons.append({"type": 2, "style": 2, "label": "Re-run", "emoji": {"name": "🔄"}, "custom_id": f"gh:run:rerun:{repo}:{run_id}"})
         if run_url:
             buttons.append({"type": 2, "style": 5, "label": "View Run", "url": run_url})
-        buttons.append({"type": 2, "style": 5, "label": "View in Notion", "url": notion_url})
+        if notion_url:
+            buttons.append({"type": 2, "style": 5, "label": "View in Notion", "url": notion_url})
+        buttons.append({
+            "type": 2,
+            "style": 5,
+            "label": "Play Protect Appeal",
+            "url": "https://support.google.com/googleplay/android-developer/contact/protectappeals?hl=en",
+        })
 
     if ci_notify_key:
         target_url = ci_notify_url
