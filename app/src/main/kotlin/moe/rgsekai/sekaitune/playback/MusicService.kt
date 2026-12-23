@@ -682,10 +682,7 @@ class MusicService :
     )
 
     private fun PlayerResponse.PlaybackTracking.remotePlaybackTrackingUrl(): String? =
-        videostatsPlaybackUrl
-            ?.baseUrl
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+        with(PlaybackServiceHelpers) { remotePlaybackTrackingUrl() }
 
     private fun isAppInForeground(): Boolean {
         val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -722,24 +719,11 @@ class MusicService :
         }
     }
 
-    private fun Throwable.isRequestTimeout(): Boolean {
-        var current: Throwable? = this
-        while (current != null) {
-            if (current is SocketTimeoutException) return true
-            if (current.message?.contains("Request timeout has expired", ignoreCase = true) == true) return true
-            current = current.cause
-        }
-        return false
-    }
+    private fun Throwable.isRequestTimeout(): Boolean =
+        with(PlaybackServiceHelpers) { isRequestTimeout() }
 
-    private fun Throwable.isNetworkConnectionFailure(): Boolean {
-        var current: Throwable? = this
-        while (current != null) {
-            if (current is ConnectException || current is UnknownHostException) return true
-            current = current.cause
-        }
-        return false
-    }
+    private fun Throwable.isNetworkConnectionFailure(): Boolean =
+        with(PlaybackServiceHelpers) { isNetworkConnectionFailure() }
 
     lateinit var sleepTimer: SleepTimer
 
@@ -2109,42 +2093,22 @@ class MusicService :
     }
 
     private fun currentAudioOutputDeviceSignature(): String =
-        runCatching {
-            audioManager
-                .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                .asSequence()
-                .filter { it.isSink }
-                .sortedWith(
-                    compareBy<AudioDeviceInfo>(
-                        { it.type },
-                        { it.id },
-                        { it.productName?.toString().orEmpty() },
-                    ),
-                ).joinToString(separator = "|") { device ->
-                    "${device.type}:${device.id}:${device.productName?.toString().orEmpty()}"
-                }
-        }.getOrDefault("")
+        PlaybackServiceHelpers.currentAudioOutputDeviceSignature(audioManager)
 
     private fun playbackAudioAttributes(): AudioAttributes =
-        AudioAttributes
-            .Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .setAllowedCapturePolicy(C.ALLOW_CAPTURE_BY_ALL)
-            .build()
+        PlaybackServiceHelpers.playbackAudioAttributes()
 
     private fun calculateEffectivePlayerVolume(
         playerVolume: Float,
         normalizeFactor: Float,
         audioFocusVolumeFactor: Float,
-    ): Float {
-        val safePlayerVolume = playerVolume.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
-        val safeNormalizeFactor =
-            normalizeFactor.takeIf { it.isFinite() }?.coerceIn(MIN_AUDIO_NORMALIZATION_FACTOR, MAX_AUDIO_NORMALIZATION_FACTOR) ?: 1f
-        val safeAudioFocusVolumeFactor =
-            audioFocusVolumeFactor.takeIf { it.isFinite() }?.coerceIn(MIN_AUDIO_FOCUS_VOLUME_FACTOR, 1f) ?: 1f
-        return (safePlayerVolume * safeNormalizeFactor * safeAudioFocusVolumeFactor).coerceIn(0f, maxSafeGainFactor)
-    }
+    ): Float =
+        PlaybackServiceHelpers.calculateEffectivePlayerVolume(
+            playerVolume = playerVolume,
+            normalizeFactor = normalizeFactor,
+            audioFocusVolumeFactor = audioFocusVolumeFactor,
+            maxSafeGainFactor = maxSafeGainFactor,
+        )
 
     private fun currentEffectivePlayerVolume(): Float =
         calculateEffectivePlayerVolume(playerVolume.value, normalizeFactor.value, audioFocusVolumeFactor.value)
