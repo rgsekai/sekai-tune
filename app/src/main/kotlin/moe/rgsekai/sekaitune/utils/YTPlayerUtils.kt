@@ -1003,18 +1003,24 @@ object YTPlayerUtils {
 
         val hasLoginCookie = authState.hasLoginCookie
         var canUseLoggedInPlayback = authState.hasPlaybackLoginContext
-        if (!canUseLoggedInPlayback) {
-            if (hasLoginCookie) {
-                Timber.tag(logTag).w(
-                    "Ignoring incomplete login context for %s because dataSyncId is missing; falling back to visitorData playback",
-                    videoId,
-                )
-            }
+        if (!canUseLoggedInPlayback && hasLoginCookie) {
+            Timber.tag(logTag).w(
+                "Ignoring incomplete login context for %s because dataSyncId is missing; falling back to visitorData playback",
+                videoId,
+            )
+        }
+        if (authState.visitorData.isNullOrBlank()) {
+            val visitorDataReason =
+                when {
+                    canUseLoggedInPlayback -> "logged-in fallback bootstrap"
+                    hasLoginCookie -> "cookie-only playback fallback"
+                    else -> "anonymous playback bootstrap"
+                }
             authState =
                 ensureVisitorDataReady(
                     videoId = videoId,
                     authState = authState,
-                    reason = if (hasLoginCookie) "cookie-only playback fallback" else "anonymous playback bootstrap",
+                    reason = visitorDataReason,
                 )
         }
         val sessionId = authState.visitorData

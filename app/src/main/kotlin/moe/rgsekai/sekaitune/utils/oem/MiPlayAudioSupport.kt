@@ -16,7 +16,6 @@ package moe.rgsekai.sekaitune.utils.oem
  */
 
 import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -77,11 +76,10 @@ object MiPlayAudioSupport {
             Intent(ACTION_MIPLAY_DETAIL).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-        // TODO 是否需要 try catch？
         return try {
             context.packageManager
                 .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
-        } catch (_: ActivityNotFoundException) {
+        } catch (_: Exception) {
             false
         }
     }
