@@ -24,7 +24,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import moe.rgsekai.sekaitune.models.ActiveOutputDevice
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
@@ -51,16 +54,87 @@ class EqualizerStore @Inject constructor(
     private val _presets = MutableStateFlow(load<List<EqPreset>>("presets") ?: emptyList())
     val presets: StateFlow<List<EqPreset>> = _presets.asStateFlow()
 
+    private val _deviceAutoSwitch = MutableStateFlow(prefs.getBoolean("device_auto_switch", false))
+    val deviceAutoSwitch: StateFlow<Boolean> = _deviceAutoSwitch.asStateFlow()
+
+    private val _activeDevice = MutableStateFlow<ActiveOutputDevice?>(null)
+    val activeDevice: StateFlow<ActiveOutputDevice?> = _activeDevice.asStateFlow()
+
+    private val _deviceProfiles = MutableStateFlow(load<Map<String, EqSettings>>("device_profiles") ?: emptyMap())
+    val deviceProfiles: StateFlow<Map<String, EqSettings>> = _deviceProfiles.asStateFlow()
+
+    private var defaultEq: EqSettings = _eq.value
+
     init {
         migrateLegacyEqualizer()
+        defaultEq = _eq.value
         pushEq()
     }
 
     fun updateEq(transform: (EqSettings) -> EqSettings) {
         _eq.update(transform)
+        val updated = _eq.value
+        if (_deviceAutoSwitch.value) {
+            _activeDevice.value?.let { device ->
+                val key = profileKeyFor(device)
+                _deviceProfiles.update { it + (key to updated) }
+            }
+        } else {
+            defaultEq = updated
+        }
         pushEq()
         scheduleSave()
     }
+
+    fun setDeviceAutoSwitch(enabled: Boolean) {
+        if (_deviceAutoSwitch.value == enabled) return
+        _deviceAutoSwitch.value = enabled
+        prefs.edit { putBoolean("device_auto_switch", enabled) }
+        val device = _activeDevice.value
+        if (enabled && device != null) {
+            val key = profileKeyFor(device)
+            val existing = _deviceProfiles.value[key]
+            if (existing != null) {
+                _eq.value = existing
+                pushEq()
+            } else {
+                _deviceProfiles.update { it + (key to _eq.value) }
+                scheduleSave()
+            }
+        } else if (!enabled) {
+            defaultEq = _eq.value
+            scheduleSave()
+        }
+    }
+
+    fun onActiveOutputDeviceChanged(device: ActiveOutputDevice) {
+        if (_activeDevice.value == device) return
+        _activeDevice.value = device
+        if (!_deviceAutoSwitch.value) return
+        val key = profileKeyFor(device)
+        val target = _deviceProfiles.value[key] ?: defaultEq
+        if (_eq.value != target) {
+            _eq.value = target
+            pushEq()
+        }
+    }
+
+    fun clearDeviceProfile(key: String) {
+        _deviceProfiles.update { it - key }
+        val activeKey = _activeDevice.value?.let(::profileKeyFor)
+        if (_deviceAutoSwitch.value && activeKey == key) {
+            _eq.value = defaultEq
+            pushEq()
+        }
+        scheduleSave()
+    }
+
+    fun profileKeyFor(device: ActiveOutputDevice): String =
+        if (device.type.isProduct) {
+            "${device.type.name}:${device.name.trim().lowercase()}"
+        } else {
+            device.type.name
+        }
 
     fun savePreset(name: String) {
         val current = _eq.value
@@ -108,10 +182,14 @@ class EqualizerStore @Inject constructor(
         saveJob = scope.launch {
             delay(400)
             prefs.edit {
-                putString("eq", json.encodeToString(EqSettings.serializer(), _eq.value))
+                putString("eq", json.encodeToString(EqSettings.serializer(), if (_deviceAutoSwitch.value) defaultEq else _eq.value))
                 putString(
                     "presets",
                     json.encodeToString(kotlinx.serialization.builtins.ListSerializer(EqPreset.serializer()), _presets.value),
+                )
+                putString(
+                    "device_profiles",
+                    json.encodeToString(MapSerializer(String.serializer(), EqSettings.serializer()), _deviceProfiles.value),
                 )
             }
         }

@@ -386,6 +386,9 @@ class MusicService :
     @Inject
     lateinit var radioBrowserApi: moe.rgsekai.sekaitune.radio.RadioBrowserApi
 
+    @Inject
+    lateinit var equalizerStore: moe.rgsekai.sekaitune.eq.EqualizerStore
+
     @Volatile
     private var pendingRestoredRadioStation: moe.rgsekai.sekaitune.radio.PersistedRadioStation? = null
 
@@ -1379,6 +1382,7 @@ class MusicService :
         audioDeviceCallbackRegistered = true
         lastAudioOutputDeviceSignature = currentAudioOutputDeviceSignature()
         audioOutputResolver.refresh()
+        equalizerStore.onActiveOutputDeviceChanged(audioOutputResolver.activeAudioDevice.value)
         setMediaNotificationProvider(
             SekaiTuneMediaNotificationProvider(this, R.drawable.small_icon),
         )
@@ -2038,6 +2042,7 @@ class MusicService :
         if (outputSignature == lastAudioOutputDeviceSignature) return
         lastAudioOutputDeviceSignature = outputSignature
         audioOutputResolver.refresh()
+        equalizerStore.onActiveOutputDeviceChanged(audioOutputResolver.activeAudioDevice.value)
         updateSpatialAudioState()
         cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
         player.setAudioAttributes(playbackAudioAttributes(), false)

@@ -48,6 +48,21 @@ class EqualizerViewModel @Inject constructor(
 
     val eq = store.eq
     val presets = store.presets
+    val deviceAutoSwitch = store.deviceAutoSwitch
+    val activeDevice = store.activeDevice
+    val deviceProfiles = store.deviceProfiles
+
+    fun setDeviceAutoSwitch(enabled: Boolean) = store.setDeviceAutoSwitch(enabled)
+
+    fun clearActiveDeviceProfile() {
+        val device = activeDevice.value ?: return
+        store.clearDeviceProfile(store.profileKeyFor(device))
+    }
+
+    fun hasSavedProfileForActiveDevice(): Boolean {
+        val device = activeDevice.value ?: return false
+        return store.deviceProfiles.value.containsKey(store.profileKeyFor(device))
+    }
 
     fun setEnabled(enabled: Boolean) = store.updateEq { it.copy(enabled = enabled) }
 

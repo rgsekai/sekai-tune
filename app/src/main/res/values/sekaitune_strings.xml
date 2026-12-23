@@ -1185,6 +1185,10 @@
         <item quantity="one">Every %d day</item>
         <item quantity="other">Every %d days</item>
     </plurals>
+    <string name="eq_device_profiles_title">Auto-switch by output device</string>
+    <string name="eq_device_profiles_active">Active output: %s</string>
+    <string name="eq_device_profiles_off">Remember separate EQ settings for Bluetooth, headphones, USB, and speaker</string>
+    <string name="eq_device_profiles_reset">Reset profile for %s</string>
 </resources>
 
 

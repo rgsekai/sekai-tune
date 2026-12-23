@@ -76,6 +76,9 @@ fun EqualizerScreen(
 ) {
     val eq by viewModel.eq.collectAsState()
     val presets by viewModel.presets.collectAsState()
+    val deviceAutoSwitch by viewModel.deviceAutoSwitch.collectAsState()
+    val activeDevice by viewModel.activeDevice.collectAsState()
+    val deviceProfiles by viewModel.deviceProfiles.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedNode by rememberSaveable { mutableIntStateOf(0) }
     var savingPreset by remember { mutableStateOf(false) }
@@ -207,7 +210,14 @@ fun EqualizerScreen(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                Output(eq = eq, headroom = viewModel.autoHeadroom(eq), viewModel = viewModel)
+                Output(
+                    eq = eq,
+                    headroom = viewModel.autoHeadroom(eq),
+                    deviceAutoSwitch = deviceAutoSwitch,
+                    activeDeviceName = activeDevice?.name,
+                    hasDeviceProfile = activeDevice?.let { deviceProfiles.containsKey(viewModel.store.profileKeyFor(it)) } == true,
+                    viewModel = viewModel,
+                )
             }
             Spacer(Modifier.height(120.dp))
         }
@@ -316,7 +326,14 @@ private fun Presets(
 }
 
 @Composable
-private fun Output(eq: EqSettings, headroom: Double, viewModel: EqualizerViewModel) {
+private fun Output(
+    eq: EqSettings,
+    headroom: Double,
+    deviceAutoSwitch: Boolean,
+    activeDeviceName: String?,
+    hasDeviceProfile: Boolean,
+    viewModel: EqualizerViewModel,
+) {
     EqSectionLabel(stringResource(R.string.eq_output_section))
     EqCard(padding = 16.dp) {
         EqSlider(
@@ -336,6 +353,25 @@ private fun Output(eq: EqSettings, headroom: Double, viewModel: EqualizerViewMod
             checked = eq.autoPreamp,
             onCheckedChange = viewModel::setAutoPreamp,
         )
+        Spacer(Modifier.height(6.dp))
+        EqToggleRow(
+            title = stringResource(R.string.eq_device_profiles_title),
+            subtitle = if (deviceAutoSwitch && !activeDeviceName.isNullOrBlank()) {
+                stringResource(R.string.eq_device_profiles_active, activeDeviceName)
+            } else {
+                stringResource(R.string.eq_device_profiles_off)
+            },
+            checked = deviceAutoSwitch,
+            onCheckedChange = viewModel::setDeviceAutoSwitch,
+        )
+        if (deviceAutoSwitch && hasDeviceProfile && !activeDeviceName.isNullOrBlank()) {
+            Spacer(Modifier.height(6.dp))
+            EqTextAction(
+                label = stringResource(R.string.eq_device_profiles_reset, activeDeviceName),
+                icon = R.drawable.refresh,
+                onClick = viewModel::clearActiveDeviceProfile,
+            )
+        }
     }
 }
 
