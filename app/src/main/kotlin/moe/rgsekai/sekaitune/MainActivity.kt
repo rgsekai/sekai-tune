@@ -247,6 +247,8 @@ import moe.rgsekai.sekaitune.constants.LiquidGlassSurfaceTintColorKey
 import moe.rgsekai.sekaitune.constants.LiquidGlassTextColorKey
 import moe.rgsekai.sekaitune.constants.LiquidGlassVibrancyKey
 import moe.rgsekai.sekaitune.constants.MiniPlayerBottomSpacing
+import moe.rgsekai.sekaitune.constants.NavbarStyle
+import moe.rgsekai.sekaitune.constants.NavbarStyleKey
 import moe.rgsekai.sekaitune.constants.MiniPlayerHeight
 import moe.rgsekai.sekaitune.constants.MiniPlayerLastAnchorKey
 import moe.rgsekai.sekaitune.constants.NavigationBarAnimationSpec
@@ -1063,7 +1065,12 @@ class MainActivity : ComponentActivity() {
                             0.dp
                         }
 
-                    val floatingBarsBottomPadding = FloatingToolbarBottomPadding
+                    val (navbarStyle) = rememberEnumPreference(
+                        key = NavbarStyleKey,
+                        defaultValue = NavbarStyle.DEFAULT,
+                    )
+                    val floatingBarsBottomPadding =
+                        if (navbarStyle == NavbarStyle.DEFAULT) FloatingToolbarBottomPadding else 0.dp
                     val navVisibleHeight = FloatingToolbarHeight
 
                     val bottomNavigationBarHeight by animateDpAsState(
@@ -2395,14 +2402,26 @@ class MainActivity : ComponentActivity() {
                                             FloatingNavigationToolbar(
                                                 items = navigationItems,
                                                 pureBlack = pureBlack,
+                                                navbarStyle = navbarStyle,
+                                                bottomInset = bottomInset,
                                                 modifier =
                                                     Modifier
                                                         .align(Alignment.BottomCenter)
-                                                        .padding(
-                                                            start = FloatingToolbarHorizontalPadding,
-                                                            end = FloatingToolbarHorizontalPadding,
-                                                            bottom = bottomInset + floatingBarsBottomPadding,
-                                                        ).height(navVisibleHeight),
+                                                        .then(
+                                                            if (navbarStyle == NavbarStyle.DEFAULT) {
+                                                                Modifier
+                                                                    .padding(
+                                                                        start = FloatingToolbarHorizontalPadding,
+                                                                        end = FloatingToolbarHorizontalPadding,
+                                                                        bottom = bottomInset + floatingBarsBottomPadding,
+                                                                    )
+                                                                    .height(navVisibleHeight)
+                                                            } else {
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .height(navVisibleHeight + bottomInset)
+                                                            },
+                                                        ),
                                                 onShuffleClick = null,
                                                 shuffleIconRes = null,
                                                 shuffleContentDescription = "",

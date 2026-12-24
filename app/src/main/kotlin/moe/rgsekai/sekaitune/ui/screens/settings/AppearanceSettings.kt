@@ -85,6 +85,8 @@ import moe.rgsekai.sekaitune.constants.GridItemSize
 import moe.rgsekai.sekaitune.constants.GridItemsSizeKey
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyle
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyleKey
+import moe.rgsekai.sekaitune.constants.NavbarStyle
+import moe.rgsekai.sekaitune.constants.NavbarStyleKey
 import moe.rgsekai.sekaitune.constants.ThemeBackdropMode
 import moe.rgsekai.sekaitune.constants.ThemeBackdropModeKey
 import moe.rgsekai.sekaitune.constants.ThemeBackdropBlurEnabledKey
@@ -292,6 +294,24 @@ fun AppearanceSettings(navController: NavController) {
                             )
                         },
                         onClick = { navController.navigate(route = "settings/appearance/icon") },
+                    )
+                }
+
+                item {
+                    val (navbarStyle) = rememberEnumPreference(
+                        key = NavbarStyleKey,
+                        defaultValue = NavbarStyle.DEFAULT,
+                    )
+                    val navbarStyleLabel = when (navbarStyle) {
+                        NavbarStyle.DEFAULT -> stringResource(R.string.navbar_style_default)
+                        NavbarStyle.EDGE_TO_EDGE -> stringResource(R.string.navbar_style_edge_to_edge)
+                        NavbarStyle.GRADIENT -> stringResource(R.string.navbar_style_gradient)
+                    }
+                    PreferenceEntry(
+                        title = { Text(stringResource(R.string.navbar_style)) },
+                        description = navbarStyleLabel,
+                        icon = { Icon(painterResource(R.drawable.nav_bar), null) },
+                        onClick = { navController.navigate("settings/appearance/navbar_style") },
                     )
                 }
             }

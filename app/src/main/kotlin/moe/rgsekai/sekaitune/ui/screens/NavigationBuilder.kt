@@ -67,6 +67,7 @@ import moe.rgsekai.sekaitune.ui.screens.settings.ContentSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.DebugSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.GlassEffectSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.IconScreen
+import moe.rgsekai.sekaitune.ui.screens.settings.NavbarStyleSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.IntegrationsScreen
 import moe.rgsekai.sekaitune.ui.screens.settings.InternetSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.LogcatScreen
@@ -398,6 +399,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/appearance/icon") {
         IconScreen(navController)
+    }
+    composable("settings/appearance/navbar_style") {
+        NavbarStyleSettings(navController)
     }
     composable("settings/appearance/lyrics_animations") {
         LyricsAnimationSettings(navController)

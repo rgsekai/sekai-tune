@@ -445,6 +445,17 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
+                id = "sub_navbar_style",
+                title = "Navbar style",
+                subtitle = "Choose default, edge-to-edge, or translucent gradient navigation bar",
+                category = appearanceCategory,
+                iconRes = R.drawable.nav_bar,
+                route = "settings/appearance/navbar_style",
+                keywords = listOf("navbar", "navigation bar", "bottom bar", "edge to edge", "gradient", "floating"),
+            ),
+        )
+        add(
+            SettingsSearchEntry(
                 id = "sub_swipe_to_skip",
                 title = "Swipe thumbnail to skip",
                 subtitle = "Swipe player artwork left or right to skip tracks",

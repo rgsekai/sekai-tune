@@ -148,6 +148,14 @@ val ThemeBackdropBlurStrengthKey = intPreferencesKey("themeBackdropBlurStrength"
 val MiniPlayerLastAnchorKey = intPreferencesKey("miniPlayerLastAnchor")
 val MiniPlayerBackgroundStyleKey = stringPreferencesKey("miniPlayerBackgroundStyle")
 
+enum class NavbarStyle {
+    DEFAULT,
+    EDGE_TO_EDGE,
+    GRADIENT,
+}
+
+val NavbarStyleKey = stringPreferencesKey("navbarStyle")
+
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"
 
 enum class AppFontPreference {

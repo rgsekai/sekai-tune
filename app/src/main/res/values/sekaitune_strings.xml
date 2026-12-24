@@ -1189,6 +1189,15 @@
     <string name="eq_device_profiles_active">Active output: %s</string>
     <string name="eq_device_profiles_off">Remember separate EQ settings for Bluetooth, headphones, USB, and speaker</string>
     <string name="eq_device_profiles_reset">Reset profile for %s</string>
+    <string name="navbar_style">Navbar style</string>
+    <string name="navbar_style_desc">Choose the bottom navigation bar layout and style</string>
+    <string name="navbar_style_preview">Preview</string>
+    <string name="navbar_style_default">Default</string>
+    <string name="navbar_style_default_desc">Floating pill bar with a detached search button</string>
+    <string name="navbar_style_edge_to_edge">Edge to edge</string>
+    <string name="navbar_style_edge_to_edge_desc">Full-width docked bar without a floating perimeter</string>
+    <string name="navbar_style_gradient">Translucent gradient</string>
+    <string name="navbar_style_gradient_desc">Borderless edge-to-edge bar with a smooth bottom fade</string>
 </resources>
 
 

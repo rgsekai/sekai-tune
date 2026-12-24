@@ -77,10 +77,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.constants.NavbarStyle
 import moe.rgsekai.sekaitune.ui.screens.Screens
 import java.util.Random
 import kotlin.math.abs
@@ -110,6 +112,8 @@ fun FloatingNavigationToolbar(
     items: List<Screens>,
     pureBlack: Boolean,
     modifier: Modifier = Modifier,
+    navbarStyle: NavbarStyle = NavbarStyle.DEFAULT,
+    bottomInset: Dp = 0.dp,
     onShuffleClick: (() -> Unit)? = null,
     shuffleIconRes: Int? = null,
     shuffleContentDescription: String = "",
@@ -121,6 +125,19 @@ fun FloatingNavigationToolbar(
     onItemClick: (Screens, Boolean) -> Unit,
     onSearchItemDoubleClick: (() -> Unit)? = null,
 ) {
+    if (navbarStyle != NavbarStyle.DEFAULT) {
+        FullWidthNavigationBar(
+            items = items,
+            pureBlack = pureBlack,
+            navbarStyle = navbarStyle,
+            bottomInset = bottomInset,
+            isSelected = isSelected,
+            onItemClick = onItemClick,
+            onSearchItemDoubleClick = onSearchItemDoubleClick,
+            modifier = modifier,
+        )
+        return
+    }
     val isLight = isLightPalette(pureBlack)
     val glassConfig = LocalGlassEffectConfig.current
     val useGlass = glassConfig.isEnabledFor(GlassComponent.NAV_BAR) && isGlassSupported()
@@ -666,4 +683,200 @@ private fun floatingToolbarMenuIconContainerColor(pureBlack: Boolean): Color =
 @Composable
 private fun floatingToolbarMenuIconContentColor(pureBlack: Boolean): Color =
     if (pureBlack) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
+
+@Composable
+private fun FullWidthNavigationBar(
+    items: List<Screens>,
+    pureBlack: Boolean,
+    navbarStyle: NavbarStyle,
+    bottomInset: Dp,
+    isSelected: (Screens) -> Boolean,
+    onItemClick: (Screens, Boolean) -> Unit,
+    onSearchItemDoubleClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val isLight = isLightPalette(pureBlack)
+    val glassConfig = LocalGlassEffectConfig.current
+    val useGlass = navbarStyle == NavbarStyle.EDGE_TO_EDGE && glassConfig.isEnabledFor(GlassComponent.NAV_BAR) && isGlassSupported()
+    val isGradient = navbarStyle == NavbarStyle.GRADIENT
+
+    val glassTextColor = if (glassConfig.textColor.isSpecified) {
+        glassConfig.textColor
+    } else {
+        if (isLight) Color.Black else Color.White
+    }
+
+    val currentSelectedScreen = items.firstOrNull { isSelected(it) }
+    var optimisticScreen by remember { mutableStateOf<Screens?>(null) }
+    LaunchedEffect(currentSelectedScreen) {
+        optimisticScreen = null
+    }
+    val activeScreen = optimisticScreen ?: currentSelectedScreen
+
+    val gradientBaseColor = when {
+        pureBlack -> Color.Black
+        isLight -> MaterialTheme.colorScheme.surface
+        else -> Color(0xFF0A0A0C)
+    }
+    val gradientBrush = remember(gradientBaseColor) {
+        Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            0.28f to gradientBaseColor.copy(alpha = 0.68f),
+            0.65f to gradientBaseColor.copy(alpha = 0.92f),
+            1.0f to gradientBaseColor.copy(alpha = 0.98f),
+        )
+    }
+
+    val backgroundModifier = when {
+        isGradient -> Modifier.background(gradientBrush)
+        useGlass -> {
+            val shape = androidx.compose.ui.graphics.RectangleShape
+            Modifier
+                .liquidGlass(
+                    config = glassConfig,
+                    shape = shape,
+                    applyEdgeEffects = false,
+                )
+                .drawBehind {
+                    drawRect(FrostedGrain.brush)
+                }
+        }
+        else -> {
+            val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+            Modifier.background(containerColor)
+        }
+    }
+
+    val dividerColor = if (isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.08f)
+    val haptic = LocalHapticFeedback.current
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(backgroundModifier)
+            .then(
+                if (!isGradient) {
+                    Modifier.drawBehind {
+                        drawLine(
+                            color = dividerColor,
+                            start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                            end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .padding(bottom = bottomInset),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            items.forEach { screen ->
+                val selected = screen == activeScreen
+                val interactionSource = remember { MutableInteractionSource() }
+                val isPressed by interactionSource.collectIsPressedAsState()
+                val pressScale by animateFloatAsState(
+                    targetValue = if (isPressed) 0.93f else 1f,
+                    animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
+                    label = "fullWidthTabPress",
+                )
+                val glyphScale by animateFloatAsState(
+                    targetValue = if (selected) 1.06f else 1f,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 320f),
+                    label = "fullWidthTabGlyph",
+                )
+
+                val itemContentColor = when {
+                    isGradient -> {
+                        val base = if (isLight) Color.Black else Color.White
+                        if (selected) base else base.copy(alpha = 0.62f)
+                    }
+                    useGlass -> {
+                        if (selected) glassTextColor else glassTextColor.copy(alpha = 0.72f)
+                    }
+                    selected -> floatingToolbarSelectedItemContentColor(pureBlack)
+                    else -> floatingToolbarItemContentColor(pureBlack)
+                }
+
+                val pillBgColor = if (!isGradient && selected) {
+                    if (useGlass) {
+                        glassTextColor.copy(alpha = if (isLight) 0.10f else 0.16f)
+                    } else {
+                        floatingToolbarSelectedItemContainerColor(pureBlack)
+                    }
+                } else {
+                    Color.Transparent
+                }
+
+                val labelText = if (screen == Screens.NewRelease) "New" else stringResource(screen.titleId)
+                val density = LocalDensity.current
+                val clampedFontSize = remember(density.fontScale) {
+                    val cappedScale = density.fontScale.coerceAtMost(1.15f)
+                    (11f * (cappedScale / density.fontScale.coerceAtLeast(1f))).sp
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .scale(pressScale)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(pillBgColor)
+                        .combinedClickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                optimisticScreen = screen
+                                onItemClick(screen, selected)
+                            },
+                            onDoubleClick = if (screen == Screens.Search && onSearchItemDoubleClick != null) {
+                                {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSearchItemDoubleClick()
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                        .semantics { this.selected = selected }
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(if (selected) screen.iconIdActive else screen.iconIdInactive),
+                        contentDescription = labelText,
+                        tint = itemContentColor,
+                        modifier = Modifier
+                            .size(23.dp)
+                            .graphicsLayer {
+                                scaleX = glyphScale
+                                scaleY = glyphScale
+                            },
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = labelText,
+                        color = itemContentColor,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = clampedFontSize,
+                        lineHeight = 13.sp,
+                        letterSpacing = 0.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
 
