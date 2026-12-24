@@ -306,7 +306,7 @@ jobs:
           echo "device_cap=$DEVICE_CAP" >> "$GITHUB_OUTPUT"
           echo "abi_cap=$ABI_CAP" >> "$GITHUB_OUTPUT"
           echo "gradle_task=assemble${DISTRIBUTION_CAP}${DEVICE_CAP}${ABI_CAP}Release" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=app-${DISTRIBUTION}-${DEVICE}-${ABI}-release" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=SekaiTune-${DISTRIBUTION}-${DEVICE}-${ABI}-release" >> "$GITHUB_OUTPUT"
           echo "apk_name=SekaiTune-${DISTRIBUTION}-${DEVICE}-${ABI}-release.apk" >> "$GITHUB_OUTPUT"
  
       - name: Verify Relay Service API Key Secret
@@ -497,8 +497,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PAT }}
         run: |
-          MOBILE_UNIVERSAL_APK=$(find downloaded_artifacts/app-gms-mobile-universal-release -name "*.apk" | head -n 1)
-          OTHER_APKS=$(find downloaded_artifacts -path "*/app-*-release/*.apk" ! -path "*/app-gms-mobile-universal-release/*")
+          MOBILE_UNIVERSAL_APK=$(find downloaded_artifacts/SekaiTune-gms-mobile-universal-release -name "*.apk" | head -n 1)
+          OTHER_APKS=$(find downloaded_artifacts -path "*/SekaiTune-*-release/*.apk" ! -path "*/SekaiTune-gms-mobile-universal-release/*")
 
           cat > release_notes.md <<EOF
           ${{ steps.build_changelog.outputs.changelog }}
@@ -527,7 +527,7 @@ jobs:
         if: needs.build.result == 'success'
         uses: actions/download-artifact@v8
         with:
-          pattern: app-*-release
+          pattern: SekaiTune-*-release
           path: downloaded_artifacts
 
       - name: Upload APKs to VirusTotal
