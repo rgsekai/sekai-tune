@@ -349,7 +349,10 @@ private fun ToolbarItemsContainer(
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    val currentSelectedScreen = items.firstOrNull { isSelected(it) }
+    val orderedItems = remember(items) {
+        items.filterNot { it == Screens.Search } + items.filter { it == Screens.Search }
+    }
+    val currentSelectedScreen = orderedItems.firstOrNull { isSelected(it) }
     var optimisticScreen by remember { mutableStateOf<Screens?>(null) }
 
     LaunchedEffect(currentSelectedScreen) {
@@ -706,7 +709,10 @@ private fun FullWidthNavigationBar(
         if (isLight) Color.Black else Color.White
     }
 
-    val currentSelectedScreen = items.firstOrNull { isSelected(it) }
+    val orderedItems = remember(items) {
+        items.filterNot { it == Screens.Search } + items.filter { it == Screens.Search }
+    }
+    val currentSelectedScreen = orderedItems.firstOrNull { isSelected(it) }
     var optimisticScreen by remember { mutableStateOf<Screens?>(null) }
     LaunchedEffect(currentSelectedScreen) {
         optimisticScreen = null
@@ -778,7 +784,7 @@ private fun FullWidthNavigationBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            items.forEach { screen ->
+            orderedItems.forEach { screen ->
                 val selected = screen == activeScreen
                 val interactionSource = remember { MutableInteractionSource() }
                 val isPressed by interactionSource.collectIsPressedAsState()
