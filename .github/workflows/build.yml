@@ -99,7 +99,7 @@ jobs:
           echo "abi_cap=$ABI_CAP" >> "$GITHUB_OUTPUT"
           echo "gradle_task=assemble${DISTRIBUTION_CAP}${DEVICE_CAP}${ABI_CAP}Release" >> "$GITHUB_OUTPUT"
           echo "artifact_name=app-${DISTRIBUTION}-${DEVICE}-${ABI}-release" >> "$GITHUB_OUTPUT"
-          echo "apk_name=app-${DISTRIBUTION}-${DEVICE}-${ABI}-release.apk" >> "$GITHUB_OUTPUT"
+          echo "apk_name=SekaiTune-${DISTRIBUTION}-${DEVICE}-${ABI}-release.apk" >> "$GITHUB_OUTPUT"
 
       - name: Resolve build hash
         id: build_hash
@@ -272,87 +272,12 @@ jobs:
           python ./.github/workflows/deploy_artifacts.py
         continue-on-error: true
 
-  build_debug:
-    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: true
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Set Up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-cleanup: on-success
-          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
-
-      - name: Create google-services.json
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Resolve build hash
-        id: build_hash
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_REF}" = "refs/heads/dev" ]; then
-            echo "value=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Verify Relay Service API Key Secret
-        env:
-          RELAY_SERVICE_API_KEY: ${{ secrets.RELAY_SERVICE_API_KEY }}
-        run: |
-          if [ -z "$RELAY_SERVICE_API_KEY" ]; then
-            echo "RELAY_SERVICE_API_KEY secret is missing"
-            exit 1
-          fi
-
-      - name: Build Debug APK
-        run: ./gradlew assembleGmsMobileArm64Debug
-        env:
-          PULL_REQUEST: 'false'
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          NIGHTLY_BUILD_HASH: ${{ steps.build_hash.outputs.value }}
-          RELAY_SERVICE_URL: https://sekai-tune.onrender.com
-          RELAY_SERVICE_API_KEY: ${{ secrets.RELAY_SERVICE_API_KEY }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          LIBREFM_API_KEY: ${{ secrets.LIBREFM_API_KEY }}
-          LIBREFM_SECRET: ${{ secrets.LIBREFM_SECRET }}
-          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-gms-mobile-arm64-debug
-          path: |
-            app/build/outputs/apk/mobile/arm64/debug/*.apk
-            app/build/outputs/apk/gmsMobileArm64/debug/*.apk
-            app/build/outputs/apk/gms/mobile/arm64/debug/*.apk
-            app/build/outputs/apk/mobileArm64/debug/*.apk
-
   notifyUser:
     name: Notify referenced issues
     if: github.ref == 'refs/heads/dev' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
     needs:
       - build
       - aggregateAndSend
-      - build_debug
     uses: ./.github/workflows/notify_user.yml
     permissions:
       issues: write
@@ -362,7 +287,7 @@ jobs:
 
   notify-slack:
     name: Notify Slack on Build Status
-    needs: [build, aggregateAndSend, build_debug]
+    needs: [build, aggregateAndSend]
     if: always() && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
     runs-on: ubuntu-latest
     steps:
@@ -373,7 +298,6 @@ jobs:
           CI_NOTIFY_KEY: ${{ secrets.CI_NOTIFY_KEY }}
           BUILD_RES: ${{ needs.build.result }}
           TG_RES: ${{ needs.aggregateAndSend.result }}
-          DEBUG_RES: ${{ needs.build_debug.result }}
           REPO: ${{ github.repository }}
           REF: ${{ github.ref_name }}
           ACTOR: ${{ github.actor }}
@@ -386,12 +310,12 @@ jobs:
           ci_notify_key = os.environ.get("CI_NOTIFY_KEY", "").strip()
           if not slack_webhook and not discord_webhook and not ci_notify_key:
               sys.exit(0)
-          failed = any(os.environ.get(k) == "failure" for k in ("BUILD_RES", "TG_RES", "DEBUG_RES"))
+          failed = any(os.environ.get(k) == "failure" for k in ("BUILD_RES", "TG_RES"))
           status = "FAILED" if failed else "PASSED"
           text = (
               f"*[Sekai Tune] Build APKs {status} ({os.environ.get('REF')})*\n"
               f"Actor: {os.environ.get('ACTOR')}\n"
-              f"Release APK: `{os.environ.get('BUILD_RES')}` | Telegram: `{os.environ.get('TG_RES')}` | Debug APK: `{os.environ.get('DEBUG_RES')}`\n"
+              f"Release APK: `{os.environ.get('BUILD_RES')}` | Telegram: `{os.environ.get('TG_RES')}`\n"
               f"Run: {os.environ.get('RUN_URL')}"
           )
           if slack_webhook:
