@@ -8290,6 +8290,23 @@ class MusicService :
             }
         }
 
+        if (
+            !isLocalMedia &&
+            !isFullyDownloadedMedia &&
+            (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT || error.isRequestTimeout())
+        ) {
+            val failedUrl = playbackUrlCache[currentMediaId]?.url
+            invalidateStreamCachesForRetry(currentMediaId, failedUrl)
+            if (playbackStreamRecoveryTracker.registerRetryAttempt(currentMediaId)) {
+                Timber.tag("MusicService").i(
+                    "Retrying playback for %s after stream connection timeout",
+                    currentMediaId,
+                )
+                player.prepare()
+                return
+            }
+        }
+
         if (dataStore.get(AutoSkipNextOnErrorKey, false)) {
             skipOnError()
         } else {
@@ -8432,8 +8449,24 @@ class MusicService :
                 context = this@MusicService,
                 cachedFactory = cachedFactory,
                 directFactory = directFactory,
+                onStreamTimeout = { mediaId ->
+                    invalidateStreamCachesForRetry(mediaId, playbackUrlCache[mediaId]?.url)
+                },
             )
         }
+    }
+
+    private fun invalidateStreamCachesForRetry(
+        mediaId: String,
+        failedUrl: String? = null,
+    ) {
+        playbackUrlCache.remove(mediaId)
+        if (::resolveAudioStreamUseCase.isInitialized) {
+            resolveAudioStreamUseCase.invalidate(mediaId)
+            failedUrl?.let(resolveAudioStreamUseCase::invalidateUrl)
+        }
+        YTPlayerUtils.invalidateCachedStreamUrls(mediaId)
+        runCatching { mediaOkHttpClient.connectionPool.evictAll() }
     }
 
     private fun resolveMediaItemForCast(mediaItem: MediaItem): MediaItem {
@@ -8914,6 +8947,7 @@ class MusicService :
         private val context: Context,
         private val cachedFactory: DataSource.Factory,
         private val directFactory: DataSource.Factory,
+        private val onStreamTimeout: ((String) -> Unit)? = null,
     ) : DataSource {
         private val transferListeners = mutableListOf<TransferListener>()
         private var delegate: DataSource? = null
@@ -8951,7 +8985,16 @@ class MusicService :
                 } catch (e: Exception) {
                     lastException = e
                     runCatching { selectedDataSource.close() }
-                    Timber.tag("MusicService").w(e, "Standard DataSource open failed for candidate %s, trying direct stream fallback...", candidate.uri)
+                    val isContentUri = candidate.uri.scheme?.lowercase(Locale.US) == "content"
+                    if (!isLocalContent && !isRadioStream && with(PlaybackServiceHelpers) { e.isRequestTimeout() }) {
+                        val mediaId = candidate.key?.takeIf { it.isNotBlank() } ?: candidate.uri.toString()
+                        Timber.tag("MusicService").w(e, "Stream DataSource open timed out for %s; invalidating cached stream URL", mediaId)
+                        onStreamTimeout?.invoke(mediaId)
+                    } else if (isContentUri) {
+                        Timber.tag("MusicService").w(e, "Standard DataSource open failed for candidate %s, trying direct stream fallback...", candidate.uri)
+                    } else {
+                        Timber.tag("MusicService").w(e, "Standard DataSource open failed for candidate %s", candidate.uri)
+                    }
                 }
 
                 // For content:// URIs, try DirectContentStreamDataSource
