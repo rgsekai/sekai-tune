@@ -84,16 +84,17 @@ def generate_with_ai(
     prompt = (
         f"Write clean, user-friendly GitHub Release notes for Sekai Tune v{version} (an Android music player app).\n"
         "Rules:\n"
-        "- Do NOT include raw commit messages, commit hashes, PR numbers, or '@author' handles.\n"
+        "- Do NOT copy raw commit messages, commit hashes, PR numbers, or '@author' handles.\n"
+        "- Rewrite every change into clear, human-readable explanations of what changed for the user.\n"
         "- Group changes into concise sections only when non-empty:\n"
-        "  - `### ✨ What's New` (new features and user-visible improvements)\n"
-        "  - `### 🐛 Fixes & Improvements` (bug fixes, playback/UI polish, performance)\n"
+        "  - `### ✨ What's New` (new features and user-visible improvements; use nested sub-bullets when a feature has multiple modes/options)\n"
+        "  - `### 🐛 Fixes & Improvements` (bug fixes, playback/UI polish, performance, reliability)\n"
         "  - `### 🔧 Build & Packaging` (CI, APK naming, build updates — keep brief)\n"
-        "- Write clear, natural bullet points with bold feature/fix titles.\n"
+        "- Use bold feature/fix titles (e.g. `- **Navbar Style Customization**: Added...`).\n"
         f"- Start with `## Sekai Tune v{version}`.\n"
         + (f"- End with `{compare_line}`.\n" if compare_line else "")
         + "\nChanges since last release:\n"
-        f"{change_lines}\n\nDiff summary:\n{diff_stat[:2000]}"
+        f"{change_lines}\n\nDiff summary:\n{diff_stat[:2500]}"
     )
 
     payload = json.dumps(
