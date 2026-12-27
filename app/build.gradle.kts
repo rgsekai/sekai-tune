@@ -40,8 +40,8 @@ android {
         applicationId = "moe.rgsekai.sekaitune"
         minSdk = 26
         targetSdk = 37
-        versionCode = 25
-        versionName = "3.2.0"
+        versionCode = 26
+        versionName = "3.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
