@@ -552,6 +552,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            RELEASE_NOTES.md
             scripts/send_canary_email.py
             scripts/virustotal_upload.py
 
@@ -608,15 +609,15 @@ jobs:
             echo "reproducibility: ${{ needs.reproducibility.result }}"
             echo "build:           ${{ needs.build.result }}"
             echo "create-release:  ${{ needs.create-release.result }}"
+            if [ -f "${{ runner.temp }}/vt_report.txt" ]; then
+              echo ""
+              cat "${{ runner.temp }}/vt_report.txt"
+            fi
             if [ -n "$RELEASE_NOTES_TEXT" ]; then
               echo ""
               echo "Release Notes:"
               echo "----------------------------------------"
               printf '%s\n' "$RELEASE_NOTES_TEXT"
-            fi
-            if [ -f "${{ runner.temp }}/vt_report.txt" ]; then
-              echo ""
-              cat "${{ runner.temp }}/vt_report.txt"
             fi
           } > "$REPORT_FILE"
 
