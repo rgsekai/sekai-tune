@@ -436,6 +436,8 @@ jobs:
     needs: [check-version, build]
     if: needs.check-version.outputs.version_changed == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      release_notes: ${{ steps.prep_notes.outputs.notes }}
     permissions:
       contents: read
     steps:
@@ -493,16 +495,46 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Prepare Release Notes
+        id: prep_notes
+        env:
+          AUTO_CHANGELOG: ${{ steps.build_changelog.outputs.changelog }}
+        run: |
+          CUSTOM_NOTES=""
+          if [ -s RELEASE_NOTES.md ]; then
+            CUSTOM_NOTES="$(cat RELEASE_NOTES.md)"
+          else
+            COMMIT_BODY="$(git log -1 --format=%b | sed '/^[[:space:]]*$/d' || true)"
+            if [ -n "$COMMIT_BODY" ]; then
+              CUSTOM_NOTES="$COMMIT_BODY"
+            fi
+          fi
+
+          {
+            if [ -n "$CUSTOM_NOTES" ]; then
+              echo "## What's New"
+              echo ""
+              echo "$CUSTOM_NOTES"
+              echo ""
+              echo "---"
+              echo ""
+            fi
+            echo "$AUTO_CHANGELOG"
+          } > release_notes.md
+
+          {
+            echo "notes<<RELEASE_NOTES_EOF"
+            head -c 2500 release_notes.md
+            echo ""
+            echo "RELEASE_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PAT }}
         run: |
           MOBILE_UNIVERSAL_APK=$(find downloaded_artifacts/SekaiTune-gms-mobile-universal-release -name "*.apk" | head -n 1)
           OTHER_APKS=$(find downloaded_artifacts -path "*/SekaiTune-*-release/*.apk" ! -path "*/SekaiTune-gms-mobile-universal-release/*")
-
-          cat > release_notes.md <<EOF
-          ${{ steps.build_changelog.outputs.changelog }}
-          EOF
 
           gh release create "v${{ needs.check-version.outputs.new_version }}" \
             --target "${{ github.sha }}" \
@@ -542,15 +574,21 @@ jobs:
 
       - name: Prepare Release Report
         id: prep
+        env:
+          RELEASE_NOTES_TEXT: ${{ needs.create-release.outputs.release_notes }}
         run: |
           REPORT_FILE="${{ runner.temp }}/release_report.txt"
-          COMMIT_BODY="$(git log -1 --format=%b | sed '/^[[:space:]]*$/d' | head -c 800 || true)"
-          if [ -n "$COMMIT_BODY" ]; then
-            CUSTOM_MSG="$COMMIT_BODY"
-          elif [ "${{ needs.create-release.result }}" = "success" ]; then
-            CUSTOM_MSG="🎉 Sekai Tune v${{ needs.check-version.outputs.new_version }} is now live! Tap below to view the release, VirusTotal scan, and APKs."
+          if [ -s RELEASE_NOTES.md ]; then
+            CUSTOM_MSG="$(head -c 800 RELEASE_NOTES.md)"
           else
-            CUSTOM_MSG="⚠️ Sekai Tune v${{ needs.check-version.outputs.new_version }} release workflow encountered an issue. Check the build logs below."
+            COMMIT_BODY="$(git log -1 --format=%b | sed '/^[[:space:]]*$/d' | head -c 800 || true)"
+            if [ -n "$COMMIT_BODY" ]; then
+              CUSTOM_MSG="$COMMIT_BODY"
+            elif [ "${{ needs.create-release.result }}" = "success" ]; then
+              CUSTOM_MSG="🎉 Sekai Tune v${{ needs.check-version.outputs.new_version }} is now live! Tap below to view the release, VirusTotal scan, and APKs."
+            else
+              CUSTOM_MSG="⚠️ Sekai Tune v${{ needs.check-version.outputs.new_version }} release workflow encountered an issue. Check the build logs below."
+            fi
           fi
           {
             echo "CUSTOM_MSG<<EOF"
@@ -570,6 +608,12 @@ jobs:
             echo "reproducibility: ${{ needs.reproducibility.result }}"
             echo "build:           ${{ needs.build.result }}"
             echo "create-release:  ${{ needs.create-release.result }}"
+            if [ -n "$RELEASE_NOTES_TEXT" ]; then
+              echo ""
+              echo "Release Notes:"
+              echo "----------------------------------------"
+              printf '%s\n' "$RELEASE_NOTES_TEXT"
+            fi
             if [ -f "${{ runner.temp }}/vt_report.txt" ]; then
               echo ""
               cat "${{ runner.temp }}/vt_report.txt"
