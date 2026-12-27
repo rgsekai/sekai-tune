@@ -440,6 +440,7 @@ jobs:
       release_notes: ${{ steps.prep_notes.outputs.notes }}
     permissions:
       contents: read
+      models: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -465,63 +466,16 @@ jobs:
           echo "from_ref=$FROM_REF" >> "$GITHUB_OUTPUT"
           echo "to_ref=${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
-      - name: Build Changelog
-        id: build_changelog
-        uses: mikepenz/release-changelog-builder-action@v6
-        with:
-          mode: "COMMIT"
-          fromTag: ${{ steps.changelog_range.outputs.from_ref }}
-          toTag: ${{ steps.changelog_range.outputs.to_ref }}
-          configurationJson: |
-            {
-              "template": "# Changelog\n\n#{{CHANGELOG}}\n\n<details>\n<summary>Other changes</summary>\n\n#{{UNCATEGORIZED}}\n</details>\n",
-              "pr_template": "- #{{TITLE}} — by @#{{AUTHOR}}",
-              "categories": [
-                { "title": "## Features", "labels": ["feat", "feature"] },
-                { "title": "## Fixes", "labels": ["fix", "bug"] },
-                { "title": "## Performance", "labels": ["perf"] },
-                { "title": "## Refactors", "labels": ["refactor"] },
-                { "title": "## Documentation", "labels": ["docs"] },
-                { "title": "## Build / CI", "labels": ["build", "ci"] }
-              ],
-              "label_extractor": [
-                {
-                  "pattern": "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test){1}(\\([\\w\\-\\.]+\\))?(!)?:\\s+.*$",
-                  "on_property": "title",
-                  "target": "$1"
-                }
-              ]
-            }
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Prepare Release Notes
         id: prep_notes
         env:
-          AUTO_CHANGELOG: ${{ steps.build_changelog.outputs.changelog }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ needs.check-version.outputs.new_version }}
+          FROM_REF: ${{ steps.changelog_range.outputs.from_ref }}
+          TO_REF: ${{ steps.changelog_range.outputs.to_ref }}
+          RELEASE_NOTES_FILE: release_notes.md
         run: |
-          CUSTOM_NOTES=""
-          if [ -s RELEASE_NOTES.md ]; then
-            CUSTOM_NOTES="$(cat RELEASE_NOTES.md)"
-          else
-            COMMIT_BODY="$(git log -1 --format=%b | sed '/^[[:space:]]*$/d' || true)"
-            if [ -n "$COMMIT_BODY" ]; then
-              CUSTOM_NOTES="$COMMIT_BODY"
-            fi
-          fi
-
-          {
-            if [ -n "$CUSTOM_NOTES" ]; then
-              echo "## What's New"
-              echo ""
-              echo "$CUSTOM_NOTES"
-              echo ""
-              echo "---"
-              echo ""
-            fi
-            echo "$AUTO_CHANGELOG"
-          } > release_notes.md
-
+          python3 scripts/generate_release_notes.py
           {
             echo "notes<<RELEASE_NOTES_EOF"
             head -c 2500 release_notes.md
