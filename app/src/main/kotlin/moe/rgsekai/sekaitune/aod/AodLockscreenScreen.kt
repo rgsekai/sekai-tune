@@ -61,10 +61,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -467,6 +469,11 @@ private fun LockScreenSleeve(
 
     val stillHeight = if (tallArtwork) width * 4f / 3f else width
     val stillTop = artTop(cardTop, height, stillHeight)
+    val lyricsScrimAlpha by animateFloatAsState(
+        targetValue = if (lyricsOpen) 1f else 0f,
+        animationSpec = tween(if (lyricsOpen) 340 else 240, easing = FastOutSlowInEasing),
+        label = "lockLyricsScrim",
+    )
 
     Box(Modifier.fillMaxSize()) {
         // Blurred artwork backdrop across the full screen
@@ -480,7 +487,7 @@ private fun LockScreenSleeve(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 58.dp else 28.dp),
+                    .blur(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 64.dp else 32.dp),
             )
             Box(
                 modifier = Modifier
@@ -505,8 +512,9 @@ private fun LockScreenSleeve(
             )
         }
 
-        // Sharp cover artwork (or animated Canvas)
-        if (stillAlpha > 0f && !thumbUrl.isNullOrBlank()) {
+        // Sharp cover artwork (fades out into blurred backdrop when lyrics are open)
+        val foregroundArtAlpha = stillAlpha * (1f - lyricsScrimAlpha)
+        if (foregroundArtAlpha > 0f && !thumbUrl.isNullOrBlank()) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(thumbUrl)
@@ -519,19 +527,26 @@ private fun LockScreenSleeve(
                     .fillMaxWidth()
                     .height(stillHeight)
                     .graphicsLayer {
-                        alpha = stillAlpha
+                        alpha = foregroundArtAlpha
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                     .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION),
             )
         }
 
+        val liveVideoModifier = if (lyricsOpen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(42.dp)
+        } else {
+            Modifier
+        }
         if (ytVideo != null) {
             YouTubeVideoBackground(
                 video = ytVideo,
                 isPlaying = isPlaying,
                 onShowingChange = { shown -> ytVideoShowing = shown },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(liveVideoModifier),
             )
         } else if (videoUrl != null) {
             val clipModifier = if (isSpotifyCanvas) {
@@ -547,7 +562,7 @@ private fun LockScreenSleeve(
                 isPlaying = isPlaying,
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
                 onReady = { clipRendered = true },
-                modifier = clipModifier,
+                modifier = clipModifier.then(liveVideoModifier),
             )
         }
 
@@ -564,18 +579,19 @@ private fun LockScreenSleeve(
                 ),
         )
 
-        // Lyrics blur/dim scrim when lyrics are open
-        val lyricsScrimAlpha by animateFloatAsState(
-            targetValue = if (lyricsOpen) 1f else 0f,
-            animationSpec = tween(if (lyricsOpen) 340 else 240, easing = FastOutSlowInEasing),
-            label = "lockLyricsScrim",
-        )
+        // Dark scrim when lyrics are open so lyrics stand out clearly
         if (lyricsScrimAlpha > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = lyricsScrimAlpha }
-                    .background(Color.Black.copy(alpha = 0.52f)),
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.78f),
+                            0.5f to Color.Black.copy(alpha = 0.68f),
+                            1.0f to Color.Black.copy(alpha = 0.78f),
+                        ),
+                    ),
             )
         }
     }
@@ -654,37 +670,17 @@ private fun LockScreenChrome(
                     exit = fadeOut(tween(180)),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    LyricsContent(
-                        lyricsMode = lyricsMode,
-                        sliderPositionProvider = { null },
-                        lyricsSyncOffset = lyricsSyncOffset,
-                        textColor = Color.White,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = statusTop)
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                val top = LYRICS_FADE_TOP.toPx().coerceAtMost(size.height / 2f)
-                                val bottom = LYRICS_FADE_BOTTOM.toPx().coerceAtMost(size.height / 2f)
-                                val stops = Array(17) { i ->
-                                    val t = i / 16f
-                                    t to Color.Black.copy(alpha = smootherStep(t))
-                                }
-                                drawRect(
-                                    brush = Brush.verticalGradient(colorStops = stops, startY = 0f, endY = top),
-                                    topLeft = Offset.Zero,
-                                    size = Size(size.width, top),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                                drawRect(
-                                    brush = Brush.verticalGradient(colorStops = stops, startY = size.height, endY = size.height - bottom),
-                                    topLeft = Offset(0f, size.height - bottom),
-                                    size = Size(size.width, bottom),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            },
-                    )
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        LyricsContent(
+                            lyricsMode = lyricsMode,
+                            sliderPositionProvider = { null },
+                            lyricsSyncOffset = lyricsSyncOffset,
+                            textColor = Color.White,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = statusTop, start = 12.dp, end = 12.dp),
+                        )
+                    }
                 }
             }
 
