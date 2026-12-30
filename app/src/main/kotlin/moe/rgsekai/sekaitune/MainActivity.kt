@@ -29,8 +29,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rgsekai.sekaitune.constants.AnnouncementDismissedIdKey
+import moe.rgsekai.sekaitune.constants.BouncyOverscrollKey
+import moe.rgsekai.sekaitune.ui.utils.rememberIosOverscrollFactory
 import moe.rgsekai.sekaitune.constants.PollDismissedIdKey
 import moe.rgsekai.sekaitune.constants.PollInstallIdKey
 import moe.rgsekai.sekaitune.constants.UpdateDismissedVersionKey
@@ -1698,7 +1701,12 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                    val bouncyOverscroll by rememberPreference(BouncyOverscrollKey, defaultValue = true)
+                    val defaultOverscrollFactory = LocalOverscrollFactory.current
+                    val iosOverscrollFactory = rememberIosOverscrollFactory()
+
                     CompositionLocalProvider(
+                        LocalOverscrollFactory provides (if (bouncyOverscroll && !disableAnimations) iosOverscrollFactory else defaultOverscrollFactory),
                         LocalHapticFeedback provides customHaptic,
                         LocalAnimationsDisabled provides disableAnimations,
                         LocalDatabase provides database,
