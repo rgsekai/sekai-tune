@@ -505,7 +505,7 @@ private fun HomeContent(
                         }
                     }
 
-                    if ((uiState.isLoading || uiState.isRefreshing) && uiState.homePage == null) {
+                    if ((uiState.isRemoteLoading || uiState.isRefreshing) && uiState.homePage == null) {
                         item(
                             key = "home_pending_remote_row_1",
                             contentType = "loading_bones",

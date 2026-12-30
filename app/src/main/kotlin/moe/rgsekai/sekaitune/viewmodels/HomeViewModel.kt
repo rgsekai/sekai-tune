@@ -23,6 +23,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.auth.SwitchSavedYouTubeAccountUseCase
 import moe.rgsekai.sekaitune.constants.AccountChannelHandleKey
@@ -177,6 +178,7 @@ private data class HomeStateInputs(
                 showTonalBackdrop = preferences.showTonalBackdrop,
                 isRefreshing = isRefreshing,
                 isLoadingMore = isLoadingMore,
+                isRemoteLoading = isLoading,
             ),
         )
     }
