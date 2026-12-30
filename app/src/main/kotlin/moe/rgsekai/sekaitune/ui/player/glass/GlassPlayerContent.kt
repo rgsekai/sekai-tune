@@ -302,7 +302,7 @@ fun GlassPlayerContent(
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
-                    AnimatedVisibility(
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = lyricsOpen && !isPreview,
                         enter = fadeIn(tween(300)),
                         exit = fadeOut(tween(180)),

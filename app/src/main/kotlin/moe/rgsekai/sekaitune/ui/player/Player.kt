@@ -1541,7 +1541,7 @@ fun BottomSheetPlayer(
 
                                 GlassPlayerContent(
                                     data = previewData,
-                                    isLoading = playbackState == Player.STATE_BUFFERING,
+                                    isLoading = playbackState == androidx.media3.common.Player.STATE_BUFFERING,
                                     canSkipNext = canSkipNext,
                                     lyricsOpen = glassLyricsOpen,
                                     lyricsSyncOffset = lyricsSyncOffset,
