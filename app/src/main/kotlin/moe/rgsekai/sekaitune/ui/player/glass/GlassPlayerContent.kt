@@ -9,7 +9,7 @@ package moe.rgsekai.sekaitune.ui.player.glass
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,10 +21,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +38,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -50,6 +50,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -60,27 +61,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -91,6 +88,12 @@ import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
+import moe.rgsekai.sekaitune.ui.component.LocalAppBackdrop
+import moe.rgsekai.sekaitune.ui.component.LocalGlassEffectConfig
+import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.rememberLayerBackdrop
+import moe.rgsekai.sekaitune.ui.component.backdrop.layerBackdrop
+import moe.rgsekai.sekaitune.ui.component.isGlassSupported
+import moe.rgsekai.sekaitune.ui.component.liquidGlass
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
 import moe.rgsekai.sekaitune.ui.player.LyricsContent
@@ -99,20 +102,10 @@ import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import java.util.Locale
+import kotlin.math.abs
 
-private const val ART_FADE_FRACTION = 0.42f
-private const val ART_TOP_FADE_FRACTION = 0.20f
 private val CARD_SHAPE = RoundedCornerShape(30.dp)
-
-private fun smootherStep(t: Float): Float {
-    val x = t.coerceIn(0f, 1f)
-    return x * x * x * (x * (x * 6f - 15f) + 10f)
-}
-
-private fun artTop(cardTop: Dp, screen: Dp, art: Dp): Dp {
-    val centre = if (cardTop > 0.dp) cardTop / 2 else screen / 2
-    return (centre - art / 2).coerceIn(0.dp, (screen - art).coerceAtLeast(0.dp))
-}
+private val ACTION_BUTTON_SIZE = 52.dp
 
 @Composable
 fun GlassPlayerContent(
@@ -137,9 +130,11 @@ fun GlassPlayerContent(
     onMenuClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
     val lyricsMode by rememberEnumPreference(LyricsModeKey, LyricsMode.ENHANCED)
-    var cardTop by remember { mutableStateOf(0.dp) }
+    val glassConfig = LocalGlassEffectConfig.current
+    val useGlassBlur = !isPreview && isGlassSupported()
+    val glassBackdrop = rememberLayerBackdrop()
 
     if (!isPreview) {
         BackHandler(enabled = lyricsOpen) {
@@ -149,7 +144,6 @@ fun GlassPlayerContent(
 
     val videoUrl = (canvasArtwork?.preferredVerticalAnimationUrl ?: canvasArtwork?.preferredAnimationUrl)
         ?.takeIf { it.isNotBlank() }
-    val isSpotifyCanvas = !canvasArtwork?.preferredVerticalAnimationUrl.isNullOrBlank() && videoUrl != null
     var ytVideoShowing by remember(songVideo?.videoId) { mutableStateOf(false) }
     var clipRendered by remember(videoUrl) { mutableStateOf(false) }
     val liveActive = !isPreview && isPlayerExpanded && ((songVideo != null && ytVideoShowing) || (videoUrl != null && clipRendered))
@@ -168,183 +162,270 @@ fun GlassPlayerContent(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .then(
+                if (isPreview) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(canSkipNext) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var dx = 0f
+                            var dy = 0f
+                            var claimedHorizontal = false
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                if (!claimedHorizontal && change.isConsumed) return@awaitEachGesture
+                                val delta = change.positionChangeIgnoreConsumed()
+                                dx += delta.x
+                                dy += delta.y
+                                if (!claimedHorizontal && abs(dx) > touchSlop * 1.8f && abs(dx) > abs(dy) * 1.4f) {
+                                    claimedHorizontal = true
+                                }
+                                if (claimedHorizontal) {
+                                    change.consume()
+                                }
+                            }
+                            if (claimedHorizontal) {
+                                if (dx < -72f && canSkipNext) {
+                                    onNextClick()
+                                } else if (dx > 72f) {
+                                    onPreviousClick()
+                                }
+                            }
+                        }
+                    }
+                },
+            ),
     ) {
-        val width = maxWidth
-        val height = maxHeight
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val stillHeight = width * 4f / 3f
-        val stillTop = artTop(cardTop, height, stillHeight)
 
-        // Blurred backdrop across the entire screen
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(data.artworkModel)
-                .crossfade(true)
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 64.dp else 32.dp),
-        )
+        // Background layer recorded for Liquid Glass card & buttons (crisp unblurred album art / live video)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.28f),
-                        0.55f to Color.Black.copy(alpha = 0.36f),
-                        1.0f to Color.Black.copy(alpha = 0.56f),
-                    ),
-                ),
-        )
-
-        // Sharp cover artwork (fades out into blurred backdrop when lyrics or live video/canvas are active)
-        val foregroundArtAlpha = stillAlpha * (1f - lyricsScrimAlpha)
-        if (foregroundArtAlpha > 0f) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(data.artworkModel)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .offset(y = stillTop)
-                    .fillMaxWidth()
-                    .height(stillHeight)
-                    .graphicsLayer {
-                        alpha = foregroundArtAlpha
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    }
-                    .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION),
-            )
-        }
-
-        if (!isPreview && isPlayerExpanded) {
-            val liveVideoModifier = if (lyricsOpen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Modifier.blur(42.dp)
+                .then(if (useGlassBlur) Modifier.layerBackdrop(glassBackdrop) else Modifier),
+        ) {
+            val artBlurModifier = if (lyricsOpen && !isPreview && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Modifier.blur(48.dp)
             } else {
                 Modifier
             }
-            if (songVideo != null) {
-                YouTubeVideoBackground(
-                    video = songVideo,
-                    isPlaying = data.isPlaying,
-                    onShowingChange = { shown -> ytVideoShowing = shown },
+
+            if (stillAlpha > 0f) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(data.artworkModel)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(liveVideoModifier),
-                )
-            } else if (videoUrl != null) {
-                val clipModifier = if (isSpotifyCanvas) {
-                    Modifier.fillMaxSize()
-                } else {
-                    Modifier
-                        .offset(y = stillTop)
-                        .fillMaxWidth()
-                        .height(stillHeight)
-                }
-                CanvasArtworkPlayer(
-                    renderMode = CanvasRenderMode.Video(primaryUrl = videoUrl),
-                    isPlaying = data.isPlaying,
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                    onReady = { clipRendered = true },
-                    modifier = clipModifier.then(liveVideoModifier),
+                        .graphicsLayer { alpha = stillAlpha }
+                        .then(artBlurModifier),
                 )
             }
-        }
 
-        // Subtle top gradient behind status bar
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.30f),
-                        1.0f to Color.Transparent,
-                    ),
-                ),
-        )
+            if (!isPreview && isPlayerExpanded) {
+                if (songVideo != null) {
+                    YouTubeVideoBackground(
+                        video = songVideo,
+                        isPlaying = data.isPlaying,
+                        onShowingChange = { shown -> ytVideoShowing = shown },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(artBlurModifier),
+                    )
+                } else if (videoUrl != null) {
+                    CanvasArtworkPlayer(
+                        renderMode = CanvasRenderMode.Video(primaryUrl = videoUrl),
+                        isPlaying = data.isPlaying,
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                        onReady = { clipRendered = true },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(artBlurModifier),
+                    )
+                }
+            }
 
-        // Dark scrim when lyrics are open
-        if (lyricsScrimAlpha > 0f) {
+            // Subtle top gradient behind status bar
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = lyricsScrimAlpha }
+                    .fillMaxWidth()
+                    .height(140.dp)
                     .background(
                         Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.78f),
-                            0.5f to Color.Black.copy(alpha = 0.68f),
-                            1.0f to Color.Black.copy(alpha = 0.78f),
+                            0.0f to Color.Black.copy(alpha = 0.28f),
+                            1.0f to Color.Transparent,
                         ),
                     ),
             )
-        }
 
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 520.dp)
-                    .fillMaxSize()
-                    .padding(bottom = navBottom + if (isPreview) 10.dp else 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            // Dark scrim when lyrics are open
+            if (lyricsScrimAlpha > 0f) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = lyricsOpen && !isPreview,
-                        enter = fadeIn(tween(300)),
-                        exit = fadeOut(tween(180)),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        CompositionLocalProvider(LocalContentColor provides Color.White) {
-                            LyricsContent(
-                                lyricsMode = lyricsMode,
-                                sliderPositionProvider = { null },
-                                lyricsSyncOffset = lyricsSyncOffset,
-                                textColor = Color.White,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(top = statusTop, start = 12.dp, end = 12.dp),
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(if (isPreview) 6.dp else 12.dp))
-
-                GlassMediaCard(
-                    data = data,
-                    isLoading = isLoading,
-                    canSkipNext = canSkipNext,
-                    lyricsOpen = lyricsOpen,
-                    isPreview = isPreview,
-                    onLikeClick = onLikeClick,
-                    onPreviousClick = onPreviousClick,
-                    onPlayPauseClick = onPlayPauseClick,
-                    onNextClick = onNextClick,
-                    onSliderValueChange = onSliderValueChange,
-                    onSliderValueChangeFinished = onSliderValueChangeFinished,
-                    onToggleLyrics = onToggleLyrics,
-                    onOpenQueue = onOpenQueue,
-                    onMenuClick = onMenuClick,
-                    modifier = Modifier
-                        .padding(horizontal = if (isPreview) 8.dp else 13.dp)
-                        .onGloballyPositioned { cardTop = with(density) { it.positionInParent().y.toDp() } },
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = lyricsScrimAlpha }
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.78f),
+                                0.5f to Color.Black.copy(alpha = 0.68f),
+                                1.0f to Color.Black.copy(alpha = 0.78f),
+                            ),
+                        ),
                 )
             }
         }
+
+        val foregroundContent: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxSize()
+                        .padding(bottom = navBottom + if (isPreview) 8.dp else 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = lyricsOpen && !isPreview,
+                            enter = fadeIn(tween(300)),
+                            exit = fadeOut(tween(180)),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            CompositionLocalProvider(LocalContentColor provides Color.White) {
+                                LyricsContent(
+                                    lyricsMode = lyricsMode,
+                                    sliderPositionProvider = { null },
+                                    lyricsSyncOffset = lyricsSyncOffset,
+                                    textColor = Color.White,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(top = statusTop, start = 12.dp, end = 12.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(if (isPreview) 6.dp else 12.dp))
+
+                    GlassMediaCard(
+                        data = data,
+                        isLoading = isLoading,
+                        canSkipNext = canSkipNext,
+                        lyricsOpen = lyricsOpen,
+                        isPreview = isPreview,
+                        useGlassBlur = useGlassBlur,
+                        glassConfig = glassConfig,
+                        onLikeClick = onLikeClick,
+                        onPreviousClick = onPreviousClick,
+                        onPlayPauseClick = onPlayPauseClick,
+                        onNextClick = onNextClick,
+                        onSliderValueChange = onSliderValueChange,
+                        onSliderValueChangeFinished = onSliderValueChangeFinished,
+                        onToggleLyrics = onToggleLyrics,
+                        modifier = Modifier.padding(horizontal = if (isPreview) 8.dp else 13.dp),
+                    )
+
+                    Spacer(Modifier.height(if (isPreview) 8.dp else 16.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = if (isPreview) 16.dp else 36.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GlassActionButton(
+                            iconRes = R.drawable.queue_music,
+                            contentDescription = stringResource(R.string.queue),
+                            isPreview = isPreview,
+                            useGlassBlur = useGlassBlur,
+                            glassConfig = glassConfig,
+                            onClick = onOpenQueue,
+                        )
+                        GlassActionButton(
+                            iconRes = R.drawable.more_vert,
+                            contentDescription = null,
+                            isPreview = isPreview,
+                            useGlassBlur = useGlassBlur,
+                            glassConfig = glassConfig,
+                            onClick = onMenuClick,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (useGlassBlur) {
+            CompositionLocalProvider(LocalAppBackdrop provides glassBackdrop) {
+                foregroundContent()
+            }
+        } else {
+            foregroundContent()
+        }
+    }
+}
+
+@Composable
+private fun GlassActionButton(
+    @DrawableRes iconRes: Int,
+    contentDescription: String?,
+    isPreview: Boolean,
+    useGlassBlur: Boolean,
+    glassConfig: moe.rgsekai.sekaitune.ui.component.GlassEffectConfig,
+    onClick: () -> Unit,
+) {
+    val size = if (isPreview) 28.dp else ACTION_BUTTON_SIZE
+    val iconSize = if (isPreview) 14.dp else 23.dp
+    val glassModifier = if (useGlassBlur) {
+        Modifier.liquidGlass(
+            config = glassConfig,
+            shape = CircleShape,
+            blurRadiusDp = glassConfig.blurRadius.coerceAtLeast(14f),
+        )
+    } else {
+        Modifier
+    }
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .then(glassModifier)
+            .background(Color.Black.copy(alpha = if (useGlassBlur) 0.16f else 0.36f))
+            .border(
+                width = 0.8.dp,
+                color = Color.White.copy(alpha = 0.24f),
+                shape = CircleShape,
+            )
+            .clickable(
+                enabled = !isPreview,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = Color.White),
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = Color.White.copy(alpha = 0.92f),
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 
@@ -355,6 +436,8 @@ private fun GlassMediaCard(
     canSkipNext: Boolean,
     lyricsOpen: Boolean,
     isPreview: Boolean,
+    useGlassBlur: Boolean,
+    glassConfig: moe.rgsekai.sekaitune.ui.component.GlassEffectConfig,
     onLikeClick: () -> Unit,
     onPreviousClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
@@ -362,8 +445,6 @@ private fun GlassMediaCard(
     onSliderValueChange: (Long) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
     onToggleLyrics: () -> Unit,
-    onOpenQueue: () -> Unit,
-    onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
@@ -371,44 +452,29 @@ private fun GlassMediaCard(
     val playedMs = scrubFraction?.let { (it * safeDuration).toLong() } ?: data.progressMs.coerceIn(0L, safeDuration)
     val fraction = scrubFraction ?: if (safeDuration > 0L) playedMs.toFloat() / safeDuration else 0f
 
-    var dragY by remember { mutableStateOf(0f) }
+    val glassModifier = if (useGlassBlur) {
+        Modifier.liquidGlass(
+            config = glassConfig,
+            shape = CARD_SHAPE,
+            blurRadiusDp = glassConfig.blurRadius.coerceAtLeast(18f),
+        )
+    } else {
+        Modifier
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(CARD_SHAPE)
-            .background(Color.Black.copy(alpha = 0.22f))
-            .background(Color.White.copy(alpha = 0.10f))
+            .then(glassModifier)
+            .background(Color.Black.copy(alpha = if (useGlassBlur) 0.14f else 0.28f))
+            .background(Color.White.copy(alpha = 0.08f))
             .border(
                 width = 0.8.dp,
                 brush = Brush.verticalGradient(
                     listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f)),
                 ),
                 shape = CARD_SHAPE,
-            )
-            .then(
-                if (isPreview) {
-                    Modifier
-                } else {
-                    Modifier
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = onMenuClick,
-                        )
-                        .pointerInput(Unit) {
-                            detectVerticalDragGestures(
-                                onDragStart = { dragY = 0f },
-                                onVerticalDrag = { _, dragAmount -> dragY += dragAmount },
-                                onDragEnd = {
-                                    if (dragY < -48f) {
-                                        onOpenQueue()
-                                    }
-                                    dragY = 0f
-                                },
-                                onDragCancel = { dragY = 0f },
-                            )
-                        }
-                },
             )
             .padding(
                 start = if (isPreview) 10.dp else 18.dp,
@@ -658,30 +724,6 @@ private fun ThinGlassScrubber(
             }
         }
     }
-}
-
-private fun Modifier.edgeFade(top: Float, bottom: Float): Modifier = drawWithContent {
-    drawContent()
-    val stops = Array(17) { i ->
-        val t = i / 16f
-        t to Color.Black.copy(alpha = 1f - smootherStep(t))
-    }
-    drawRect(
-        brush = Brush.verticalGradient(
-            colorStops = stops,
-            startY = size.height * (1f - bottom),
-            endY = size.height,
-        ),
-        blendMode = BlendMode.DstIn,
-    )
-    drawRect(
-        brush = Brush.verticalGradient(
-            colorStops = stops,
-            startY = size.height * top,
-            endY = 0f,
-        ),
-        blendMode = BlendMode.DstIn,
-    )
 }
 
 private fun formatGlassTime(ms: Long): String {

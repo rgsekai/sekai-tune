@@ -1357,7 +1357,7 @@ fun BottomSheetPlayer(
                                     navController = navController,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
-                                    isPlayerExpanded = state.isExpanded,
+                                    isPlayerExpanded = state.isExpandedOrExpanding,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -1489,7 +1489,7 @@ fun BottomSheetPlayer(
                                     lyricsSyncOffset = lyricsSyncOffset,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
-                                    isPlayerExpanded = state.isExpanded,
+                                    isPlayerExpanded = state.isExpandedOrExpanding,
                                     queueSheetState = queueSheetState,
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -1547,7 +1547,7 @@ fun BottomSheetPlayer(
                                     lyricsSyncOffset = lyricsSyncOffset,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
-                                    isPlayerExpanded = state.isExpanded,
+                                    isPlayerExpanded = state.isExpandedOrExpanding,
                                     onLikeClick = { playerConnection.toggleLike() },
                                     onPreviousClick = { playerConnection.player.seekToPrevious() },
                                     onPlayPauseClick = { playerConnection.player.togglePlayPause() },
