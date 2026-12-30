@@ -110,7 +110,7 @@ fun ExploreScreen(
                 ),
             )
 
-            if (isChartsLoading || chartsPage == null || explorePage == null) {
+            if (isChartsLoading || chartsPage == null) {
                 ShimmerHost {
                     TextPlaceholder(
                         height = 36.dp,
@@ -168,53 +168,6 @@ fun ExploreScreen(
                                         )
                                     }
                                 }
-                            }
-                        }
-                    }
-
-                    TextPlaceholder(
-                        height = 36.dp,
-                        modifier =
-                            Modifier
-                                .padding(vertical = 12.dp, horizontal = 12.dp)
-                                .width(250.dp),
-                    )
-                    Row {
-                        repeat(2) {
-                            GridItemPlaceHolder()
-                        }
-                    }
-
-                    TextPlaceholder(
-                        height = 36.dp,
-                        modifier =
-                            Modifier
-                                .padding(vertical = 12.dp, horizontal = 12.dp)
-                                .width(250.dp),
-                    )
-                    Row {
-                        repeat(2) {
-                            GridItemPlaceHolder()
-                        }
-                    }
-
-                    TextPlaceholder(
-                        height = 36.dp,
-                        modifier =
-                            Modifier
-                                .padding(vertical = 12.dp, horizontal = 12.dp)
-                                .width(250.dp),
-                    )
-                    repeat(4) {
-                        Row {
-                            repeat(2) {
-                                TextPlaceholder(
-                                    height = MoodAndGenresButtonHeight,
-                                    modifier =
-                                        Modifier
-                                            .padding(horizontal = 6.dp)
-                                            .width(200.dp),
-                                )
                             }
                         }
                     }
@@ -308,7 +261,58 @@ fun ExploreScreen(
                         }
                     }
                 }
+            }
 
+            if (explorePage == null) {
+                ShimmerHost {
+                    TextPlaceholder(
+                        height = 36.dp,
+                        modifier =
+                            Modifier
+                                .padding(vertical = 12.dp, horizontal = 12.dp)
+                                .width(250.dp),
+                    )
+                    Row {
+                        repeat(2) {
+                            GridItemPlaceHolder()
+                        }
+                    }
+
+                    TextPlaceholder(
+                        height = 36.dp,
+                        modifier =
+                            Modifier
+                                .padding(vertical = 12.dp, horizontal = 12.dp)
+                                .width(250.dp),
+                    )
+                    Row {
+                        repeat(2) {
+                            GridItemPlaceHolder()
+                        }
+                    }
+
+                    TextPlaceholder(
+                        height = 36.dp,
+                        modifier =
+                            Modifier
+                                .padding(vertical = 12.dp, horizontal = 12.dp)
+                                .width(250.dp),
+                    )
+                    repeat(4) {
+                        Row {
+                            repeat(2) {
+                                TextPlaceholder(
+                                    height = MoodAndGenresButtonHeight,
+                                    modifier =
+                                        Modifier
+                                            .padding(horizontal = 6.dp)
+                                            .width(200.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
                 explorePage?.newReleaseAlbums?.let { newReleaseAlbums ->
                     NavigationTitle(
                         title = stringResource(R.string.new_release_albums),
