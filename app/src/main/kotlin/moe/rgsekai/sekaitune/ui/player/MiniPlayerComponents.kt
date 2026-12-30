@@ -381,12 +381,50 @@ private fun MiniPlayerArtworkImage(
 
     val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
-    if (automixArt.active &&
-        miniPlayerArtTransition &&
-        !automixArt.outgoingArtworkUrl.isNullOrBlank() &&
-        !automixArt.incomingArtworkUrl.isNullOrBlank()
-    ) {
-        Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
+        if (isRadio) {
+            val radioPlaceholder = moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(mediaMetadata?.title.orEmpty())
+            AsyncImage(
+                model = baseThumbnailUrl?.takeIf { it.isNotBlank() },
+                contentDescription = null,
+                placeholder = radioPlaceholder,
+                error = radioPlaceholder,
+                fallback = radioPlaceholder,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (baseThumbnailUrl != null) {
+            val thumbnailSwapState =
+                rememberThumbnailSwapState(
+                    videoId = mediaMetadata?.id,
+                    ytmUrl = baseThumbnailUrl,
+                    lowDataMode = rememberLowDataModeActive(),
+                    isMusicVideo = mediaMetadata?.isMusicVideo ?: false,
+                )
+            AsyncImage(
+                model = thumbnailSwapState.displayUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.about_splash),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+
+        if (automixArt.active &&
+            miniPlayerArtTransition &&
+            !automixArt.outgoingArtworkUrl.isNullOrBlank() &&
+            !automixArt.incomingArtworkUrl.isNullOrBlank()
+        ) {
             AsyncImage(
                 model = automixArt.outgoingArtworkUrl,
                 contentDescription = null,
@@ -406,42 +444,6 @@ private fun MiniPlayerArtworkImage(
                             blurEnabled = true,
                         ),
                     ),
-            )
-        }
-    } else if (isRadio) {
-        val radioPlaceholder = moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(mediaMetadata?.title.orEmpty())
-        AsyncImage(
-            model = baseThumbnailUrl?.takeIf { it.isNotBlank() },
-            contentDescription = null,
-            placeholder = radioPlaceholder,
-            error = radioPlaceholder,
-            fallback = radioPlaceholder,
-            contentScale = ContentScale.Crop,
-            modifier = modifier.fillMaxSize(),
-        )
-    } else if (baseThumbnailUrl != null) {
-        val thumbnailSwapState =
-            rememberThumbnailSwapState(
-                videoId = mediaMetadata?.id,
-                ytmUrl = baseThumbnailUrl,
-                lowDataMode = rememberLowDataModeActive(),
-                isMusicVideo = mediaMetadata?.isMusicVideo ?: false,
-            )
-        AsyncImage(
-            model = thumbnailSwapState.displayUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier.fillMaxSize(),
-        )
-    } else {
-        Box(
-            modifier = modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.about_splash),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
             )
         }
     }

@@ -219,6 +219,19 @@ fun GlassPlayerContent(
                 .fillMaxSize()
                 .then(if (useGlassBlur) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         ) {
+            // Base artwork stays mounted underneath so ending Automix never triggers a reload blink
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(data.artworkModel)
+                    .crossfade(!automixArtState.active)
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(artBlurModifier),
+            )
+
             if (!isPreview &&
                 automixArtTransitionEnabled &&
                 automixArtState.active &&
@@ -252,18 +265,6 @@ fun GlassPlayerContent(
                                 blurEnabled = true,
                             ),
                         )
-                        .then(artBlurModifier),
-                )
-            } else {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(data.artworkModel)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
                         .then(artBlurModifier),
                 )
             }

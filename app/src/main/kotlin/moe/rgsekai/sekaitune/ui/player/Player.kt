@@ -2302,21 +2302,39 @@ private fun V7PlayerBackdrop(
                     } else {
                         null
                     }
+                    if ((sharpArtworkModel != null || isRadioTrack) && !liveCovered) {
+                        AsyncImage(
+                            model = if (isRadioTrack) sharpArtworkModel else sharpArtworkRequest,
+                            contentDescription = null,
+                            placeholder = radioPlaceholder,
+                            error = radioPlaceholder,
+                            fallback = radioPlaceholder,
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.TopCenter,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     if (automixArtTransitionEnabled &&
                         automixArtState.active &&
                         !automixArtState.outgoingArtworkUrl.isNullOrBlank() &&
                         !automixArtState.incomingArtworkUrl.isNullOrBlank() &&
                         !liveCovered
                     ) {
+                        val outModel = remember(automixArtState.outgoingArtworkUrl, backdropArtworkSizePx) {
+                            automixArtState.outgoingArtworkUrl?.resize(backdropArtworkSizePx, backdropArtworkSizePx)
+                        }
+                        val inModel = remember(automixArtState.incomingArtworkUrl, backdropArtworkSizePx) {
+                            automixArtState.incomingArtworkUrl?.resize(backdropArtworkSizePx, backdropArtworkSizePx)
+                        }
                         AsyncImage(
-                            model = automixArtState.outgoingArtworkUrl,
+                            model = outModel,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             alignment = Alignment.TopCenter,
                             modifier = Modifier.fillMaxSize(),
                         )
                         AsyncImage(
-                            model = automixArtState.incomingArtworkUrl,
+                            model = inModel,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             alignment = Alignment.TopCenter,
@@ -2329,17 +2347,6 @@ private fun V7PlayerBackdrop(
                                         blurEnabled = true,
                                     ),
                                 ),
-                        )
-                    } else if ((sharpArtworkModel != null || isRadioTrack) && !liveCovered) {
-                        AsyncImage(
-                            model = if (isRadioTrack) sharpArtworkModel else sharpArtworkRequest,
-                            contentDescription = null,
-                            placeholder = radioPlaceholder,
-                            error = radioPlaceholder,
-                            fallback = radioPlaceholder,
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.TopCenter,
-                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                     if (backdrop.songVideo != null) {
