@@ -148,10 +148,10 @@ fun GlassPlayerContent(
     var clipRendered by remember(videoUrl) { mutableStateOf(false) }
     val liveActive = !isPreview && isPlayerExpanded && ((songVideo != null && ytVideoShowing) || (videoUrl != null && clipRendered))
 
-    val stillAlpha by animateFloatAsState(
-        targetValue = if (liveActive) 0f else 1f,
+    val liveAlpha by animateFloatAsState(
+        targetValue = if (liveActive) 1f else 0f,
         animationSpec = tween(450),
-        label = "glassStillAlpha",
+        label = "glassLiveAlpha",
     )
     val lyricsScrimAlpha by animateFloatAsState(
         targetValue = if (lyricsOpen && !isPreview) 1f else 0f,
@@ -203,42 +203,45 @@ fun GlassPlayerContent(
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-        // Background layer recorded for Liquid Glass card & buttons (crisp unblurred album art / live video)
+        val artBlurModifier = if (lyricsOpen && !isPreview && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Modifier.blur(48.dp)
+        } else {
+            Modifier
+        }
+
+        // Still artwork layer recorded for Liquid Glass card & buttons
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (useGlassBlur) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         ) {
-            val artBlurModifier = if (lyricsOpen && !isPreview && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Modifier.blur(48.dp)
-            } else {
-                Modifier
-            }
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(data.artworkModel)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(artBlurModifier),
+            )
+        }
 
-            if (stillAlpha > 0f) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(data.artworkModel)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = stillAlpha }
-                        .then(artBlurModifier),
-                )
-            }
-
-            if (!isPreview && isPlayerExpanded) {
+        // Live video / Canvas layer kept outside layerBackdrop so AndroidView TextureView renders reliably
+        if (!isPreview && isPlayerExpanded && (songVideo != null || videoUrl != null)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = liveAlpha }
+                    .then(artBlurModifier),
+            ) {
                 if (songVideo != null) {
                     YouTubeVideoBackground(
                         video = songVideo,
                         isPlaying = data.isPlaying,
                         onShowingChange = { shown -> ytVideoShowing = shown },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(artBlurModifier),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 } else if (videoUrl != null) {
                     CanvasArtworkPlayer(
@@ -246,41 +249,39 @@ fun GlassPlayerContent(
                         isPlaying = data.isPlaying,
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
                         onReady = { clipRendered = true },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(artBlurModifier),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
+        }
 
-            // Subtle top gradient behind status bar
+        // Subtle top gradient behind status bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = 0.28f),
+                        1.0f to Color.Transparent,
+                    ),
+                ),
+        )
+
+        // Dark scrim when lyrics are open
+        if (lyricsScrimAlpha > 0f) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = lyricsScrimAlpha }
                     .background(
                         Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.28f),
-                            1.0f to Color.Transparent,
+                            0.0f to Color.Black.copy(alpha = 0.78f),
+                            0.5f to Color.Black.copy(alpha = 0.68f),
+                            1.0f to Color.Black.copy(alpha = 0.78f),
                         ),
                     ),
             )
-
-            // Dark scrim when lyrics are open
-            if (lyricsScrimAlpha > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = lyricsScrimAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.78f),
-                                0.5f to Color.Black.copy(alpha = 0.68f),
-                                1.0f to Color.Black.copy(alpha = 0.78f),
-                            ),
-                        ),
-                )
-            }
         }
 
         val foregroundContent: @Composable () -> Unit = {
