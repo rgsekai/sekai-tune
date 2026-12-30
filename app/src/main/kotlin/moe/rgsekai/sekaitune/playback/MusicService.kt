@@ -3514,7 +3514,7 @@ class MusicService :
 
             // 1. Immediately call startActivity(aodIntent) directly
             lastSuccessfulLaunchPath = "direct_startActivity"
-            AodLogger.log(this@MusicService, "attempt 1: calling startActivity(aodIntent) directly (preAttached=$wasPreAttached)")
+            AodLogger.log(this@MusicService, "attempt 1: calling startActivity(aodIntent) directly")
             try {
                 startActivity(aodIntent)
             } catch (e: Exception) {
