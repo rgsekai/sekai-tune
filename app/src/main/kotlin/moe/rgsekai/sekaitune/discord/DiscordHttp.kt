@@ -37,18 +37,31 @@ internal object DiscordHttp {
     }
 
     suspend fun get(path: String, token: String): Reply = send(
-        Request.Builder().url(Api + path).header("Authorization", "Bearer $token").build(),
+        Request.Builder()
+            .url(Api + path)
+            .header("Authorization", token)
+            .header("User-Agent", SuperProperties.userAgent)
+            .header("X-Super-Properties", SuperProperties.superPropertiesBase64)
+            .build(),
     )
 
     suspend fun postForm(path: String, fields: Map<String, String>): Reply {
         val body = FormBody.Builder().apply { fields.forEach { (key, value) -> add(key, value) } }.build()
-        return send(Request.Builder().url(Api + path).post(body).build())
+        return send(
+            Request.Builder()
+                .url(Api + path)
+                .header("User-Agent", SuperProperties.userAgent)
+                .post(body)
+                .build(),
+        )
     }
 
     suspend fun postJson(path: String, token: String, json: String): Reply = send(
         Request.Builder()
             .url(Api + path)
-            .header("Authorization", "Bearer $token")
+            .header("Authorization", token)
+            .header("User-Agent", SuperProperties.userAgent)
+            .header("X-Super-Properties", SuperProperties.superPropertiesBase64)
             .post(json.toRequestBody("application/json".toMediaType()))
             .build(),
     )
@@ -70,4 +83,3 @@ internal object DiscordHttp {
         })
     }
 }
-

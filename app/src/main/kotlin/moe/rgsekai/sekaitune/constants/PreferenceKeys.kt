@@ -975,6 +975,7 @@ val DiscordButton1TargetKey = stringPreferencesKey("discordPresenceButton1Target
 val DiscordButton2TextKey = stringPreferencesKey("discordPresenceButton2Text")
 val DiscordButton2TargetKey = stringPreferencesKey("discordPresenceButton2Target")
 val DiscordClearOnPauseKey = booleanPreferencesKey("discordPresenceClearOnPause")
+val DiscordStatusKey = stringPreferencesKey("discordPresenceStatus")
 
 enum class VideoQuality(val shortSide: Int) {
     AUTO(0),

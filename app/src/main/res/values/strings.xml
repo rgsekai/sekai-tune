@@ -592,6 +592,9 @@
     <string name="smart_track_buffering_desc">Temporarily buffers the full playing track to disk to prevent mid-song interruptions</string>
     <string name="bouncy_overscroll">Bouncy overscroll</string>
     <string name="bouncy_overscroll_desc">Use iOS-style rubber-band bounce when pulling past the top or bottom of scrollable screens</string>
+    <string name="discord_paste_token">Paste token</string>
+    <string name="discord_token_hint">Discord user token</string>
+    <string name="discord_presence_status">Status</string>
     <string name="audio_normalization">Audio normalization</string>
     <string name="audio_offload">Audio offload</string>
     <string name="audio_offload_desc">Let supported devices play audio using low-power hardware decoding. Some audio processing features are disabled.</string>

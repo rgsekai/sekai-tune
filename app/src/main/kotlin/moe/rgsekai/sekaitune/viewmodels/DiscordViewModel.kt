@@ -78,6 +78,10 @@ class DiscordViewModel @Inject constructor(
         presence.save(edited)
     }
 
+    fun setToken(token: String) {
+        viewModelScope.launch { auth.setToken(token) }
+    }
+
     suspend fun loginUri(): Uri = auth.loginUri()
 
     fun cancelWaiting() = auth.cancelWaiting()

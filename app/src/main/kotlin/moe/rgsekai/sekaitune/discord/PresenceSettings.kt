@@ -27,6 +27,7 @@ import moe.rgsekai.sekaitune.constants.DiscordSmallTextKey
 import moe.rgsekai.sekaitune.constants.DiscordSpinFpsKey
 import moe.rgsekai.sekaitune.constants.DiscordSpinSecondsKey
 import moe.rgsekai.sekaitune.constants.DiscordStateKey
+import moe.rgsekai.sekaitune.constants.DiscordStatusKey
 import moe.rgsekai.sekaitune.constants.EnableDiscordRPCKey
 
 enum class PresenceKind(val prefValue: String, val label: String, val discordType: Int) {
@@ -62,9 +63,16 @@ enum class PresenceButtonTarget(val label: String, @DrawableRes val icon: Int) {
 
 data class PresenceButton(val text: String, val target: PresenceButtonTarget)
 
+enum class DiscordPresenceStatus(val value: String, val label: String) {
+    ONLINE("online", "Online"),
+    IDLE("idle", "Idle"),
+    DND("dnd", "Do not disturb"),
+}
+
 data class PresenceSettings(
     val enabled: Boolean = true,
     val kind: PresenceKind = PresenceKind.LISTENING,
+    val status: DiscordPresenceStatus = DiscordPresenceStatus.ONLINE,
     val refreshSeconds: Int = DefaultRefreshSeconds,
     val name: String = "{artist} on {app}",
     val details: String = "{name}",
@@ -84,6 +92,7 @@ data class PresenceSettings(
     fun writeTo(prefs: MutablePreferences) {
         prefs[EnableDiscordRPCKey] = enabled
         prefs[DiscordActivityTypeKey] = kind.prefValue
+        prefs[DiscordStatusKey] = status.value
         prefs[DiscordRefreshSecondsKey] = refreshSeconds
         prefs[DiscordActivityNameKey] = name
         prefs[DiscordDetailsKey] = details
@@ -118,6 +127,7 @@ data class PresenceSettings(
         fun from(prefs: Preferences) = PresenceSettings(
             enabled = prefs[EnableDiscordRPCKey] ?: Defaults.enabled,
             kind = PresenceKind.entries.find { it.prefValue == prefs[DiscordActivityTypeKey] } ?: Defaults.kind,
+            status = DiscordPresenceStatus.entries.find { it.value == prefs[DiscordStatusKey] } ?: Defaults.status,
             refreshSeconds = (prefs[DiscordRefreshSecondsKey] ?: Defaults.refreshSeconds)
                 .coerceIn(MinRefreshSeconds, MaxRefreshSeconds),
             name = prefs[DiscordActivityNameKey] ?: Defaults.name,

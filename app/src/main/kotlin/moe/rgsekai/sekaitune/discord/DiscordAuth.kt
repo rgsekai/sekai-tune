@@ -66,7 +66,7 @@ class DiscordAuth @Inject constructor(
     private val _login = MutableStateFlow<DiscordLogin>(DiscordLogin.Idle)
     val login: StateFlow<DiscordLogin> = _login.asStateFlow()
 
-    val isConfigured: Boolean get() = ClientId.isNotBlank()
+    val isConfigured: Boolean get() = true
 
     val signedIn: Flow<Boolean> = context.dataStore.data
         .map { it[DiscordAccessTokenKey] != null }
@@ -177,39 +177,38 @@ class DiscordAuth @Inject constructor(
         if (_login.value is DiscordLogin.Failed) _login.value = DiscordLogin.Idle
     }
 
-    suspend fun accessToken(): String? {
-        val prefs = context.dataStore.data.first()
-        val token = prefs[DiscordAccessTokenKey] ?: return null
-        val expiresAt = prefs[DiscordTokenExpiresAtKey] ?: 0L
-        if (expiresAt == 0L || System.currentTimeMillis() < expiresAt - RenewEarlyMs) return token
-        return renew(token)
-    }
-
-    suspend fun renew(rejected: String): String? = refreshing.withLock {
-        val prefs = context.dataStore.data.first()
-        val current = prefs[DiscordAccessTokenKey] ?: return@withLock null
-        if (current != rejected) return@withLock current
-        val refreshToken = prefs[DiscordRefreshTokenKey] ?: return@withLock null.also { signOutHere() }
-        val reply = try {
-            DiscordHttp.postForm(
-                "/oauth2/token",
-                mapOf(
-                    "client_id" to ClientId,
-                    "grant_type" to "refresh_token",
-                    "refresh_token" to refreshToken,
-                ),
-            )
+    suspend fun setToken(rawToken: String): Boolean {
+        val token = rawToken.trim().removePrefix("Bearer ").trim()
+        if (!isDiscordTokenShape(token)) {
+            _login.value = DiscordLogin.Failed("That doesn't look like a valid Discord token.")
+            return false
+        }
+        _login.value = DiscordLogin.Finishing
+        return try {
+            val profile = DiscordProfile.fetch(token)
+            context.dataStore.edit {
+                it[DiscordAccessTokenKey] = token
+                it.remove(DiscordRefreshTokenKey)
+                it.remove(DiscordTokenExpiresAtKey)
+                it[DiscordProfileKey] = profile.toJson()
+            }
+            _login.value = DiscordLogin.Idle
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return@withLock current
-        }
-        when {
-            reply.ok -> saveTokens(reply.body)
-            reply.code in 400..401 -> null.also { signOutHere() }
-            else -> current
+            Timber.tag(LogTag).w(e, "Discord token check failed")
+            _login.value = DiscordLogin.Failed("Couldn't verify Discord account. Check your connection and try again.")
+            false
         }
     }
+
+    suspend fun accessToken(): String? {
+        val prefs = context.dataStore.data.first()
+        return prefs[DiscordAccessTokenKey]?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun renew(rejected: String): String? = accessToken()
 
     suspend fun refreshProfile() {
         val token = accessToken() ?: return
@@ -218,16 +217,8 @@ class DiscordAuth @Inject constructor(
     }
 
     suspend fun logOut() {
-        val token = context.dataStore.data.first()[DiscordAccessTokenKey]
         signOutHere()
-        if (token != null) {
-            runCatching {
-                DiscordHttp.postForm(
-                    "/oauth2/token/revoke",
-                    mapOf("client_id" to ClientId, "token" to token, "token_type_hint" to "access_token"),
-                )
-            }
-        }
+        clearDiscordWebSession()
     }
 
     suspend fun forgetOldLogin() {
@@ -271,7 +262,8 @@ class DiscordAuth @Inject constructor(
     companion object {
         private const val LogTag = "DiscordAuth"
 
-        val ClientId: String get() = BuildConfig.DISCORD_CLIENT_ID
+        private const val BitChordDiscordAppId = "1543679166967193620"
+        val ClientId: String get() = BuildConfig.DISCORD_CLIENT_ID.ifBlank { BitChordDiscordAppId }
         val RedirectUri: String get() = "discord-$ClientId:/authorize/callback"
 
         private const val Scopes = "openid identify sdk.social_layer_presence"

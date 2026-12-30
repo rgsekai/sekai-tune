@@ -70,6 +70,9 @@ class DiscordPresence @Inject constructor(
 
     private val gatewayLock = Mutex()
     private var gateway: DiscordGateway? = null
+    @Volatile private var sessionId: String? = null
+    @Volatile private var resumeGatewayUrl: String? = null
+    @Volatile private var lastSequence: Long? = null
     @Volatile private var connectFailures = 0
     @Volatile private var nextConnectAt = 0L
 
@@ -133,12 +136,12 @@ class DiscordPresence @Inject constructor(
                 _connection.value = PresenceConnection.Idle
                 return
             }
-            send(PresenceActivity.build(track, settings, now), settings.refreshSeconds)
+            send(PresenceActivity.build(track, settings, now), settings.refreshSeconds, settings.status.value)
             delay(settings.refreshSeconds * 1000L)
         }
     }
 
-    private suspend fun send(activity: PresenceActivity, refreshSeconds: Int) {
+    private suspend fun send(activity: PresenceActivity, refreshSeconds: Int, status: String) {
         if (!worthSending(activity, lastSent)) return
 
         waitForTurn(refreshSeconds)
@@ -146,7 +149,7 @@ class DiscordPresence @Inject constructor(
         val token = auth.accessToken() ?: return
         val (large, small) = assetsFor(activity, token)
         val payload = activity.toJson(DiscordAuth.ClientId, large, small)
-        if (live.sendPresence(payload)) {
+        if (live.sendPresence(payload, status)) {
             lastSent = Sent(activity, large, small)
             recentSends.addLast(System.currentTimeMillis())
             _connection.value = PresenceConnection.Live
@@ -195,7 +198,19 @@ class DiscordPresence @Inject constructor(
         _connection.value = if (connectFailures == 0) PresenceConnection.Connecting else PresenceConnection.Retrying
 
         var opened: DiscordGateway? = null
-        val fresh = DiscordGateway(token) { code -> opened?.let { onGatewayClosed(it, code, token) } }
+        val fresh =
+            DiscordGateway(
+                token = token,
+                onClosed = { code -> opened?.let { onGatewayClosed(it, code) } },
+                sessionId = sessionId,
+                resumeGatewayUrl = resumeGatewayUrl,
+                initialSequence = lastSequence,
+                onSessionUpdated = { sid, rUrl, seq ->
+                    sessionId = sid
+                    resumeGatewayUrl = rUrl
+                    lastSequence = seq
+                },
+            )
         opened = fresh
         val ready = try {
             fresh.connect()
@@ -220,15 +235,19 @@ class DiscordPresence @Inject constructor(
         }
     }
 
-    private fun onGatewayClosed(closed: DiscordGateway, code: Int, token: String) {
+    private fun onGatewayClosed(closed: DiscordGateway, code: Int) {
         scope.launch {
             val wasCurrent = gatewayLock.withLock {
                 (gateway === closed).also { if (it) gateway = null }
             }
             if (!wasCurrent) return@launch
             lastSent = null
-            Timber.tag(LogTag).d("gateway closed with $code, connecting again")
-            if (code == DiscordGateway.CloseAuthFailed) auth.renew(token)
+            Timber.tag(LogTag).d("gateway closed with $code, reconnecting")
+            if (code == DiscordGateway.CloseAuthFailed) {
+                sessionId = null
+                resumeGatewayUrl = null
+                lastSequence = null
+            }
             connectFailures++
             nextConnectAt = System.currentTimeMillis() + backoffMs()
             _connection.value = PresenceConnection.Retrying

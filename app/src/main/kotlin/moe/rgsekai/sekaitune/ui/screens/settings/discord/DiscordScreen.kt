@@ -26,15 +26,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import moe.rgsekai.sekaitune.discord.DiscordLoginScreen
+import moe.rgsekai.sekaitune.discord.DiscordPresenceStatus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -111,15 +118,12 @@ fun DiscordScreen(
         }
     }
 
+    var showWebLogin by remember { mutableStateOf(false) }
+    var showTokenDialog by remember { mutableStateOf(false) }
+    var tokenInput by remember { mutableStateOf("") }
+
     fun openLogin() {
-        scope.launch {
-            val uri = viewModel.loginUri()
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-            } catch (e: Exception) {
-                Toast.makeText(context, context.getString(R.string.discord_no_browser), Toast.LENGTH_SHORT).show()
-            }
-        }
+        showWebLogin = true
     }
 
     val density = LocalDensity.current
@@ -241,6 +245,18 @@ fun DiscordScreen(
                             }
                             Text(stringResource(R.string.discord_connect), color = Color.White, fontWeight = FontWeight.Bold)
                         }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                tokenInput = ""
+                                showTokenDialog = true
+                            },
+                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            enabled = login != DiscordLogin.Finishing,
+                        ) {
+                            Text(stringResource(R.string.discord_paste_token))
+                        }
                     } else {
                         OutlinedButton(
                             onClick = viewModel::logOut,
@@ -255,6 +271,17 @@ fun DiscordScreen(
                 if (signedIn) {
                     item {
                         DiscordSectionTitle(stringResource(R.string.discord_section_options))
+                        DiscordCard {
+                            DiscordCardTitle(stringResource(R.string.discord_presence_status))
+                            Spacer(Modifier.height(8.dp))
+                            DiscordSegmented(
+                                options = DiscordPresenceStatus.entries,
+                                selected = settings.status,
+                                label = { it.label },
+                                onSelect = { status -> viewModel.edit { copy(status = status) } },
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
                         DiscordCard {
                             DiscordCardTitle(stringResource(R.string.discord_refresh_interval))
                             Spacer(Modifier.height(4.dp))
@@ -357,6 +384,83 @@ fun DiscordScreen(
                     .padding(bottom = bottomInset + 12.dp),
             )
         }
+    }
+
+    if (showWebLogin) {
+        Dialog(
+            onDismissRequest = { showWebLogin = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Scaffold(
+                topBar = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(WindowInsets.statusBars.asPaddingValues())
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                    ) {
+                        IconButton(
+                            onClick = { showWebLogin = false },
+                            onLongClick = {},
+                        ) {
+                            androidx.compose.material3.Icon(
+                                painter = painterResource(R.drawable.arrow_back),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(R.string.discord_connect),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                },
+            ) { dialogPadding ->
+                DiscordLoginScreen(
+                    onTokenCaptured = { token ->
+                        showWebLogin = false
+                        viewModel.setToken(token)
+                    },
+                    modifier = Modifier.padding(dialogPadding),
+                )
+            }
+        }
+    }
+
+    if (showTokenDialog) {
+        AlertDialog(
+            onDismissRequest = { showTokenDialog = false },
+            title = { Text(stringResource(R.string.discord_paste_token)) },
+            text = {
+                OutlinedTextField(
+                    value = tokenInput,
+                    onValueChange = { tokenInput = it },
+                    label = { Text(stringResource(R.string.discord_token_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showTokenDialog = false
+                        viewModel.setToken(tokenInput)
+                    },
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTokenDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
     }
 }
 

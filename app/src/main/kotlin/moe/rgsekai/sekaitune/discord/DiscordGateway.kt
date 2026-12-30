@@ -35,20 +35,26 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import timber.log.Timber
-import java.io.IOException
+import android.os.Build
+import kotlinx.serialization.json.booleanOrNull
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.random.Random
 
 internal class DiscordGateway(
     private val token: String,
     private val onClosed: (code: Int) -> Unit,
+    private var sessionId: String? = null,
+    private var resumeGatewayUrl: String? = null,
+    private var initialSequence: Long? = null,
+    private val onSessionUpdated: ((sessionId: String?, resumeUrl: String?, sequence: Long?) -> Unit)? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true }
     private val ready = CompletableDeferred<Unit>()
 
     @Volatile private var socket: WebSocket? = null
-    @Volatile private var sequence: Long? = null
+    @Volatile private var sequence: Long? = initialSequence
     @Volatile private var heartbeatAcked = true
     private val closed = AtomicBoolean(false)
     private var heartbeat: Job? = null
@@ -56,25 +62,30 @@ internal class DiscordGateway(
     val isReady: Boolean get() = ready.isCompleted && !closed.get()
 
     suspend fun connect(): Boolean {
-        val request = Request.Builder().url(GatewayUrl).build()
+        val url = resumeGatewayUrl?.takeIf { it.isNotBlank() }?.let { "$it/?v=9&encoding=json" } ?: GatewayUrl
+        val request =
+            Request.Builder()
+                .url(url)
+                .header("User-Agent", SuperProperties.userAgent)
+                .build()
         socket = DiscordHttp.client.newWebSocket(request, Listener())
         val connected = try {
             withTimeoutOrNull(ReadyTimeoutMs) { ready.await() } != null
-        } catch (e: IOException) {
+        } catch (e: java.io.IOException) {
             false
         }
         if (!connected) close(code = 4009)
         return connected
     }
 
-    fun sendPresence(activity: JsonObject?): Boolean {
+    fun sendPresence(activity: JsonObject?, status: String = "online"): Boolean {
         if (!isReady) return false
         return send(
             op = OpPresenceUpdate,
             data = buildJsonObject {
                 put("since", JsonNull)
                 put("activities", buildJsonArray { if (activity != null) add(activity) })
-                put("status", "online")
+                put("status", status)
                 put("afk", false)
             },
         )
@@ -82,7 +93,7 @@ internal class DiscordGateway(
 
     fun close(code: Int = 1000) {
         if (!closed.compareAndSet(false, true)) return
-        ready.completeExceptionally(IOException("Discord gateway closed with $code"))
+        ready.completeExceptionally(java.io.IOException("Discord gateway closed with $code"))
         heartbeat?.cancel()
         socket?.close(1000, null)
         socket = null
@@ -100,17 +111,47 @@ internal class DiscordGateway(
 
     private fun onMessage(text: String) {
         val message = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
-        message["s"]?.jsonPrimitive?.let { if (it !is JsonNull) sequence = it.long }
+        message["s"]?.jsonPrimitive?.let {
+            if (it !is JsonNull) {
+                sequence = it.long
+                onSessionUpdated?.invoke(sessionId, resumeGatewayUrl, sequence)
+            }
+        }
         when (message["op"]?.jsonPrimitive?.intOrNull) {
             OpHello -> {
                 val interval = message["d"]?.jsonObject?.get("heartbeat_interval")?.jsonPrimitive?.long ?: 41_250L
                 startHeartbeat(interval)
-                identify()
+                if (sessionId != null && sequence != null) {
+                    resume()
+                } else {
+                    identify()
+                }
             }
             OpHeartbeatAck -> heartbeatAcked = true
             OpHeartbeat -> sendHeartbeat()
-            OpReconnect, OpInvalidSession -> close(code = 4000)
-            OpDispatch -> if (message["t"]?.jsonPrimitive?.contentOrNull == "READY") ready.complete(Unit)
+            OpReconnect -> close(code = 4000)
+            OpInvalidSession -> {
+                val resumable = message["d"]?.jsonPrimitive?.booleanOrNull == true
+                if (!resumable) {
+                    sessionId = null
+                    resumeGatewayUrl = null
+                    sequence = null
+                    onSessionUpdated?.invoke(null, null, null)
+                }
+                close(code = 4000)
+            }
+            OpDispatch -> {
+                val event = message["t"]?.jsonPrimitive?.contentOrNull
+                if (event == "READY") {
+                    val d = message["d"]?.jsonObject
+                    sessionId = d?.get("session_id")?.jsonPrimitive?.contentOrNull ?: sessionId
+                    resumeGatewayUrl = d?.get("resume_gateway_url")?.jsonPrimitive?.contentOrNull ?: resumeGatewayUrl
+                    onSessionUpdated?.invoke(sessionId, resumeGatewayUrl, sequence)
+                    ready.complete(Unit)
+                } else if (event == "RESUMED") {
+                    ready.complete(Unit)
+                }
+            }
         }
     }
 
@@ -118,14 +159,30 @@ internal class DiscordGateway(
         send(
             op = OpIdentify,
             data = buildJsonObject {
-                put("token", "Bearer $token")
+                put("token", token)
                 put("capabilities", Capabilities)
                 put("intents", Intents)
                 put("properties", buildJsonObject {
-                    put("os", "Android")
-                    put("browser", "SekaiTune")
-                    put("device", "Android")
+                    put("os", SuperProperties.OS)
+                    put("browser", SuperProperties.BROWSER)
+                    put("device", "")
+                    put("system_locale", Locale.getDefault().toLanguageTag())
+                    put("browser_user_agent", SuperProperties.userAgent)
+                    put("os_version", Build.VERSION.RELEASE)
+                    put("release_channel", "stable")
+                    put("client_build_number", 352675)
                 })
+            },
+        )
+    }
+
+    private fun resume() {
+        send(
+            op = OpResume,
+            data = buildJsonObject {
+                put("token", token)
+                put("session_id", sessionId)
+                put("seq", sequence)
             },
         )
     }
@@ -176,6 +233,7 @@ internal class DiscordGateway(
         private const val OpHeartbeat = 1
         private const val OpIdentify = 2
         private const val OpPresenceUpdate = 3
+        private const val OpResume = 6
         private const val OpReconnect = 7
         private const val OpInvalidSession = 9
         private const val OpHello = 10
