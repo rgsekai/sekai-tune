@@ -131,10 +131,9 @@ import moe.rgsekai.sekaitune.constants.SpotifySpDcKey
 import moe.rgsekai.sekaitune.constants.UseYtVideoAsCanvasKey
 import moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
-import moe.rgsekai.sekaitune.lyrics.LyricsEntry
-import moe.rgsekai.sekaitune.lyrics.LyricsUtils
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.playback.PlayerConnection
+import moe.rgsekai.sekaitune.ui.component.Lyrics
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlaybackCache
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
@@ -152,7 +151,6 @@ import kotlin.math.ceil
 
 private const val ART_FADE_FRACTION = 0.42f
 private const val ART_TOP_FADE_FRACTION = 0.20f
-private val LYRICS_SIDE_PADDING = 26.dp
 private val LYRICS_FADE_TOP = 96.dp
 private val LYRICS_FADE_BOTTOM = 64.dp
 private val UNLOCK_DISTANCE = 110.dp
@@ -334,8 +332,7 @@ fun AodLockscreenScreen(
                     liked = liked,
                     canSkipNext = canSkipNext,
                     lyricsOpen = lyricsOpen,
-                    lyricsText = currentLyricsEntity?.lyrics,
-                    largeClock = largeClock,
+                    lyricsSyncOffset = currentSong?.song?.lyricsOffset ?: 0,
                     statusTop = statusTop,
                     quickActions = quickActions,
                     torchAvailable = torchAvailable,
@@ -610,8 +607,7 @@ private fun LockScreenChrome(
     liked: Boolean,
     canSkipNext: Boolean,
     lyricsOpen: Boolean,
-    lyricsText: String?,
-    largeClock: Boolean,
+    lyricsSyncOffset: Int,
     statusTop: Dp,
     quickActions: Boolean,
     torchAvailable: Boolean,
@@ -644,27 +640,16 @@ private fun LockScreenChrome(
                     .fillMaxWidth(),
             ) {
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = !lyricsOpen,
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(180)),
-                    modifier = Modifier.align(Alignment.TopCenter),
-                ) {
-                    LockScreenClock(
-                        large = largeClock,
-                        modifier = Modifier.padding(top = statusTop + 34.dp),
-                    )
-                }
-
-                androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
                     enter = fadeIn(tween(300)),
                     exit = fadeOut(tween(180)),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    LockScreenLyricsList(
-                        lyricsText = lyricsText,
-                        positionMs = positionMs,
-                        onSeek = onSeek,
+                    Lyrics(
+                        sliderPositionProvider = { null },
+                        lyricsSyncOffset = lyricsSyncOffset,
+                        forceWhiteText = true,
+                        manageKeepScreenOn = false,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = statusTop)
@@ -689,8 +674,7 @@ private fun LockScreenChrome(
                                     size = Size(size.width, bottom),
                                     blendMode = BlendMode.DstIn,
                                 )
-                            }
-                            .padding(horizontal = LYRICS_SIDE_PADDING),
+                            },
                     )
                 }
             }
@@ -719,29 +703,34 @@ private fun LockScreenChrome(
 
             Spacer(Modifier.height(19.dp))
 
-            if (!quickActions) {
-                Spacer(Modifier.height(QUICK_ACTION_SIZE))
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 49.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    if (torchAvailable) {
-                        LockQuickAction(
-                            icon = rememberVectorPainter(
-                                if (torchOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
-                            ),
-                            iconSize = DpSize(22.dp, 22.dp),
-                            contentDescription = stringResource(R.string.lock_screen_flashlight),
-                            active = torchOn,
-                            onClick = onToggleTorch,
-                        )
-                    } else {
-                        Spacer(Modifier.size(QUICK_ACTION_SIZE))
-                    }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 36.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (quickActions && torchAvailable) {
+                    LockQuickAction(
+                        icon = rememberVectorPainter(
+                            if (torchOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
+                        ),
+                        iconSize = DpSize(22.dp, 22.dp),
+                        contentDescription = stringResource(R.string.lock_screen_flashlight),
+                        active = torchOn,
+                        onClick = onToggleTorch,
+                    )
+                } else {
+                    Spacer(Modifier.size(QUICK_ACTION_SIZE))
+                }
 
+                LockScreenCompactClock(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                )
+
+                if (quickActions) {
                     LockQuickAction(
                         icon = painterResource(R.drawable.sekai_tune_logo_white_transparent),
                         iconSize = DpSize(26.dp, 26.dp),
@@ -749,9 +738,67 @@ private fun LockScreenChrome(
                         active = false,
                         onClick = onOpenApp,
                     )
+                } else {
+                    Spacer(Modifier.size(QUICK_ACTION_SIZE))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LockScreenCompactClock(
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now()
+            delay((60 - now.second) * 1000L - now.nano / 1_000_000L + 50L)
+        }
+    }
+    val locale = Locale.getDefault()
+    val timeFormat = remember(locale) {
+        DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm", locale)
+    }
+    val dateFormat = remember(locale) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
+    }
+    val family = MaterialTheme.typography.titleLarge.fontFamily
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = now.format(timeFormat),
+            style = TextStyle(
+                fontFamily = family,
+                fontSize = 22.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.W700,
+                letterSpacing = (-0.3).sp,
+                fontFeatureSettings = CLOCK_FEATURES,
+            ),
+            color = Color.White.copy(alpha = 0.92f),
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(1.dp))
+        Text(
+            text = now.format(dateFormat),
+            style = TextStyle(
+                fontFamily = family,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.W500,
+                letterSpacing = 0.sp,
+            ),
+            color = Color.White.copy(alpha = 0.68f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1104,88 +1151,6 @@ private fun LockScreenMediaCard(
                     modifier = Modifier.size(23.dp),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun LockScreenLyricsList(
-    lyricsText: String?,
-    positionMs: Long,
-    onSeek: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val entries = remember(lyricsText) {
-        if (lyricsText.isNullOrBlank()) {
-            emptyList()
-        } else {
-            val parsed = when {
-                LyricsUtils.isTtml(lyricsText) -> runCatching { LyricsUtils.parseTtml(lyricsText) }.getOrDefault(emptyList())
-                else -> runCatching { LyricsUtils.parseLyrics(lyricsText) }.getOrDefault(emptyList())
-            }.filter { it.text.isNotBlank() }
-            if (parsed.isNotEmpty()) {
-                parsed
-            } else {
-                lyricsText.lines()
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .mapIndexed { idx, line -> LyricsEntry(time = idx * 1000L, text = line) }
-            }
-        }
-    }
-    val isSynced = remember(entries) {
-        entries.any { it.time > 0L }
-    }
-    val activeIndex = remember(entries, positionMs, isSynced) {
-        if (!isSynced || entries.isEmpty()) -1
-        else entries.indexOfLast { it.time <= positionMs + 150L }
-    }
-    val listState = rememberLazyListState()
-
-    LaunchedEffect(activeIndex) {
-        if (activeIndex >= 0) {
-            listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
-        }
-    }
-
-    if (entries.isEmpty()) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.lyrics_not_found),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.65f),
-                textAlign = TextAlign.Center,
-            )
-        }
-        return
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(top = 72.dp, bottom = 72.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        itemsIndexed(entries) { index, entry ->
-            val isActive = index == activeIndex
-            Text(
-                text = entry.text,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 23.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = if (isActive || !isSynced) FontWeight.Bold else FontWeight.SemiBold,
-                ),
-                color = when {
-                    !isSynced -> Color.White.copy(alpha = 0.90f)
-                    isActive -> Color.White
-                    else -> Color.White.copy(alpha = 0.36f)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = isSynced) { onSeek(entry.time) }
-                    .padding(vertical = 4.dp),
-            )
         }
     }
 }

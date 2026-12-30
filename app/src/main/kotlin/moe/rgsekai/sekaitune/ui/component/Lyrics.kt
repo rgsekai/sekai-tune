@@ -412,6 +412,8 @@ fun Lyrics(
     sliderPositionProvider: () -> Long?,
     lyricsSyncOffset: Int,
     modifier: Modifier = Modifier,
+    forceWhiteText: Boolean = false,
+    manageKeepScreenOn: Boolean = true,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
@@ -419,8 +421,8 @@ fun Lyrics(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
 
-    DisposableEffect(Unit) {
-        val window = (context as? android.app.Activity)?.window
+    DisposableEffect(manageKeepScreenOn) {
+        val window = if (manageKeepScreenOn) (context as? android.app.Activity)?.window else null
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -534,8 +536,8 @@ fun Lyrics(
             !lyrics.isNullOrEmpty() && (isLineSyncedLrc(lyrics) || isTtml(lyrics))
         }
 
-    val lyricsBaseColor = if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
-    val lyricsGlowColor = if (useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
+    val lyricsBaseColor = if (forceWhiteText || useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
+    val lyricsGlowColor = if (forceWhiteText || useDarkTheme || playerBackground != PlayerBackgroundStyle.DEFAULT) Color.White else Color.Black
     val textColor = lyricsBaseColor
 
     val wordSyncLeadMs =
