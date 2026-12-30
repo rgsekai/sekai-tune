@@ -91,6 +91,10 @@ object AutomixAnalyzer {
         headers: Map<String, String> = emptyMap(),
     ): TrackMixAnalysis? {
         if (mediaId.isBlank() || durationMs < AutomixPlanner.MIN_AUTOMIX_TRACK_DURATION_MS) return null
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "file" && scheme != "content" && scheme != "android.resource") {
+            return null
+        }
         cache.get(mediaId)?.let { return it }
 
         return withContext(Dispatchers.IO) {

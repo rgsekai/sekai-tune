@@ -2851,9 +2851,9 @@ class MusicService :
             val initialIncomingPos = incomingPlayer.currentPosition.coerceAtLeast(0L)
             val seekStartNs = System.nanoTime()
 
-            // 1. Initial seek on primary player while volume is strictly 0f
+            // 1. Seek primary player while muted & paused so it doesn't drift while buffering
+            player.playWhenReady = false
             player.seekTo(targetIndex, initialIncomingPos)
-            player.playWhenReady = shouldContinuePlayback
 
             if (!shouldContinuePlayback) {
                 Timber.tag(TAG_AUTOMIX).d("Playback paused during fade; finalizing directly")
@@ -2882,11 +2882,9 @@ class MusicService :
                 seekDurationMs,
             )
 
-            // If primary seek/buffer took noticeable time and primary already buffered ahead,
-            // do one fast catch-up seek on primary while volume is still 0f to eliminate audible jumps.
-            if (kotlin.math.abs(gap) > 40L && player.bufferedPosition >= currentIncomingPos + 50L) {
-                val catchUpTargetMs = (currentIncomingPos + (seekDurationMs / 8L).coerceAtMost(25L)).coerceAtLeast(0L)
-                player.seekTo(targetIndex, catchUpTargetMs)
+            // Catch-up seek while primary is still muted & paused if seek took noticeable time
+            if (kotlin.math.abs(gap) > 35L && player.bufferedPosition >= currentIncomingPos + 50L) {
+                player.seekTo(targetIndex, currentIncomingPos)
                 val catchUpDeadlineMs = minOf(deadlineMs, android.os.SystemClock.elapsedRealtime() + 250L)
                 if (awaitPrimaryPlayerReady(catchUpDeadlineMs)) {
                     currentIncomingPos = incomingPlayer.currentPosition.coerceAtLeast(0L)
@@ -2895,31 +2893,24 @@ class MusicService :
                 }
             }
 
-            // Equal-power handoff micro-fade between incoming (secondary) and primary player.
-            val overlapDurationMs = kotlin.math.abs(gap).coerceIn(30L, 120L)
+            // Release Equalizer effects while primary player is still silent
+            automixBassSwapController?.release()
+            automixBassSwapController = null
+
+            // Atomic handoff: silence/pause secondary and start pre-buffered primary without
+            // overlapping two unsynchronized AudioTracks (which causes phase jitter/lag).
             val effectiveTargetVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
-            val incomingStartVolume = incomingPlayer.volume
-
-            val rampSteps = (overlapDurationMs / 10L).toInt().coerceAtLeast(3)
-            val stepDelayMs = overlapDurationMs / rampSteps
-
-            for (step in 1..rampSteps) {
-                val progress = step.toFloat() / rampSteps.toFloat()
-                val radians = progress.toDouble() * (Math.PI / 2.0)
-                val outFactor = kotlin.math.cos(radians).toFloat()
-                val inFactor = kotlin.math.sin(radians).toFloat()
-
-                incomingPlayer.volume = (incomingStartVolume * outFactor).coerceIn(0f, maxSafeGainFactor)
-                player.volume = (effectiveTargetVolume * inFactor).coerceIn(0f, maxSafeGainFactor)
-                delay(stepDelayMs)
-            }
+            incomingPlayer.volume = 0f
+            incomingPlayer.pause()
+            player.volume = effectiveTargetVolume
+            player.playWhenReady = true
+            player.play()
 
             currentMediaMetadata.value = player.getMediaItemAt(targetIndex).metadata
             handoffCompleted = true
             Timber.tag(TAG_AUTOMIX).i(
-                "AutomixHandoff completed successfully: final gap=%d ms overlap=%d ms",
+                "AutomixHandoff completed cleanly: final gap=%d ms",
                 gap,
-                overlapDurationMs,
             )
         } finally {
             if (!handoffCompleted) {
