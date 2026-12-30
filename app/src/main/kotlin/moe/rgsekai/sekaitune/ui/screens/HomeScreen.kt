@@ -505,6 +505,27 @@ private fun HomeContent(
                         }
                     }
 
+                    if ((uiState.isLoading || uiState.isRefreshing) && uiState.homePage == null) {
+                        item(
+                            key = "home_pending_remote_row_1",
+                            contentType = "loading_bones",
+                        ) {
+                            HomeSectionBones(
+                                titleWidth = 150.dp,
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                        item(
+                            key = "home_pending_remote_row_2",
+                            contentType = "loading_bones",
+                        ) {
+                            HomeSectionBones(
+                                titleWidth = 180.dp,
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
+
                     if (uiState.isLoadingMore) {
                         item(
                             key = "home_loading_more_bones",
