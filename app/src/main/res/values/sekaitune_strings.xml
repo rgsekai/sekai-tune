@@ -413,6 +413,10 @@
     <string name="automix_mix_album_tracks_desc">Blend consecutive tracks from the same album instead of playing them gapless</string>
     <string name="automix_tempo_match_title">Beat-matched tempo</string>
     <string name="automix_tempo_match_desc">Align beats and gently match incoming track tempo during Automix transitions</string>
+    <string name="automix_art_transition_title">Art transition</string>
+    <string name="automix_art_transition_desc">Smoothly blends cover art between tracks during AutoMix</string>
+    <string name="automix_mini_player_art_transition_title">Mini-player art transition</string>
+    <string name="automix_mini_player_art_transition_desc">Shows artwork transitions in the mini-player during AutoMix</string>
     <string name="automix_style_bass_swap">DJ Bass Swap</string>
     <string name="spatial_audio_title">Spatial audio</string>
     <string name="spatial_audio_description">Widens stereo tracks for a more immersive feel</string>

@@ -89,7 +89,9 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.constants.AutomixMiniPlayerArtTransitionKey
 import moe.rgsekai.sekaitune.constants.EnableHapticFeedbackKey
 import moe.rgsekai.sekaitune.constants.SyncLikesToSpotifyKey
 import moe.rgsekai.sekaitune.constants.MiniPlayerHeight
@@ -97,7 +99,9 @@ import moe.rgsekai.sekaitune.extensions.currentMetadata
 import moe.rgsekai.sekaitune.extensions.metadata
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
 import moe.rgsekai.sekaitune.models.MediaMetadata
+import moe.rgsekai.sekaitune.playback.MusicService
 import moe.rgsekai.sekaitune.playback.PlayerConnection
+import moe.rgsekai.sekaitune.utils.rememberPreference
 import moe.rgsekai.sekaitune.together.isConnectedToSession
 import moe.rgsekai.sekaitune.utils.rememberLowDataModeActive
 import moe.rgsekai.sekaitune.utils.rememberPreference
@@ -370,9 +374,41 @@ private fun MiniPlayerArtworkImage(
     colors: MiniPlayerContentColors,
     modifier: Modifier = Modifier,
 ) {
+    val playerConnection = LocalPlayerConnection.current
+    val miniPlayerArtTransition by rememberPreference(AutomixMiniPlayerArtTransitionKey, defaultValue = true)
+    val automixArt by playerConnection?.automixArtState?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(MusicService.AutomixArtState()) }
+
     val isRadio = mediaMetadata?.id?.startsWith(moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix) == true
     val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
-    if (isRadio) {
+    if (automixArt.active &&
+        miniPlayerArtTransition &&
+        !automixArt.outgoingArtworkUrl.isNullOrBlank() &&
+        !automixArt.incomingArtworkUrl.isNullOrBlank()
+    ) {
+        Box(modifier = modifier.fillMaxSize()) {
+            AsyncImage(
+                model = automixArt.outgoingArtworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            AsyncImage(
+                model = automixArt.incomingArtworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        automixIncomingRevealModifier(
+                            progressProvider = { automixArt.progress },
+                            generation = automixArt.generation,
+                            blurEnabled = true,
+                        ),
+                    ),
+            )
+        }
+    } else if (isRadio) {
         val radioPlaceholder = moe.rgsekai.sekaitune.radio.rememberRadioPlaceholderPainter(mediaMetadata?.title.orEmpty())
         AsyncImage(
             model = baseThumbnailUrl?.takeIf { it.isNotBlank() },

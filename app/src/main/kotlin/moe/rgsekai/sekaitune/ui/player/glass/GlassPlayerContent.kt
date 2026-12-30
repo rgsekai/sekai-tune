@@ -88,6 +88,7 @@ import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
+import moe.rgsekai.sekaitune.playback.MusicService
 import moe.rgsekai.sekaitune.ui.component.LocalAppBackdrop
 import moe.rgsekai.sekaitune.ui.component.LocalGlassEffectConfig
 import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.layerBackdrop
@@ -99,6 +100,7 @@ import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
 import moe.rgsekai.sekaitune.ui.player.LyricsContent
 import moe.rgsekai.sekaitune.ui.player.SongVideo
 import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
+import moe.rgsekai.sekaitune.ui.player.automixIncomingRevealModifier
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import java.util.Locale
@@ -121,6 +123,8 @@ fun GlassPlayerContent(
     lyricsSyncOffset: Int = 0,
     songVideo: SongVideo? = null,
     canvasArtwork: CanvasArtwork? = null,
+    automixArtState: MusicService.AutomixArtState = MusicService.AutomixArtState(),
+    automixArtTransitionEnabled: Boolean = true,
     isPlayerExpanded: Boolean = true,
     isPreview: Boolean = false,
     onSliderValueChange: (Long) -> Unit = {},
@@ -215,17 +219,54 @@ fun GlassPlayerContent(
                 .fillMaxSize()
                 .then(if (useGlassBlur) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         ) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(data.artworkModel)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(artBlurModifier),
-            )
+            if (!isPreview &&
+                automixArtTransitionEnabled &&
+                automixArtState.active &&
+                !automixArtState.outgoingArtworkUrl.isNullOrBlank() &&
+                !automixArtState.incomingArtworkUrl.isNullOrBlank()
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(automixArtState.outgoingArtworkUrl)
+                        .crossfade(false)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(artBlurModifier),
+                )
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(automixArtState.incomingArtworkUrl)
+                        .crossfade(false)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            automixIncomingRevealModifier(
+                                progressProvider = { automixArtState.progress },
+                                generation = automixArtState.generation,
+                                blurEnabled = true,
+                            ),
+                        )
+                        .then(artBlurModifier),
+                )
+            } else {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(data.artworkModel)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(artBlurModifier),
+                )
+            }
 
             if (!isPreview && isPlayerExpanded && (songVideo != null || videoUrl != null)) {
                 Box(

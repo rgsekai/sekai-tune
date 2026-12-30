@@ -640,6 +640,16 @@ class MusicService :
     private var crossfadeHandoffInProgress = false
     private var crossfadeBaseVolume = 1f
     private var crossfadeIncomingBaseVolume = 1f
+    data class AutomixArtState(
+        val active: Boolean = false,
+        val outgoingArtworkUrl: String? = null,
+        val incomingArtworkUrl: String? = null,
+        val progress: Float = 0f,
+        val generation: Long = 0L,
+    )
+
+    val automixArtState = MutableStateFlow(AutomixArtState())
+    private var automixArtGeneration = 0L
     private var crossfadeProgress = 0f
     private var crossfadePlaybackRequested = false
     private var lyricsPreloadManager: LyricsPreloadManager? = null
@@ -2642,6 +2652,20 @@ class MusicService :
                         }
                     }
 
+                    val automixActive = isAutomixSupported()
+                    val outgoingArtUrl = if (automixActive) {
+                        player.currentMediaItem?.metadata?.thumbnailUrl
+                            ?: player.currentMediaItem?.mediaMetadata?.artworkUri?.toString()
+                    } else null
+                    val incomingArtUrl = if (automixActive) {
+                        runCatching { player.getMediaItemAt(target.index) }.getOrNull()?.let { item ->
+                            item.metadata?.thumbnailUrl ?: item.mediaMetadata.artworkUri?.toString()
+                        }
+                    } else null
+                    val artGen = if (automixActive && !outgoingArtUrl.isNullOrBlank() && !incomingArtUrl.isNullOrBlank() && outgoingArtUrl != incomingArtUrl) {
+                        ++automixArtGeneration
+                    } else 0L
+
                     var elapsedMs = 0L
                     var lastTickMs = android.os.SystemClock.elapsedRealtime()
                     var hasSwitchedMetadataAtMidpoint = false
@@ -2664,6 +2688,16 @@ class MusicService :
                                 incomingPlayer,
                             )
                             automixBassSwapController?.updateProgress(crossfadeProgress)
+                            if (artGen > 0L) {
+                                val artProgress = ((crossfadeProgress - 0.15f) / 0.75f).coerceIn(0f, 1f)
+                                automixArtState.value = AutomixArtState(
+                                    active = true,
+                                    outgoingArtworkUrl = outgoingArtUrl,
+                                    incomingArtworkUrl = incomingArtUrl,
+                                    progress = artProgress,
+                                    generation = artGen,
+                                )
+                            }
                             if (incomingRate != 1.0f && crossfadeProgress >= 0.65f) {
                                 val ramp = ((crossfadeProgress - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                 val easedRate = incomingRate + (1.0f - incomingRate) * ramp
@@ -2763,6 +2797,7 @@ class MusicService :
                 crossfadeHandoffInProgress = false
                 isCrossfading = false
                 crossfadeProgress = 0f
+                automixArtState.value = AutomixArtState()
                 crossfadePlaybackRequested = false
                 releaseSecondaryCrossfadePlayer()
                 applyEffectiveVolumeImmediately()
@@ -2772,6 +2807,7 @@ class MusicService :
         isCrossfading = false
         crossfadeHandoffInProgress = false
         crossfadeProgress = 0f
+        automixArtState.value = AutomixArtState()
         crossfadeIncomingBaseVolume = 1f
         crossfadePlaybackRequested = false
         releaseSecondaryCrossfadePlayer()
@@ -2890,6 +2926,7 @@ class MusicService :
                 crossfadeHandoffInProgress = false
                 isCrossfading = false
                 crossfadeProgress = 0f
+                automixArtState.value = AutomixArtState()
                 crossfadePlaybackRequested = false
                 releaseSecondaryCrossfadePlayer()
                 applyEffectiveVolumeImmediately()
@@ -2901,6 +2938,7 @@ class MusicService :
         isCrossfading = false
         crossfadeHandoffInProgress = false
         crossfadeProgress = 0f
+        automixArtState.value = AutomixArtState()
         crossfadeIncomingBaseVolume = 1f
         crossfadePlaybackRequested = false
         releaseSecondaryCrossfadePlayer()
@@ -3001,6 +3039,7 @@ class MusicService :
         isCrossfading = false
         crossfadeHandoffInProgress = false
         crossfadeProgress = 0f
+        automixArtState.value = AutomixArtState()
         crossfadeIncomingBaseVolume = 1f
         crossfadePlaybackRequested = false
         automixBassSwapController?.release()

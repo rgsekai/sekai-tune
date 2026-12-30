@@ -184,6 +184,7 @@ import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
 import moe.rgsekai.sekaitune.constants.SekaiTuneCanvasKey
+import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.UseYtVideoAsCanvasKey
 import moe.rgsekai.sekaitune.constants.VideoModeActiveKey
 import moe.rgsekai.sekaitune.constants.VideoModeFullScreenKey
@@ -413,6 +414,8 @@ fun BottomSheetPlayer(
     val (thumbnailCornerRadius) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 8f)
     val SekaiTuneCanvasEnabled by rememberPreference(SekaiTuneCanvasKey, true)
     val useYtVideoCanvas by rememberPreference(UseYtVideoAsCanvasKey, false)
+    val automixArtTransitionEnabled by rememberPreference(AutomixArtTransitionKey, defaultValue = true)
+    val automixArtState by playerConnection.automixArtState.collectAsStateWithLifecycle()
     var inlineVideoActive by rememberPreference(VideoModeActiveKey, defaultValue = false)
     val canvasSource by rememberEnumPreference(CanvasSourceKey, CanvasSource.TIDAL)
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
@@ -1357,6 +1360,8 @@ fun BottomSheetPlayer(
                                     navController = navController,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
+                                    automixArtState = automixArtState,
+                                    automixArtTransitionEnabled = automixArtTransitionEnabled,
                                     isPlayerExpanded = state.isExpandedOrExpanding,
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -1489,6 +1494,8 @@ fun BottomSheetPlayer(
                                     lyricsSyncOffset = lyricsSyncOffset,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
+                                    automixArtState = automixArtState,
+                                    automixArtTransitionEnabled = automixArtTransitionEnabled,
                                     isPlayerExpanded = state.isExpandedOrExpanding,
                                     queueSheetState = queueSheetState,
                                     modifier = Modifier
@@ -1547,6 +1554,8 @@ fun BottomSheetPlayer(
                                     lyricsSyncOffset = lyricsSyncOffset,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
+                                    automixArtState = automixArtState,
+                                    automixArtTransitionEnabled = automixArtTransitionEnabled,
                                     isPlayerExpanded = state.isExpandedOrExpanding,
                                     onLikeClick = { playerConnection.toggleLike() },
                                     onPreviousClick = { playerConnection.player.seekToPrevious() },
@@ -1589,6 +1598,8 @@ fun BottomSheetPlayer(
                                         themeBackdropBlurEnabled = themeBackdropBlurEnabled,
                                         themeBackdropBlurStrength = themeBackdropBlurStrength,
                                         gradientColors = gradientColors,
+                                        automixArtState = automixArtState,
+                                        automixArtTransitionEnabled = automixArtTransitionEnabled,
                                         label = "v7BackdropPortrait",
                                     )
 
@@ -1847,6 +1858,8 @@ private fun V7PlayerBackdrop(
     themeBackdropBlurEnabled: Boolean = false,
     themeBackdropBlurStrength: Int = 60,
     gradientColors: List<Color> = emptyList(),
+    automixArtState: moe.rgsekai.sekaitune.playback.MusicService.AutomixArtState = moe.rgsekai.sekaitune.playback.MusicService.AutomixArtState(),
+    automixArtTransitionEnabled: Boolean = true,
     label: String,
     modifier: Modifier = Modifier,
 ) {
@@ -2293,7 +2306,35 @@ private fun V7PlayerBackdrop(
                     } else {
                         null
                     }
-                    if ((sharpArtworkModel != null || isRadioTrack) && !liveCovered) {
+                    if (automixArtTransitionEnabled &&
+                        automixArtState.active &&
+                        !automixArtState.outgoingArtworkUrl.isNullOrBlank() &&
+                        !automixArtState.incomingArtworkUrl.isNullOrBlank() &&
+                        !liveCovered
+                    ) {
+                        AsyncImage(
+                            model = automixArtState.outgoingArtworkUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.TopCenter,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        AsyncImage(
+                            model = automixArtState.incomingArtworkUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.TopCenter,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(
+                                    automixIncomingRevealModifier(
+                                        progressProvider = { automixArtState.progress },
+                                        generation = automixArtState.generation,
+                                        blurEnabled = true,
+                                    ),
+                                ),
+                        )
+                    } else if ((sharpArtworkModel != null || isRadioTrack) && !liveCovered) {
                         AsyncImage(
                             model = if (isRadioTrack) sharpArtworkModel else sharpArtworkRequest,
                             contentDescription = null,

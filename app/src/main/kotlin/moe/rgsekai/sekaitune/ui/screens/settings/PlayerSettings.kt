@@ -53,7 +53,9 @@ import moe.rgsekai.sekaitune.constants.AudioQualityKey
 import moe.rgsekai.sekaitune.constants.AutoDownloadOnLikeKey
 import moe.rgsekai.sekaitune.constants.AutoSkipNextOnErrorKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
+import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
+import moe.rgsekai.sekaitune.constants.AutomixMiniPlayerArtTransitionKey
 import moe.rgsekai.sekaitune.constants.AutomixMixAlbumTracksKey
 import moe.rgsekai.sekaitune.constants.AutomixStyleKey
 import moe.rgsekai.sekaitune.constants.AutomixTempoMatchKey
@@ -172,6 +174,16 @@ fun PlayerSettings(navController: NavController) {
     val (automixTempoMatch, onAutomixTempoMatchChange) =
         rememberPreference(
             AutomixTempoMatchKey,
+            defaultValue = true,
+        )
+    val (automixArtTransition, onAutomixArtTransitionChange) =
+        rememberPreference(
+            AutomixArtTransitionKey,
+            defaultValue = true,
+        )
+    val (automixMiniPlayerArtTransition, onAutomixMiniPlayerArtTransitionChange) =
+        rememberPreference(
+            AutomixMiniPlayerArtTransitionKey,
             defaultValue = true,
         )
     val (spatialAudioEnabled, onSpatialAudioEnabledChange) =
@@ -478,6 +490,24 @@ fun PlayerSettings(navController: NavController) {
                             icon = { Icon(painterResource(R.drawable.speed), null) },
                             checked = automixTempoMatch,
                             onCheckedChange = onAutomixTempoMatchChange,
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.automix_art_transition_title)) },
+                            description = stringResource(R.string.automix_art_transition_desc),
+                            icon = { Icon(painterResource(R.drawable.image), null) },
+                            checked = automixArtTransition,
+                            onCheckedChange = onAutomixArtTransitionChange,
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.automix_mini_player_art_transition_title)) },
+                            description = stringResource(R.string.automix_mini_player_art_transition_desc),
+                            icon = { Icon(painterResource(R.drawable.art_track), null) },
+                            checked = automixMiniPlayerArtTransition,
+                            onCheckedChange = onAutomixMiniPlayerArtTransitionChange,
                         )
                     }
                 }
