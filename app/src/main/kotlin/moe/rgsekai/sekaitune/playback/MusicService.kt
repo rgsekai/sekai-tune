@@ -214,6 +214,7 @@ import moe.rgsekai.sekaitune.constants.ShowLyricsKey
 import moe.rgsekai.sekaitune.constants.SkipSilenceKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
+import moe.rgsekai.sekaitune.constants.SmartTrackBufferingKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioDisableOnPhoneSpeakerKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.playback.audio.AudioOutputDetector
@@ -1215,6 +1216,7 @@ class MusicService :
     override fun onCreate() {
         ColdStartTimer.addStage("MusicService onCreate Start")
         super.onCreate()
+        SmartTrackBuffer.init(this)
         ColdStartTimer.addStage("MusicService super.onCreate Done")
         ensureScopesActive()
 
@@ -8531,6 +8533,7 @@ class MusicService :
                 context = this@MusicService,
                 cachedFactory = cachedFactory,
                 directFactory = directFactory,
+                isSmartBufferEnabled = { dataStore.get(SmartTrackBufferingKey, false) },
                 onStreamTimeout = { mediaId ->
                     invalidateStreamCachesForRetry(mediaId, playbackUrlCache[mediaId]?.url)
                 },
@@ -8900,6 +8903,15 @@ class MusicService :
                     expiresAtMs = trackingExpiryMs,
                     authFingerprint = nonNullPlayback.authFingerprint,
                 )
+            if (dataStore.get(SmartTrackBufferingKey, false)) {
+                SmartTrackBuffer.bufferTrack(
+                    context = this@MusicService,
+                    mediaId = mediaId,
+                    streamUrl = streamUrl,
+                    headers = specWithHeaders.httpRequestHeaders,
+                    callFactory = mediaOkHttpClient,
+                )
+            }
         }
 
         val resolvedDataSpec = dataSpec.withUri(streamUrl.toUri())
@@ -9029,6 +9041,7 @@ class MusicService :
         private val context: Context,
         private val cachedFactory: DataSource.Factory,
         private val directFactory: DataSource.Factory,
+        private val isSmartBufferEnabled: () -> Boolean,
         private val onStreamTimeout: ((String) -> Unit)? = null,
     ) : DataSource {
         private val transferListeners = mutableListOf<TransferListener>()
@@ -9054,6 +9067,19 @@ class MusicService :
                 } else {
                     listOf(dataSpec)
                 }
+
+            if (!isLocalContent && !isRadioStream && isSmartBufferEnabled()) {
+                val smartDs = SmartTrackBuffer.openForDataSpec(dataSpec.key, dataSpec)
+                if (smartDs != null) {
+                    transferListeners.forEach(smartDs::addTransferListener)
+                    val openedBytes = runCatching { smartDs.open(dataSpec) }.getOrNull()
+                    if (openedBytes != null) {
+                        delegate = smartDs
+                        return openedBytes
+                    }
+                    runCatching { smartDs.close() }
+                }
+            }
 
             var lastException: Exception? = null
             for (candidate in candidateDataSpecs) {
@@ -9987,6 +10013,7 @@ class MusicService :
 
     override fun onDestroy() {
         super.onDestroy()
+        SmartTrackBuffer.release()
         if (currentBinder === binder) {
             currentBinder = null
         }

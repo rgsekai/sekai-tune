@@ -82,6 +82,7 @@ import moe.rgsekai.sekaitune.constants.PlayerStreamClientKey
 import moe.rgsekai.sekaitune.constants.SkipSilenceKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
+import moe.rgsekai.sekaitune.constants.SmartTrackBufferingKey
 import moe.rgsekai.sekaitune.constants.StopMusicOnTaskClearKey
 import moe.rgsekai.sekaitune.constants.WakelockKey
 import moe.rgsekai.sekaitune.ui.component.ArtistSeparatorsDialog
@@ -157,6 +158,11 @@ fun PlayerSettings(navController: NavController) {
         rememberPreference(
             SleepTimerFadeOutDurationSecondsKey,
             defaultValue = 30,
+        )
+    val (smartTrackBuffering, onSmartTrackBufferingChange) =
+        rememberPreference(
+            SmartTrackBufferingKey,
+            defaultValue = false,
         )
     val (audioNormalization, onAudioNormalizationChange) =
         rememberPreference(
@@ -555,6 +561,16 @@ fun PlayerSettings(navController: NavController) {
                             onValueSelected = onSleepTimerFadeOutDurationSecondsChange,
                         )
                     }
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.smart_track_buffering)) },
+                        description = stringResource(R.string.smart_track_buffering_desc),
+                        icon = { Icon(painterResource(R.drawable.download), null) },
+                        checked = smartTrackBuffering,
+                        onCheckedChange = onSmartTrackBufferingChange,
+                    )
                 }
 
                 item {

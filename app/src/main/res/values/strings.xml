@@ -588,6 +588,8 @@
     <string name="sleep_timer_fade_out_desc">Gradually lowers volume over the last %1$d seconds of the sleep timer</string>
     <string name="sleep_timer_fade_out_duration">Fade-out duration</string>
     <string name="seconds_short">%1$d s</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_desc">Temporarily buffers the full playing track to disk to prevent mid-song interruptions</string>
     <string name="audio_normalization">Audio normalization</string>
     <string name="audio_offload">Audio offload</string>
     <string name="audio_offload_desc">Let supported devices play audio using low-power hardware decoding. Some audio processing features are disabled.</string>
