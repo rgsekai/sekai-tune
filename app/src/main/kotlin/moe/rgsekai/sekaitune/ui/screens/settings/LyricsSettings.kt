@@ -79,6 +79,9 @@ import androidx.navigation.NavController
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.constants.EnableBetterLyricsKey
+import moe.rgsekai.sekaitune.constants.EnableBiniLyricsKey
+import moe.rgsekai.sekaitune.constants.EnableEmbeddedLyricsKey
+import moe.rgsekai.sekaitune.constants.EnableLrcRedKey
 import moe.rgsekai.sekaitune.constants.EnableKugouKey
 import moe.rgsekai.sekaitune.constants.EnableLrcLibKey
 import moe.rgsekai.sekaitune.constants.EnablePaxsenixAppleMusicLyricsKey
@@ -220,6 +223,9 @@ fun LyricsSettings(
     val (enableLrclib, onEnableLrclibChange) = rememberPreference(key = EnableLrcLibKey, defaultValue = true)
     val (enableKugou, onEnableKugouChange) = rememberPreference(key = EnableKugouKey, defaultValue = true)
     val (enableBetterLyrics, onEnableBetterLyricsChange) = rememberPreference(key = EnableBetterLyricsKey, defaultValue = true)
+    val (enableBiniLyrics, onEnableBiniLyricsChange) = rememberPreference(key = EnableBiniLyricsKey, defaultValue = true)
+    val (enableLrcRed, onEnableLrcRedChange) = rememberPreference(key = EnableLrcRedKey, defaultValue = true)
+    val (enableEmbeddedLyrics, onEnableEmbeddedLyricsChange) = rememberPreference(key = EnableEmbeddedLyricsKey, defaultValue = true)
     val (enableYouLyPlusLyrics, onEnableYouLyPlusLyricsChange) =
         rememberPreference(key = EnableYouLyPlusLyricsKey, defaultValue = true)
     val (enableSimpMusicLyrics, onEnableSimpMusicLyricsChange) = rememberPreference(key = EnableSimpMusicLyricsKey, defaultValue = true)
@@ -629,6 +635,33 @@ fun LyricsSettings(
 
             item(visible = providersExpanded) {
                 SwitchPreference(
+                    title = { Text(stringResource(R.string.enable_binilyrics)) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                    checked = enableBiniLyrics,
+                    onCheckedChange = onEnableBiniLyricsChange,
+                )
+            }
+
+            item(visible = providersExpanded) {
+                SwitchPreference(
+                    title = { Text(stringResource(R.string.enable_lrcred)) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                    checked = enableLrcRed,
+                    onCheckedChange = onEnableLrcRedChange,
+                )
+            }
+
+            item(visible = providersExpanded) {
+                SwitchPreference(
+                    title = { Text(stringResource(R.string.enable_embedded_lyrics)) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                    checked = enableEmbeddedLyrics,
+                    onCheckedChange = onEnableEmbeddedLyricsChange,
+                )
+            }
+
+            item(visible = providersExpanded) {
+                SwitchPreference(
                     title = { Text(stringResource(R.string.enable_youlyplus_lyrics)) },
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableYouLyPlusLyrics,
@@ -836,6 +869,8 @@ private fun PreferredLyricsProvider.displayName(): String =
         PreferredLyricsProvider.LRCLIB -> "LrcLib"
         PreferredLyricsProvider.KUGOU -> "KuGou"
         PreferredLyricsProvider.BETTER_LYRICS -> "BetterLyrics"
+        PreferredLyricsProvider.BINI_LYRICS -> "BiniLyrics"
+        PreferredLyricsProvider.LRC_RED -> "LrcRed"
         PreferredLyricsProvider.YOULY_PLUS -> "YouLyPlus"
         PreferredLyricsProvider.SIMPMUSIC -> "SimpMusic"
         PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC -> "Paxsenix: Apple Music"

@@ -183,6 +183,9 @@ val PlaylistSuggestionSourceKey = stringPreferencesKey("playlistSuggestionSource
 val EnableKugouKey = booleanPreferencesKey("enableKugou")
 val EnableLrcLibKey = booleanPreferencesKey("enableLrclib")
 val EnableBetterLyricsKey = booleanPreferencesKey("enableBetterLyrics")
+val EnableBiniLyricsKey = booleanPreferencesKey("enableBiniLyrics")
+val EnableLrcRedKey = booleanPreferencesKey("enableLrcRed")
+val EnableEmbeddedLyricsKey = booleanPreferencesKey("enableEmbeddedLyrics")
 val EnableYouLyPlusLyricsKey = booleanPreferencesKey("enableYouLyPlusLyrics")
 val EnableSimpMusicLyricsKey = booleanPreferencesKey("enableSimpMusicLyrics")
 val EnablePaxsenixLyricsKey = booleanPreferencesKey("enablePaxsenixLyrics")
@@ -558,6 +561,8 @@ enum class QuickPicks {
 
 enum class PreferredLyricsProvider {
     BETTER_LYRICS,
+    BINI_LYRICS,
+    LRC_RED,
     YOULY_PLUS,
     LRCLIB,
     KUGOU,
@@ -573,6 +578,8 @@ enum class PreferredLyricsProvider {
 val DefaultLyricsProviderOrder =
     listOf(
         PreferredLyricsProvider.BETTER_LYRICS,
+        PreferredLyricsProvider.BINI_LYRICS,
+        PreferredLyricsProvider.LRC_RED,
         PreferredLyricsProvider.YOULY_PLUS,
         PreferredLyricsProvider.LRCLIB,
         PreferredLyricsProvider.KUGOU,
