@@ -209,7 +209,7 @@ fun GlassPlayerContent(
             Modifier
         }
 
-        // Still artwork layer recorded for Liquid Glass card & buttons
+        // Backdrop layer (still artwork + live video / Canvas) recorded for Liquid Glass card & buttons
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -226,31 +226,30 @@ fun GlassPlayerContent(
                     .fillMaxSize()
                     .then(artBlurModifier),
             )
-        }
 
-        // Live video / Canvas layer kept outside layerBackdrop so AndroidView TextureView renders reliably
-        if (!isPreview && isPlayerExpanded && (songVideo != null || videoUrl != null)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = liveAlpha }
-                    .then(artBlurModifier),
-            ) {
-                if (songVideo != null) {
-                    YouTubeVideoBackground(
-                        video = songVideo,
-                        isPlaying = data.isPlaying,
-                        onShowingChange = { shown -> ytVideoShowing = shown },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else if (videoUrl != null) {
-                    CanvasArtworkPlayer(
-                        renderMode = CanvasRenderMode.Video(primaryUrl = videoUrl),
-                        isPlaying = data.isPlaying,
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                        onReady = { clipRendered = true },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            if (!isPreview && isPlayerExpanded && (songVideo != null || videoUrl != null)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = liveAlpha }
+                        .then(artBlurModifier),
+                ) {
+                    if (songVideo != null) {
+                        YouTubeVideoBackground(
+                            video = songVideo,
+                            isPlaying = data.isPlaying,
+                            onShowingChange = { shown -> ytVideoShowing = shown },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (videoUrl != null) {
+                        CanvasArtworkPlayer(
+                            renderMode = CanvasRenderMode.Video(primaryUrl = videoUrl),
+                            isPlaying = data.isPlaying,
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                            onReady = { clipRendered = true },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
