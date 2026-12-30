@@ -375,7 +375,10 @@ fun AodLockscreenScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 8.dp)
-                .graphicsLayer { translationY = lift.value * 0.4f }
+                .graphicsLayer {
+                    translationY = lift.value * 0.4f
+                    alpha = (1f - liftShare()).coerceIn(0f, 1f)
+                }
                 .width(140.dp)
                 .height(5.dp)
                 .clip(CircleShape)
