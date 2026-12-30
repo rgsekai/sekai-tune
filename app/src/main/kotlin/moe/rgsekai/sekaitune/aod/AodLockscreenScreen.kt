@@ -26,6 +26,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,8 +61,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -643,7 +643,7 @@ private fun LockScreenChrome(
                 onSeek = onSeek,
                 onToggleLyrics = onToggleLyrics,
                 modifier = Modifier
-                    .padding(horizontal = 14.dp)
+                    .padding(horizontal = 13.dp)
                     .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
             )
 
@@ -889,7 +889,8 @@ private fun LockScreenMediaCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(CARD_SHAPE)
-            .background(Color(0xFF28282B).copy(alpha = 0.68f))
+            .background(Color.Black.copy(alpha = 0.22f))
+            .background(Color.White.copy(alpha = 0.10f))
             .border(
                 width = 0.8.dp,
                 brush = Brush.verticalGradient(
@@ -897,7 +898,7 @@ private fun LockScreenMediaCard(
                 ),
                 shape = CARD_SHAPE,
             )
-            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -915,11 +916,11 @@ private fun LockScreenMediaCard(
                 .basicMarquee(iterations = Int.MAX_VALUE),
         )
         if (artistText.isNotEmpty()) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(1.dp))
             Text(
                 text = artistText,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
                 ),
                 color = Color.White.copy(alpha = 0.62f),
@@ -932,7 +933,7 @@ private fun LockScreenMediaCard(
             )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -940,11 +941,11 @@ private fun LockScreenMediaCard(
         ) {
             Text(
                 text = formatLockTime(playedMs),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
                 color = Color.White.copy(alpha = 0.65f),
-                modifier = Modifier.widthIn(min = 38.dp),
+                modifier = Modifier.widthIn(min = 36.dp),
             )
-            Slider(
+            ThinLockScrubber(
                 value = fraction.coerceIn(0f, 1f),
                 onValueChange = { scrubFraction = it },
                 onValueChangeFinished = {
@@ -953,30 +954,25 @@ private fun LockScreenMediaCard(
                     }
                     scrubFraction = null
                 },
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = Color.White.copy(alpha = 0.92f),
-                    inactiveTrackColor = Color.White.copy(alpha = 0.25f),
-                ),
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 8.dp),
             )
             Text(
                 text = "-" + formatLockTime((safeDuration - playedMs).coerceAtLeast(0L)),
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     textAlign = TextAlign.End,
                 ),
                 color = Color.White.copy(alpha = 0.65f),
-                modifier = Modifier.widthIn(min = 42.dp),
+                modifier = Modifier.widthIn(min = 40.dp),
             )
         }
 
+        Spacer(Modifier.height(4.dp))
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1154,6 +1150,82 @@ private fun LockQuickAction(
             tint = if (active) Color.Black else Color.White.copy(alpha = 0.90f),
             modifier = Modifier.size(iconSize),
         )
+    }
+}
+
+@Composable
+private fun ThinLockScrubber(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    val trackHeight by animateFloatAsState(
+        targetValue = if (dragging) 11f else 6f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f),
+        label = "lockScrubberHeight",
+    )
+    val density = LocalDensity.current
+
+    Box(
+        modifier = modifier
+            .height(24.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val fraction = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    onValueChange(fraction)
+                    onValueChangeFinished()
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        dragging = true
+                        val fraction = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        onValueChange(fraction)
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        onValueChangeFinished()
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        onValueChangeFinished()
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val fraction = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        onValueChange(fraction)
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val hPx = with(density) { trackHeight.dp.toPx() }
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp),
+        ) {
+            val top = (size.height - hPx) / 2f
+            val corner = androidx.compose.ui.geometry.CornerRadius(hPx / 2f, hPx / 2f)
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.26f),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, hPx),
+                cornerRadius = corner,
+            )
+            val activeWidth = (size.width * value.coerceIn(0f, 1f)).coerceAtLeast(0f)
+            if (activeWidth > 0f) {
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.92f),
+                    topLeft = Offset(0f, top),
+                    size = Size(activeWidth, hPx),
+                    cornerRadius = corner,
+                )
+            }
+        }
     }
 }
 
