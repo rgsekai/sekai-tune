@@ -90,8 +90,8 @@ import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
 import moe.rgsekai.sekaitune.ui.component.LocalAppBackdrop
 import moe.rgsekai.sekaitune.ui.component.LocalGlassEffectConfig
+import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.layerBackdrop
 import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.rememberLayerBackdrop
-import moe.rgsekai.sekaitune.ui.component.backdrop.layerBackdrop
 import moe.rgsekai.sekaitune.ui.component.isGlassSupported
 import moe.rgsekai.sekaitune.ui.component.liquidGlass
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
