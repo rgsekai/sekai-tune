@@ -121,7 +121,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.canvas.CanvasRequestPolicy
+import moe.rgsekai.sekaitune.canvas.CanvasSource
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
+import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
+import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
+import moe.rgsekai.sekaitune.constants.CanvasSourceKey
+import moe.rgsekai.sekaitune.constants.SpotifySpDcKey
+import moe.rgsekai.sekaitune.constants.UseYtVideoAsCanvasKey
 import moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
 import moe.rgsekai.sekaitune.lyrics.LyricsEntry
@@ -131,6 +138,12 @@ import moe.rgsekai.sekaitune.playback.PlayerConnection
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlaybackCache
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
+import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
+import moe.rgsekai.sekaitune.ui.player.rememberSongVideoLookup
+import moe.rgsekai.sekaitune.ui.player.resolveCanvasArtworkForPlayback
+import moe.rgsekai.sekaitune.utils.rememberEnumPreference
+import moe.rgsekai.sekaitune.utils.rememberLowDataModeActive
+import moe.rgsekai.sekaitune.utils.rememberPreference
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -378,21 +391,71 @@ private fun LockScreenSleeve(
     val context = LocalContext.current
     val thumbUrl = metadata.thumbnailUrl
 
-    var canvasArtwork by remember(metadata.id, animatedArtwork) { mutableStateOf<CanvasArtwork?>(null) }
-    LaunchedEffect(metadata.id, animatedArtwork) {
-        if (!animatedArtwork) {
+    val useYtVideoCanvas by rememberPreference(UseYtVideoAsCanvasKey, false)
+    val canvasSource by rememberEnumPreference(CanvasSourceKey, CanvasSource.TIDAL)
+    val canvasMetered by rememberPreference(CanvasMeteredKey, true)
+    val canvasFallback by rememberPreference(CanvasFallbackKey, true)
+    val spotifySpDc by rememberPreference(SpotifySpDcKey, "")
+    val lowDataModeActive = rememberLowDataModeActive()
+
+    val storefront = remember {
+        val country = Locale.getDefault().country
+        if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
+    }
+    val canvasPolicy = remember(canvasSource, canvasMetered, canvasFallback, spotifySpDc) {
+        CanvasRequestPolicy(
+            preferredSource = canvasSource,
+            allowMetered = canvasMetered,
+            allowFallback = canvasFallback,
+            spDc = spotifySpDc.takeIf { it.isNotBlank() },
+        )
+    }
+
+    // YouTube Live Album Art lookup when enabled
+    val ytVideoLookup = rememberSongVideoLookup(
+        mediaId = metadata.id,
+        title = metadata.title,
+        artist = metadata.artists.joinToString { it.name },
+        isVideoSong = metadata.isMusicVideo,
+        enabled = animatedArtwork && useYtVideoCanvas,
+    )
+    val ytVideo = if (animatedArtwork && useYtVideoCanvas) ytVideoLookup.video else null
+    var ytVideoShowing by remember(metadata.id, ytVideo?.videoId) { mutableStateOf(false) }
+
+    // Spotify / Apple / Tidal Canvas resolution when YouTube video canvas is not active
+    var canvasArtwork by remember(metadata.id, animatedArtwork, useYtVideoCanvas) {
+        mutableStateOf(
+            if (animatedArtwork && !useYtVideoCanvas && metadata.id.isNotBlank()) {
+                CanvasArtworkPlaybackCache.get(metadata.id, preferCachedOnly = true)
+            } else {
+                null
+            },
+        )
+    }
+    LaunchedEffect(metadata.id, animatedArtwork, useYtVideoCanvas, canvasPolicy, lowDataModeActive) {
+        if (!animatedArtwork || useYtVideoCanvas || metadata.id.isBlank()) {
             canvasArtwork = null
             return@LaunchedEffect
         }
-        canvasArtwork = CanvasArtworkPlaybackCache.get(metadata.id, preferCachedOnly = true)
-            ?: CanvasArtworkPlaybackCache.get(metadata.id, preferCachedOnly = false)
+        canvasArtwork = resolveCanvasArtworkForPlayback(
+            mediaId = metadata.id,
+            songTitleRaw = metadata.title,
+            artistNameRaw = metadata.artists.firstOrNull()?.name.orEmpty(),
+            albumId = metadata.album?.id,
+            albumTitleRaw = metadata.album?.title,
+            storefront = storefront,
+            requireVertical = true,
+            allowNetwork = canvasMetered || !lowDataModeActive,
+            canvasPolicy = canvasPolicy,
+        )
     }
 
     val videoUrl = (canvasArtwork?.preferredVerticalAnimationUrl ?: canvasArtwork?.preferredAnimationUrl)?.takeIf { it.isNotBlank() }
     val isSpotifyCanvas = !canvasArtwork?.preferredVerticalAnimationUrl.isNullOrBlank() && videoUrl != null
     var clipRendered by remember(videoUrl) { mutableStateOf(false) }
+    val liveActive = (ytVideo != null && ytVideoShowing) || (videoUrl != null && clipRendered)
     val stillAlpha by animateFloatAsState(
-        targetValue = if (videoUrl != null && clipRendered) 0f else 1f,
+        targetValue = if (liveActive) 0f else 1f,
         animationSpec = tween(450),
         label = "lockStillAlpha",
     )
@@ -458,7 +521,14 @@ private fun LockScreenSleeve(
             )
         }
 
-        if (videoUrl != null) {
+        if (ytVideo != null) {
+            YouTubeVideoBackground(
+                video = ytVideo,
+                isPlaying = isPlaying,
+                onShowingChange = { shown -> ytVideoShowing = shown },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (videoUrl != null) {
             val clipModifier = if (isSpotifyCanvas) {
                 Modifier.fillMaxSize()
             } else {
