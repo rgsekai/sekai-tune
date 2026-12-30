@@ -212,6 +212,8 @@ import moe.rgsekai.sekaitune.playback.stream.ResolveAudioStreamUseCase
 import moe.rgsekai.sekaitune.playback.stream.AddonStreamResult
 import moe.rgsekai.sekaitune.constants.ShowLyricsKey
 import moe.rgsekai.sekaitune.constants.SkipSilenceKey
+import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
+import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioDisableOnPhoneSpeakerKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.playback.audio.AudioOutputDetector
@@ -631,6 +633,8 @@ class MusicService :
     private var automixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP
     private var automixMixAlbumTracks = false
     private var automixTempoMatch = true
+    @Volatile
+    private var sleepTimerVolumeFactor = 1f
     private var crossfadeTriggerJob: Job? = null
     private var crossfadeJob: Job? = null
     private var secondaryCrossfadePlayer: ExoPlayer? = null
@@ -1285,7 +1289,17 @@ class MusicService :
                     mediaItemResolver = CastMediaItemResolver(::resolveMediaItemForCast),
                 ).apply {
                     addListener(this@MusicService)
-                    sleepTimer = SleepTimer(scope, this)
+                    sleepTimer =
+                        SleepTimer(
+                            scope = scope,
+                            player = this,
+                            isFadeOutEnabled = { dataStore.get(SleepTimerFadeOutEnabledKey, true) },
+                            fadeOutDurationSeconds = { dataStore.get(SleepTimerFadeOutDurationSecondsKey, SleepTimer.DEFAULT_FADE_OUT_SECONDS) },
+                            onVolumeFactorChanged = { factor ->
+                                sleepTimerVolumeFactor = factor
+                                applyEffectiveVolumeImmediately()
+                            },
+                        )
                     addListener(sleepTimer)
                 }
         ColdStartTimer.addStage("MusicService: Player Ready")
@@ -2137,7 +2151,7 @@ class MusicService :
         PlaybackServiceHelpers.calculateEffectivePlayerVolume(
             playerVolume = playerVolume,
             normalizeFactor = normalizeFactor,
-            audioFocusVolumeFactor = audioFocusVolumeFactor,
+            audioFocusVolumeFactor = audioFocusVolumeFactor * sleepTimerVolumeFactor,
             maxSafeGainFactor = maxSafeGainFactor,
         )
 

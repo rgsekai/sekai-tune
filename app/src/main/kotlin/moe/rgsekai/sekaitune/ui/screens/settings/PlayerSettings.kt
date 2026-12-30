@@ -80,6 +80,8 @@ import moe.rgsekai.sekaitune.constants.PlayMaxQualityOnKey
 import moe.rgsekai.sekaitune.constants.PlayerStreamClient
 import moe.rgsekai.sekaitune.constants.PlayerStreamClientKey
 import moe.rgsekai.sekaitune.constants.SkipSilenceKey
+import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
+import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
 import moe.rgsekai.sekaitune.constants.StopMusicOnTaskClearKey
 import moe.rgsekai.sekaitune.constants.WakelockKey
 import moe.rgsekai.sekaitune.ui.component.ArtistSeparatorsDialog
@@ -145,6 +147,16 @@ fun PlayerSettings(navController: NavController) {
         rememberPreference(
             SkipSilenceKey,
             defaultValue = false,
+        )
+    val (sleepTimerFadeOutEnabled, onSleepTimerFadeOutEnabledChange) =
+        rememberPreference(
+            SleepTimerFadeOutEnabledKey,
+            defaultValue = true,
+        )
+    val (sleepTimerFadeOutDurationSeconds, onSleepTimerFadeOutDurationSecondsChange) =
+        rememberPreference(
+            SleepTimerFadeOutDurationSecondsKey,
+            defaultValue = 30,
         )
     val (audioNormalization, onAudioNormalizationChange) =
         rememberPreference(
@@ -520,6 +532,29 @@ fun PlayerSettings(navController: NavController) {
                         onCheckedChange = onSkipSilenceChange,
                         isEnabled = !audioOffload,
                     )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.sleep_timer_fade_out)) },
+                        description = stringResource(R.string.sleep_timer_fade_out_desc, sleepTimerFadeOutDurationSeconds),
+                        icon = { Icon(painterResource(R.drawable.bedtime), null) },
+                        checked = sleepTimerFadeOutEnabled,
+                        onCheckedChange = onSleepTimerFadeOutEnabledChange,
+                    )
+                }
+
+                if (sleepTimerFadeOutEnabled) {
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.sleep_timer_fade_out_duration)) },
+                            icon = { Icon(painterResource(R.drawable.timer), null) },
+                            selectedValue = sleepTimerFadeOutDurationSeconds,
+                            values = listOf(30, 60, 90, 120),
+                            valueText = { stringResource(R.string.seconds_short, it) },
+                            onValueSelected = onSleepTimerFadeOutDurationSecondsChange,
+                        )
+                    }
                 }
 
                 item {

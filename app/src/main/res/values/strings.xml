@@ -584,6 +584,10 @@
     <string name="play_alongside_other_apps">Play alongside other apps</string>
     <string name="play_alongside_other_apps_desc">Keep playing when another app makes sound</string>
     <string name="skip_silence">Skip silence</string>
+    <string name="sleep_timer_fade_out">Fade out before pausing</string>
+    <string name="sleep_timer_fade_out_desc">Gradually lowers volume over the last %1$d seconds of the sleep timer</string>
+    <string name="sleep_timer_fade_out_duration">Fade-out duration</string>
+    <string name="seconds_short">%1$d s</string>
     <string name="audio_normalization">Audio normalization</string>
     <string name="audio_offload">Audio offload</string>
     <string name="audio_offload_desc">Let supported devices play audio using low-power hardware decoding. Some audio processing features are disabled.</string>
