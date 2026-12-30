@@ -3371,11 +3371,6 @@ class MusicService :
                 val action = intent.action
                 AodLogger.log(context, "screenReceiver onReceive: action=$action")
 
-                if (action == Intent.ACTION_USER_PRESENT) {
-                    AodLockscreenActivity.dismissedWhileLocked = false
-                    return
-                }
-
                 if (!isLockscreenAodEnabled) {
                     AodLogger.log(context, "returning early because isLockscreenAodEnabled is false")
                     return
@@ -3397,7 +3392,6 @@ class MusicService :
 
                 when (action) {
                     Intent.ACTION_SCREEN_OFF -> {
-                        AodLockscreenActivity.dismissedWhileLocked = false
                         AodLogger.recordScreenOff()
                         val overlayAttached = (launchOverlayView != null)
                         val aodShowing = AodLockscreenActivity.isShowing
@@ -3409,10 +3403,6 @@ class MusicService :
                         launchAodLockscreen()
                     }
                     Intent.ACTION_SCREEN_ON -> {
-                        if (AodLockscreenActivity.dismissedWhileLocked) {
-                            AodLogger.log(context, "ignoring ACTION_SCREEN_ON because dismissedWhileLocked=true")
-                            return
-                        }
                         val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                         val isLocked = km?.isKeyguardLocked == true
                         val overlayAttached = (launchOverlayView != null)
@@ -3692,7 +3682,6 @@ class MusicService :
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
-            addAction(Intent.ACTION_USER_PRESENT)
         }
         registerReceiver(screenReceiver, filter)
         screenReceiverRegistered = true
