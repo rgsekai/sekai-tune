@@ -1049,7 +1049,10 @@ private fun LockScreenLyricsList(
         if (lyricsText.isNullOrBlank()) {
             emptyList()
         } else {
-            val parsed = LyricsUtils.parseLyrics(lyricsText)
+            val parsed = when {
+                LyricsUtils.isTtml(lyricsText) -> runCatching { LyricsUtils.parseTtml(lyricsText) }.getOrDefault(emptyList())
+                else -> runCatching { LyricsUtils.parseLyrics(lyricsText) }.getOrDefault(emptyList())
+            }.filter { it.text.isNotBlank() }
             if (parsed.isNotEmpty()) {
                 parsed
             } else {
@@ -1060,8 +1063,8 @@ private fun LockScreenLyricsList(
             }
         }
     }
-    val isSynced = remember(lyricsText) {
-        !lyricsText.isNullOrBlank() && LyricsUtils.parseLyrics(lyricsText).any { it.time > 0L }
+    val isSynced = remember(entries) {
+        entries.any { it.time > 0L }
     }
     val activeIndex = remember(entries, positionMs, isSynced) {
         if (!isSynced || entries.isEmpty()) -1
