@@ -3512,18 +3512,33 @@ class MusicService :
                 )
             }
 
+            val balOptionsBundle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val mode = if (Build.VERSION.SDK_INT >= 36) {
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                } else {
+                    @Suppress("DEPRECATION")
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                }
+                ActivityOptions.makeBasic()
+                    .setPendingIntentCreatorBackgroundActivityStartMode(mode)
+                    .setPendingIntentBackgroundActivityStartMode(mode)
+                    .toBundle()
+            } else {
+                null
+            }
+
             // 1. Immediately call startActivity(aodIntent) directly
             lastSuccessfulLaunchPath = "direct_startActivity"
             AodLogger.log(this@MusicService, "attempt 1: calling startActivity(aodIntent) directly")
             try {
-                startActivity(aodIntent)
+                startActivity(aodIntent, balOptionsBundle)
             } catch (e: Exception) {
                 AodLogger.log(this@MusicService, "attempt 1 direct startActivity exception: ${e.message}", e)
             }
 
-            // 2. Poll every 100 ms for up to 1500 ms
+            // 2. Poll every 100 ms for up to 300 ms before falling back to full-screen intent
             var showed = false
-            for (i in 1..15) {
+            for (i in 1..3) {
                 delay(100)
                 if (AodLockscreenActivity.isShowing) {
                     showed = true
@@ -3539,7 +3554,7 @@ class MusicService :
                 return@launch
             }
 
-            AodLogger.log(this@MusicService, "after 1500ms activity is not showing (isShowing=false). Checking full-screen-intent fallback...")
+            AodLogger.log(this@MusicService, "after 300ms activity is not showing (isShowing=false). Checking full-screen-intent fallback...")
 
             // 3. Fallback: full-screen-intent notification
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -3580,6 +3595,7 @@ class MusicService :
                     AOD_FALLBACK_NOTIFICATION_ID,
                     aodIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    balOptionsBundle,
                 )
 
                 val notification = NotificationCompat.Builder(this@MusicService, AOD_NOTIFICATION_CHANNEL_ID)

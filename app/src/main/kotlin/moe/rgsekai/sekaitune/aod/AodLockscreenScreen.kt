@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -234,6 +235,11 @@ fun AodLockscreenScreen(
         AodLockscreenActivity.lyricsOpen = lyricsOpen
     }
 
+    BackHandler(enabled = lyricsOpen) {
+        lyricsOpen = false
+        AodLockscreenActivity.lyricsOpen = false
+    }
+
     LaunchedEffect(unlockCancels) {
         if (unlockCancels == 0) return@LaunchedEffect
         unlocking = false
@@ -289,7 +295,7 @@ fun AodLockscreenScreen(
                     val flingUp = -velocity.calculateVelocity().y / density.density > UNLOCK_FLING_DP_S
                     if (-lift.value >= unlockPx || flingUp) {
                         unlocking = true
-                        scope.launch { lift.animateTo(-size.height * 0.22f, tween(220, easing = FastOutSlowInEasing)) }
+                        scope.launch { lift.animateTo(-size.height * 0.35f, tween(180, easing = FastOutSlowInEasing)) }
                         onUnlock()
                     } else {
                         scope.launch { lift.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = 420f)) }
@@ -308,7 +314,7 @@ fun AodLockscreenScreen(
                 .fillMaxSize()
                 .graphicsLayer {
                     translationY = lift.value
-                    alpha = 1f - liftShare() * 0.75f
+                    alpha = (1f - liftShare()).coerceIn(0f, 1f)
                 },
         ) {
             if (mediaMetadata != null) {

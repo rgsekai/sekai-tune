@@ -8,6 +8,7 @@
 package moe.rgsekai.sekaitune.aod
 
 import android.app.AppOpsManager
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -20,10 +21,15 @@ internal object LockScreenAccess {
     private const val MIUI_OP_SHOW_WHEN_LOCKED = 10020
     private const val MIUI_OP_BACKGROUND_START = 10021
 
-    fun granted(context: Context): Boolean = canDrawOverlays(context) && miuiAllows(context)
+    fun granted(context: Context): Boolean =
+        canDrawOverlays(context) && canUseFullScreenIntent(context) && miuiAllows(context)
 
     fun canDrawOverlays(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context)
+
+    fun canUseFullScreenIntent(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.canUseFullScreenIntent() == true
 
     fun openNextMissing(context: Context) {
         when {
@@ -31,8 +37,17 @@ internal object LockScreenAccess {
                 context,
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", context.packageName, null)),
             )
+            !canUseFullScreenIntent(context) -> openFullScreenIntentSettings(context)
             !miuiAllows(context) -> openMiuiPermissions(context)
         }
+    }
+
+    private fun openFullScreenIntentSettings(context: Context) {
+        val pkgUri = Uri.fromParts("package", context.packageName, null)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (open(context, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkgUri))) return
+        }
+        open(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri))
     }
 
     private val isMiui: Boolean by lazy {
