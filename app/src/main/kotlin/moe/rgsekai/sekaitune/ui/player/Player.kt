@@ -222,6 +222,7 @@ import moe.rgsekai.sekaitune.constants.PlayerDesignStyleKey
 import moe.rgsekai.sekaitune.db.entities.codecLabel
 import moe.rgsekai.sekaitune.db.entities.formattedBitrate
 import moe.rgsekai.sekaitune.ui.player.flagship.FlagshipPlayerContent
+import moe.rgsekai.sekaitune.ui.player.glass.GlassPlayerContent
 import moe.rgsekai.sekaitune.ui.player.poster.PosterPlayerContent
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerStyle
@@ -1493,6 +1494,70 @@ fun BottomSheetPlayer(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()),
+                                )
+                            }
+
+                            PlayerStyle.GLASS -> {
+                                val activeMeta = enrichedMetadata ?: mediaMetadata
+                                val effectiveThumbnailUrl = currentArtworkUrl ?: v7CanvasArtwork?.static ?: v7CanvasArtwork?.preferredVerticalAnimationUrl
+                                val formatTag = currentFormat?.let { "${it.codecLabel()} ${it.formattedBitrate()}".trim() } ?: "OPUS"
+                                val previewData = PlayerPreviewData(
+                                    title = activeMeta?.title ?: "",
+                                    artist = activeMeta?.artists?.joinToString { it.name } ?: "",
+                                    artworkModel = effectiveThumbnailUrl ?: R.drawable.ic_player_placeholder_art,
+                                    durationMs = duration,
+                                    progressMs = sliderPosition ?: position,
+                                    lyricLine = "",
+                                    formatTag = formatTag,
+                                    isLiked = currentSongLiked,
+                                    isPlaying = isPlaying,
+                                )
+
+                                var glassLyricsOpen by remember(activeMeta?.id) { mutableStateOf(false) }
+
+                                val onMenuClick: () -> Unit = {
+                                    activeMeta?.let { meta ->
+                                        menuState.show {
+                                            PlayerMenu(
+                                                mediaMetadata = meta,
+                                                navController = navController,
+                                                playerBottomSheetState = state,
+                                                hasVideo = (videoLookup.video != null),
+                                                useYtVideoCanvas = useYtVideoCanvas,
+                                                inlineVideoActive = inlineVideoActive,
+                                                onToggleInlineVideo = { inlineVideoActive = !inlineVideoActive },
+                                                onViewFullScreen = { isFullScreenVideo = true },
+                                                onShowDetailsDialog = {
+                                                    bottomSheetPageState.show {
+                                                        ShowMediaInfo(meta.id)
+                                                    }
+                                                },
+                                                onShowComments = {},
+                                                onDismiss = menuState::dismiss,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                GlassPlayerContent(
+                                    data = previewData,
+                                    isLoading = playbackState == Player.STATE_BUFFERING,
+                                    canSkipNext = canSkipNext,
+                                    lyricsOpen = glassLyricsOpen,
+                                    lyricsSyncOffset = lyricsSyncOffset,
+                                    songVideo = ytVideoCanvasSong,
+                                    canvasArtwork = v7CanvasArtwork,
+                                    isPlayerExpanded = state.isExpanded,
+                                    onLikeClick = { playerConnection.toggleLike() },
+                                    onPreviousClick = { playerConnection.player.seekToPrevious() },
+                                    onPlayPauseClick = { playerConnection.player.togglePlayPause() },
+                                    onNextClick = { playerConnection.player.seekToNext() },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    onToggleLyrics = { if (!isRadio) glassLyricsOpen = !glassLyricsOpen },
+                                    onOpenQueue = { queueSheetState.expandSoft() },
+                                    onMenuClick = onMenuClick,
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                             }
 

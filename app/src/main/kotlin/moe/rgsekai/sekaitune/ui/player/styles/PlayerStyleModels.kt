@@ -36,6 +36,11 @@ enum class PlayerStyle(
         id = "WAVE",
         displayNameRes = R.string.player_style_wave,
         hasOptions = false,
+    ),
+    GLASS(
+        id = "GLASS",
+        displayNameRes = R.string.player_style_glass,
+        hasOptions = false,
     );
 
     companion object {
@@ -44,7 +49,7 @@ enum class PlayerStyle(
         // Columns for the style selector: column 0 has [IMMERSIVE, FLAGSHIP], column 1 has [POSTER], column 2 has [WAVE]
         val selectorColumns: List<List<PlayerStyle>> = listOf(
             listOf(IMMERSIVE, FLAGSHIP),
-            listOf(POSTER),
+            listOf(POSTER, GLASS),
             listOf(WAVE),
         )
 
@@ -52,6 +57,7 @@ enum class PlayerStyle(
             FLAGSHIP.id -> FLAGSHIP
             POSTER.id -> POSTER
             WAVE.id -> WAVE
+            GLASS.id -> GLASS
             else -> IMMERSIVE
         }
     }
