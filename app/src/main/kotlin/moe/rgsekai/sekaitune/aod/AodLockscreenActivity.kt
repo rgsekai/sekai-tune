@@ -7,6 +7,7 @@
 
 package moe.rgsekai.sekaitune.aod
 
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
@@ -25,6 +26,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
@@ -65,6 +67,7 @@ class AodLockscreenActivity : ComponentActivity() {
 
     private var playerConnection by mutableStateOf<PlayerConnection?>(null)
     private var isMusicServiceBound = false
+    private var unlockCancels by mutableIntStateOf(0)
 
     private var torchOn by mutableStateOf(false)
     private var torchCamera: String? = null
@@ -147,7 +150,7 @@ class AodLockscreenActivity : ComponentActivity() {
             SekaiTuneTheme(darkTheme = true) {
                 AodLockscreenScreen(
                     playerConnection = playerConnection,
-                    unlockCancels = 0,
+                    unlockCancels = unlockCancels,
                     largeClock = largeClock,
                     animatedArtwork = animatedArtwork,
                     tallArtwork = tallArtwork,
@@ -156,7 +159,7 @@ class AodLockscreenActivity : ComponentActivity() {
                     torchOn = torchOn,
                     onToggleTorch = ::toggleTorch,
                     onOpenApp = ::openApp,
-                    onUnlock = ::dismissQuietly,
+                    onUnlock = ::requestUnlock,
                 )
             }
         }
@@ -230,13 +233,40 @@ class AodLockscreenActivity : ComponentActivity() {
         }
     }
 
+    private fun requestUnlock() = requestUnlock(then = null)
+
     private fun openApp() {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (launch != null) {
-            runCatching { startActivity(launch) }
+            ?: return
+        requestUnlock(then = { runCatching { startActivity(launch) } })
+    }
+
+    private fun requestUnlock(then: (() -> Unit)?) {
+        val keyguard = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1 || keyguard == null || !keyguard.isKeyguardLocked) {
+            then?.invoke()
+            dismissQuietly()
+            return
         }
-        dismissQuietly()
+        keyguard.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() {
+                    then?.invoke()
+                    dismissQuietly()
+                }
+
+                override fun onDismissCancelled() {
+                    unlockCancels++
+                }
+
+                override fun onDismissError() {
+                    then?.invoke()
+                    dismissQuietly()
+                }
+            },
+        )
     }
 
     private fun findTorchCamera(): String? = runCatching {
