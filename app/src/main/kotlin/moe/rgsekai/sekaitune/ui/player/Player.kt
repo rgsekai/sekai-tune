@@ -1360,8 +1360,6 @@ fun BottomSheetPlayer(
                                     navController = navController,
                                     songVideo = ytVideoCanvasSong,
                                     canvasArtwork = v7CanvasArtwork,
-                                    automixArtState = automixArtState,
-                                    automixArtTransitionEnabled = automixArtTransitionEnabled,
                                     isPlayerExpanded = state.isExpandedOrExpanding,
                                     modifier = Modifier.fillMaxSize(),
                                 )

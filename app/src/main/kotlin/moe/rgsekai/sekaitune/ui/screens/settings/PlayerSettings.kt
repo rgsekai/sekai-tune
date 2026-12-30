@@ -505,7 +505,7 @@ fun PlayerSettings(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.automix_mini_player_art_transition_title)) },
                             description = stringResource(R.string.automix_mini_player_art_transition_desc),
-                            icon = { Icon(painterResource(R.drawable.art_track), null) },
+                            icon = { Icon(painterResource(R.drawable.image), null) },
                             checked = automixMiniPlayerArtTransition,
                             onCheckedChange = onAutomixMiniPlayerArtTransitionChange,
                         )
