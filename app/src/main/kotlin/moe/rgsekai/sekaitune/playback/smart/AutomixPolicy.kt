@@ -18,7 +18,8 @@ data class AutomixContext(
     val isCasting: Boolean,
     val repeatMode: Int,
     val currentDurationMs: Long,
-    val isSameAlbum: Boolean
+    val isSameAlbum: Boolean,
+    val mixAlbumTracks: Boolean = false,
 )
 
 /**
@@ -36,7 +37,7 @@ object AutomixPolicy {
         if (context.isCasting) return false
         if (context.repeatMode == Player.REPEAT_MODE_ONE) return false
         if (context.currentDurationMs < MIN_PLAYABLE_DURATION_MS) return false
-        if (context.isSameAlbum) return false
+        if (context.isSameAlbum && !context.mixAlbumTracks) return false
         return true
     }
 }

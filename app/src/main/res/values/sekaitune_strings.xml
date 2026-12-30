@@ -409,6 +409,10 @@
     <string name="automix_description">Seamless overlap handoff with standby preloading</string>
     <string name="automix_style_title">Automix style</string>
     <string name="automix_style_smooth">Smooth blend</string>
+    <string name="automix_mix_album_tracks_title">Mix album tracks</string>
+    <string name="automix_mix_album_tracks_desc">Blend consecutive tracks from the same album instead of playing them gapless</string>
+    <string name="automix_tempo_match_title">Beat-matched tempo</string>
+    <string name="automix_tempo_match_desc">Align beats and gently match incoming track tempo during Automix transitions</string>
     <string name="automix_style_bass_swap">DJ Bass Swap</string>
     <string name="spatial_audio_title">Spatial audio</string>
     <string name="spatial_audio_description">Widens stereo tracks for a more immersive feel</string>

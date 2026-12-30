@@ -54,7 +54,9 @@ import moe.rgsekai.sekaitune.constants.AutoDownloadOnLikeKey
 import moe.rgsekai.sekaitune.constants.AutoSkipNextOnErrorKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
+import moe.rgsekai.sekaitune.constants.AutomixMixAlbumTracksKey
 import moe.rgsekai.sekaitune.constants.AutomixStyleKey
+import moe.rgsekai.sekaitune.constants.AutomixTempoMatchKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioDisableOnPhoneSpeakerKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.constants.CrossfadeDurationKey
@@ -161,6 +163,16 @@ fun PlayerSettings(navController: NavController) {
         rememberEnumPreference(
             AutomixStyleKey,
             defaultValue = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP,
+        )
+    val (automixMixAlbumTracks, onAutomixMixAlbumTracksChange) =
+        rememberPreference(
+            AutomixMixAlbumTracksKey,
+            defaultValue = false,
+        )
+    val (automixTempoMatch, onAutomixTempoMatchChange) =
+        rememberPreference(
+            AutomixTempoMatchKey,
+            defaultValue = true,
         )
     val (spatialAudioEnabled, onSpatialAudioEnabledChange) =
         rememberPreference(
@@ -448,6 +460,24 @@ fun PlayerSettings(navController: NavController) {
                                 }
                             },
                             isEnabled = true,
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.automix_mix_album_tracks_title)) },
+                            description = stringResource(R.string.automix_mix_album_tracks_desc),
+                            icon = { Icon(painterResource(R.drawable.album), null) },
+                            checked = automixMixAlbumTracks,
+                            onCheckedChange = onAutomixMixAlbumTracksChange,
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.automix_tempo_match_title)) },
+                            description = stringResource(R.string.automix_tempo_match_desc),
+                            icon = { Icon(painterResource(R.drawable.speed), null) },
+                            checked = automixTempoMatch,
+                            onCheckedChange = onAutomixTempoMatchChange,
                         )
                     }
                 }

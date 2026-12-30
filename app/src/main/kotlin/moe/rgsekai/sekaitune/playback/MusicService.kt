@@ -163,7 +163,9 @@ import moe.rgsekai.sekaitune.constants.AutoLoadMoreKey
 import moe.rgsekai.sekaitune.constants.AutoSkipNextOnErrorKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
+import moe.rgsekai.sekaitune.constants.AutomixMixAlbumTracksKey
 import moe.rgsekai.sekaitune.constants.AutomixStyleKey
+import moe.rgsekai.sekaitune.constants.AutomixTempoMatchKey
 import moe.rgsekai.sekaitune.constants.CrossfadeDurationKey
 import moe.rgsekai.sekaitune.constants.CrossfadeEnabledKey
 import moe.rgsekai.sekaitune.constants.CrossfadeGaplessKey
@@ -627,6 +629,8 @@ class MusicService :
     private var crossfadeGapless = false
     private var automixEnabled = false
     private var automixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP
+    private var automixMixAlbumTracks = false
+    private var automixTempoMatch = true
     private var crossfadeTriggerJob: Job? = null
     private var crossfadeJob: Job? = null
     private var secondaryCrossfadePlayer: ExoPlayer? = null
@@ -657,6 +661,8 @@ class MusicService :
         val gapless: Boolean,
         val automix: Boolean,
         val style: moe.rgsekai.sekaitune.playback.smart.AutomixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP,
+        val mixAlbumTracks: Boolean = false,
+        val tempoMatch: Boolean = true,
     )
 
     private data class Quadruple<A, B, C, D>(
@@ -1641,12 +1647,16 @@ class MusicService :
                 if (styleStr != null) moe.rgsekai.sekaitune.playback.smart.AutomixStyle.valueOf(styleStr)
                 else moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP
             }.getOrDefault(moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP)
+            val mixAlbumTracks = prefs[AutomixMixAlbumTracksKey] ?: false
+            val tempoMatch = prefs[AutomixTempoMatchKey] ?: true
             CrossfadeConfig(
                 enabled = enabled && togetherState is moe.rgsekai.sekaitune.together.TogetherSessionState.Idle,
                 durationSeconds = durationSeconds,
                 gapless = gapless,
                 automix = automix,
                 style = style,
+                mixAlbumTracks = mixAlbumTracks,
+                tempoMatch = tempoMatch,
             )
         }.distinctUntilChanged()
             .collectLatest(scope) { config ->
@@ -1658,6 +1668,8 @@ class MusicService :
                 crossfadeGapless = config.gapless
                 automixEnabled = config.automix
                 automixStyle = config.style
+                automixMixAlbumTracks = config.mixAlbumTracks
+                automixTempoMatch = config.tempoMatch
                 if (crossfadeEnabled && crossfadeDurationMs > 0L) {
                     scheduleCrossfade()
                 } else {
@@ -2343,13 +2355,16 @@ class MusicService :
 
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         val currentIndex = player.currentMediaItemIndex
-        val triggerAt = plan?.transitionStartMs ?: (duration - effectiveDuration - CROSSFADE_END_GUARD_MS)
-        val plannedFadeDuration = plan?.fadeDurationMs ?: effectiveDuration
-        val cueInMs = plan?.cueInMs ?: 0L
+        var activePlan = plan
+        var triggerAt = activePlan?.transitionStartMs ?: (duration - effectiveDuration - CROSSFADE_END_GUARD_MS)
+        var plannedFadeDuration = activePlan?.fadeDurationMs ?: effectiveDuration
+        var cueInMs = activePlan?.cueInMs ?: 0L
+        var incomingRate = activePlan?.incomingPlaybackRate ?: 1.0f
 
         crossfadeTriggerJob =
             scope.launch {
                 var hasPreparedSecondaryPlayer = false
+                var hasAnalyzedAutomix = false
                 while (isActive) {
                     if (!crossfadeEnabled || isCrossfading) return@launch
                     if (player.currentMediaItem?.mediaId != currentMediaId || player.currentMediaItemIndex != currentIndex) {
@@ -2364,13 +2379,57 @@ class MusicService :
                         prepareSecondaryCrossfadePlayer(target, cueInMs)
                         hasPreparedSecondaryPlayer = true
                     }
+                    if (automixSupported && hasPreparedSecondaryPlayer && !hasAnalyzedAutomix) {
+                        hasAnalyzedAutomix = true
+                        val outUri = player.currentMediaItem?.localConfiguration?.uri
+                        val inUri = secondaryCrossfadePlayer?.currentMediaItem?.localConfiguration?.uri
+                        val inDuration = secondaryCrossfadePlayer?.duration?.takeIf { it > 0L } ?: 0L
+                        val outAnalysis = if (outUri != null) {
+                            moe.rgsekai.sekaitune.playback.smart.AutomixAnalyzer.analyze(
+                                context = this@MusicService,
+                                mediaId = currentMediaId,
+                                uri = outUri,
+                                durationMs = duration,
+                            )
+                        } else null
+                        val inAnalysis = if (inUri != null && inDuration > 0L) {
+                            moe.rgsekai.sekaitune.playback.smart.AutomixAnalyzer.analyze(
+                                context = this@MusicService,
+                                mediaId = target.mediaId,
+                                uri = inUri,
+                                durationMs = inDuration,
+                            )
+                        } else null
+                        if (outAnalysis != null || inAnalysis != null) {
+                            val refined = moe.rgsekai.sekaitune.playback.smart.AutomixPlanner.planTransition(
+                                outgoingDurationMs = duration,
+                                configuredFadeDurationMs = effectiveDuration,
+                                incomingDurationMs = inDuration,
+                                isAutomixEnabled = true,
+                                requestedStyle = automixStyle,
+                                outgoingAnalysis = outAnalysis,
+                                incomingAnalysis = inAnalysis,
+                                tempoMatchEnabled = automixTempoMatch,
+                            )
+                            if (refined.transitionStartMs > player.currentPosition + 200L) {
+                                activePlan = refined
+                                triggerAt = refined.transitionStartMs
+                                plannedFadeDuration = refined.fadeDurationMs
+                                cueInMs = refined.cueInMs
+                                incomingRate = refined.incomingPlaybackRate
+                                if (cueInMs > 0L) {
+                                    secondaryCrossfadePlayer?.seekTo(cueInMs)
+                                }
+                            }
+                        }
+                    }
                     if (remainingToTrigger <= 0L) {
-                        val maxTargetEnd = plan?.transitionEndMs ?: (duration - CROSSFADE_END_GUARD_MS)
+                        val maxTargetEnd = activePlan?.transitionEndMs ?: (duration - CROSSFADE_END_GUARD_MS)
                         val adjustedDuration =
                             (maxTargetEnd - player.currentPosition)
                                 .coerceAtMost(plannedFadeDuration)
                         if (adjustedDuration >= MIN_CROSSFADE_DURATION_MS) {
-                            startCrossfade(target, adjustedDuration, cueInMs)
+                            startCrossfade(target, adjustedDuration, cueInMs, incomingRate)
                         }
                         return@launch
                     }
@@ -2522,7 +2581,8 @@ class MusicService :
             isCasting = isCastingActive(),
             repeatMode = player.repeatMode,
             currentDurationMs = if (player.duration != C.TIME_UNSET) player.duration else Long.MAX_VALUE,
-            isSameAlbum = sameAlbum
+            isSameAlbum = sameAlbum,
+            mixAlbumTracks = automixMixAlbumTracks,
         )
         return moe.rgsekai.sekaitune.playback.smart.AutomixPolicy.isAutomixSupported(context)
     }
@@ -2537,6 +2597,7 @@ class MusicService :
         target: CrossfadeTarget,
         durationMs: Long,
         cueInMs: Long = 0L,
+        incomingRate: Float = 1.0f,
     ) {
         if (isCrossfading || !crossfadeEnabled) return
 
@@ -2563,7 +2624,12 @@ class MusicService :
                         return@launch
                     }
 
-                    incomingPlayer.playbackParameters = player.playbackParameters
+                    val baseParams = player.playbackParameters
+                    incomingPlayer.playbackParameters = if (incomingRate != 1.0f) {
+                        PlaybackParameters((baseParams.speed * incomingRate).coerceIn(0.5f, 2f), baseParams.pitch)
+                    } else {
+                        baseParams
+                    }
                     incomingPlayer.playWhenReady = crossfadePlaybackRequested
                     if (crossfadePlaybackRequested) {
                         incomingPlayer.play()
@@ -2598,6 +2664,15 @@ class MusicService :
                                 incomingPlayer,
                             )
                             automixBassSwapController?.updateProgress(crossfadeProgress)
+                            if (incomingRate != 1.0f && crossfadeProgress >= 0.65f) {
+                                val ramp = ((crossfadeProgress - 0.65f) / 0.35f).coerceIn(0f, 1f)
+                                val easedRate = incomingRate + (1.0f - incomingRate) * ramp
+                                val baseParams = player.playbackParameters
+                                incomingPlayer.playbackParameters = PlaybackParameters(
+                                    (baseParams.speed * easedRate).coerceIn(0.5f, 2f),
+                                    baseParams.pitch,
+                                )
+                            }
                             if (isAutomixSupported() && !hasSwitchedMetadataAtMidpoint && crossfadeProgress >= 0.5f) {
                                 hasSwitchedMetadataAtMidpoint = true
                                 runCatching {
