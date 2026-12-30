@@ -128,16 +128,18 @@ import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
+import moe.rgsekai.sekaitune.constants.LyricsMode
+import moe.rgsekai.sekaitune.constants.LyricsModeKey
 import moe.rgsekai.sekaitune.constants.SpotifySpDcKey
 import moe.rgsekai.sekaitune.constants.UseYtVideoAsCanvasKey
 import moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
 import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.playback.PlayerConnection
-import moe.rgsekai.sekaitune.ui.component.Lyrics
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlaybackCache
 import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
+import moe.rgsekai.sekaitune.ui.player.LyricsContent
 import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
 import moe.rgsekai.sekaitune.ui.player.rememberSongVideoLookup
 import moe.rgsekai.sekaitune.ui.player.resolveCanvasArtworkForPlayback
@@ -629,6 +631,7 @@ private fun LockScreenChrome(
     onCardTop: (Dp) -> Unit,
 ) {
     val density = LocalDensity.current
+    val lyricsMode by rememberEnumPreference(LyricsModeKey, LyricsMode.ENHANCED)
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -651,11 +654,11 @@ private fun LockScreenChrome(
                     exit = fadeOut(tween(180)),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    Lyrics(
+                    LyricsContent(
+                        lyricsMode = lyricsMode,
                         sliderPositionProvider = { null },
                         lyricsSyncOffset = lyricsSyncOffset,
-                        forceWhiteText = true,
-                        manageKeepScreenOn = false,
+                        textColor = Color.White,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = statusTop)
