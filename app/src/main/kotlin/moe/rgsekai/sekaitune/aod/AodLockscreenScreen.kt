@@ -116,12 +116,13 @@ import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.canvas.CanvasArtwork
 import moe.rgsekai.sekaitune.canvas.CanvasSource
+import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
 import moe.rgsekai.sekaitune.lyrics.LyricsEntry
@@ -388,7 +389,7 @@ private fun LockScreenSleeve(
             ?: CanvasArtworkPlaybackCache.get(metadata.id, preferCachedOnly = false)
     }
 
-    val videoUrl = canvasArtwork?.videoUrl?.takeIf { it.isNotBlank() }
+    val videoUrl = (canvasArtwork?.preferredVerticalAnimationUrl ?: canvasArtwork?.preferredAnimationUrl)?.takeIf { it.isNotBlank() }
     val isSpotifyCanvas = canvasArtwork?.source == CanvasSource.SPOTIFY && videoUrl != null
     var clipRendered by remember(videoUrl) { mutableStateOf(false) }
     val stillAlpha by animateFloatAsState(
@@ -573,7 +574,7 @@ private fun LockScreenChrome(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = !lyricsOpen,
                     enter = fadeIn(tween(300)),
                     exit = fadeOut(tween(180)),
@@ -585,7 +586,7 @@ private fun LockScreenChrome(
                     )
                 }
 
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
                     enter = fadeIn(tween(300)),
                     exit = fadeOut(tween(180)),
