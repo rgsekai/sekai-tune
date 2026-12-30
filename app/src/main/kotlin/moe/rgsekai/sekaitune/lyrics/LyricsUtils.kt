@@ -384,6 +384,21 @@ object LyricsUtils {
             LINE_REGEX.matches(trimmedLine) || YRC_LINE_REGEX.matches(trimmedLine)
         }
 
+    fun isWordSyncedLyrics(lyrics: String): Boolean {
+        val normalized = normalizeLyricsText(lyrics)
+        if (isTtml(normalized)) {
+            return parseTtml(normalized).any { !it.words.isNullOrEmpty() }
+        }
+        return ENHANCED_LRC_WORD_TIME_REGEX.containsMatchIn(normalized) ||
+            INLINE_MILLISECONDS_TIME_REGEX.containsMatchIn(normalized) ||
+            YRC_WORD_TIME_REGEX.containsMatchIn(normalized)
+    }
+
+    fun isSyncedLyrics(lyrics: String): Boolean {
+        val normalized = normalizeLyricsText(lyrics)
+        return isTtml(normalized) || isLineSyncedLrc(normalized)
+    }
+
     fun parseTtml(
         lyrics: String,
         durationSeconds: Int? = null,

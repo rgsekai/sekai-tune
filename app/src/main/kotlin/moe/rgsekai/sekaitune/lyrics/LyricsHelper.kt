@@ -13,14 +13,12 @@ import android.util.LruCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.supervisorScope
 import moe.rgsekai.sekaitune.constants.EnableEmbeddedLyricsKey
 import moe.rgsekai.sekaitune.constants.LyricsProviderOrderKey
@@ -124,10 +122,10 @@ class LyricsHelper
             val providers = if (preferredProviderOnly) ordered.take(1) else ordered
             val lyrics = fetchPriorityLyrics(providers, mediaMetadata)
             val resolved =
-                if (isMeaningfulLyrics(lyrics)) {
-                    lyrics
-                } else {
-                    embeddedFallback ?: lyrics
+                when {
+                    isMeaningfulLyrics(lyrics) -> lyrics
+                    embeddedFallback != null -> embeddedFallback
+                    else -> lyrics
                 }
             if (isMeaningfulLyrics(resolved)) {
                 singleLyricsCache.put(cacheKey, resolved)
@@ -205,52 +203,45 @@ class LyricsHelper
             currentLyricsJob?.join()
         }
 
+        /**
+         * Queries all enabled [providers] concurrently and awaits them in priority order:
+         * returns immediately on the first word-synced result; otherwise keeps the first
+         * line-synced (or plain) result as a fallback while checking remaining providers
+         * for word-by-word timing.
+         */
         private suspend fun fetchPriorityLyrics(
             providers: List<LyricsProvider>,
             mediaMetadata: MediaMetadata,
-        ): String {
-            if (providers.isEmpty()) return LYRICS_NOT_FOUND
-
-            val artist = mediaMetadata.artists.joinToString { it.name }
-            fetchProviderLyrics(providers.first(), mediaMetadata, artist)?.let { lyrics ->
-                return lyrics
-            }
-
-            return fetchFirstMeaningfulLyrics(providers.drop(1), mediaMetadata, artist)
-        }
-
-        private suspend fun fetchFirstMeaningfulLyrics(
-            providers: List<LyricsProvider>,
-            mediaMetadata: MediaMetadata,
-            artist: String,
         ): String =
             supervisorScope {
+                if (providers.isEmpty()) return@supervisorScope LYRICS_NOT_FOUND
+
+                val artist = mediaMetadata.artists.joinToString { it.name }
                 val requests =
-                    providers
-                        .map { provider ->
-                            async(Dispatchers.IO) {
-                                fetchProviderLyrics(provider, mediaMetadata, artist)
-                            }
+                    providers.map { provider ->
+                        async(Dispatchers.IO) {
+                            fetchProviderLyrics(provider, mediaMetadata, artist)
                         }
-
-                if (requests.isEmpty()) return@supervisorScope LYRICS_NOT_FOUND
-
-                val pending = requests.toMutableSet()
-                while (pending.isNotEmpty()) {
-                    val (request, lyrics) =
-                        select<Pair<Deferred<String?>, String?>> {
-                            pending.forEach { deferred ->
-                                deferred.onAwait { result -> deferred to result }
-                            }
-                        }
-                    pending.remove(request)
-                    if (lyrics != null) {
-                        pending.forEach { it.cancel() }
-                        return@supervisorScope lyrics
                     }
-                }
 
-                LYRICS_NOT_FOUND
+                var lineSyncedFallback: String? = null
+                var plainFallback: String? = null
+
+                try {
+                    for (request in requests) {
+                        val lyrics = request.await() ?: continue
+                        when {
+                            LyricsUtils.isWordSyncedLyrics(lyrics) -> return@supervisorScope lyrics
+                            LyricsUtils.isSyncedLyrics(lyrics) -> {
+                                if (lineSyncedFallback == null) lineSyncedFallback = lyrics
+                            }
+                            plainFallback == null -> plainFallback = lyrics
+                        }
+                    }
+                    lineSyncedFallback ?: plainFallback ?: LYRICS_NOT_FOUND
+                } finally {
+                    requests.forEach { it.cancel() }
+                }
             }
 
         private suspend fun fetchProviderLyrics(

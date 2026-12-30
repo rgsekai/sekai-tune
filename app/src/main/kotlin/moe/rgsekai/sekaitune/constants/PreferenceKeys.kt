@@ -615,8 +615,14 @@ fun deserializeLyricsProviderOrder(orderStr: String?): List<PreferredLyricsProvi
             else -> parsed
         }
 
-    val missing = DefaultLyricsProviderOrder.filterNot { it in normalized }
-    return normalized + missing
+    val result = normalized.toMutableList()
+    DefaultLyricsProviderOrder.forEachIndexed { index, provider ->
+        if (provider in result) return@forEachIndexed
+        val previous = DefaultLyricsProviderOrder.subList(0, index).lastOrNull { it in result }
+        val insertAt = previous?.let { result.indexOf(it) + 1 } ?: 0
+        result.add(insertAt, provider)
+    }
+    return result
 }
 
 
