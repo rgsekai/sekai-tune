@@ -456,6 +456,17 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
+                id = "sub_lock_screen",
+                title = "Lock Screen",
+                subtitle = "Full-screen lock screen player, clock style, animated artwork, and quick actions",
+                category = appearanceCategory,
+                iconRes = R.drawable.lock,
+                route = "settings/appearance/lock_screen",
+                keywords = listOf("lock screen", "lockscreen", "aod", "keyguard", "flashlight", "clock"),
+            ),
+        )
+        add(
+            SettingsSearchEntry(
                 id = "sub_swipe_to_skip",
                 title = "Swipe thumbnail to skip",
                 subtitle = "Swipe player artwork left or right to skip tracks",

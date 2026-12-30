@@ -433,14 +433,13 @@ fun AppearanceSettings(navController: NavController) {
                     val desc = if (lockscreenAodEnabled && !canDrawOverlays) {
                         stringResource(R.string.lockscreen_aod_permission_needed)
                     } else {
-                        stringResource(R.string.lockscreen_aod_desc)
+                        stringResource(R.string.lock_screen_subtitle)
                     }
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.lockscreen_aod)) },
+                    PreferenceEntry(
+                        title = { Text(stringResource(R.string.lock_screen_title)) },
                         description = desc,
-                        icon = { Icon(painterResource(R.drawable.bedtime), null) },
-                        checked = lockscreenAodEnabled,
-                        onCheckedChange = onLockscreenAodToggle,
+                        icon = { Icon(painterResource(R.drawable.lock), null) },
+                        onClick = { navController.navigate("settings/appearance/lock_screen") },
                     )
                 }
 

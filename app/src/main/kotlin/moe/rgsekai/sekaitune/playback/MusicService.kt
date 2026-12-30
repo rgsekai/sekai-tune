@@ -69,6 +69,7 @@ import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import moe.rgsekai.sekaitune.aod.AodLockscreenActivity
 import moe.rgsekai.sekaitune.aod.AodLogger
+import moe.rgsekai.sekaitune.constants.LockScreenShowWhenPausedKey
 import moe.rgsekai.sekaitune.constants.LockscreenAodEnabledKey
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -1556,6 +1557,14 @@ class MusicService :
                 } else {
                     unregisterScreenReceiver()
                 }
+                updatePreAttachedOverlay()
+            }
+
+        dataStore.data
+            .map { it[LockScreenShowWhenPausedKey] ?: false }
+            .distinctUntilChanged()
+            .collectLatest(scope) { showWhenPaused ->
+                isLockscreenShowWhenPaused = showWhenPaused
                 updatePreAttachedOverlay()
             }
 
@@ -3354,12 +3363,18 @@ class MusicService :
     }
 
     private var isLockscreenAodEnabled = false
+    private var isLockscreenShowWhenPaused = false
     private var screenReceiverRegistered = false
     private val screenReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 val action = intent.action
                 AodLogger.log(context, "screenReceiver onReceive: action=$action")
+
+                if (action == Intent.ACTION_USER_PRESENT) {
+                    AodLockscreenActivity.dismissedWhileLocked = false
+                    return
+                }
 
                 if (!isLockscreenAodEnabled) {
                     AodLogger.log(context, "returning early because isLockscreenAodEnabled is false")
@@ -3369,22 +3384,20 @@ class MusicService :
                 val isPlaying = player.isPlaying
                 val playWhenReady = player.playWhenReady
                 val hasMediaItem = player.currentMediaItem != null
+                val eligible = hasMediaItem && (isPlaying || playWhenReady || isLockscreenShowWhenPaused)
                 AodLogger.log(
                     context,
-                    "state check: aodEnabled=$isLockscreenAodEnabled, isPlaying=$isPlaying, playWhenReady=$playWhenReady, hasMediaItem=$hasMediaItem",
+                    "state check: aodEnabled=$isLockscreenAodEnabled, showWhenPaused=$isLockscreenShowWhenPaused, isPlaying=$isPlaying, playWhenReady=$playWhenReady, hasMediaItem=$hasMediaItem",
                 )
 
-                if (!isPlaying && !playWhenReady) {
-                    AodLogger.log(context, "returning early because neither isPlaying nor playWhenReady is true")
-                    return
-                }
-                if (!hasMediaItem) {
-                    AodLogger.log(context, "returning early because currentMediaItem is null")
+                if (!eligible) {
+                    AodLogger.log(context, "returning early because playback is not eligible for lock screen")
                     return
                 }
 
                 when (action) {
                     Intent.ACTION_SCREEN_OFF -> {
+                        AodLockscreenActivity.dismissedWhileLocked = false
                         AodLogger.recordScreenOff()
                         val overlayAttached = (launchOverlayView != null)
                         val aodShowing = AodLockscreenActivity.isShowing
@@ -3396,6 +3409,10 @@ class MusicService :
                         launchAodLockscreen()
                     }
                     Intent.ACTION_SCREEN_ON -> {
+                        if (AodLockscreenActivity.dismissedWhileLocked) {
+                            AodLogger.log(context, "ignoring ACTION_SCREEN_ON because dismissedWhileLocked=true")
+                            return
+                        }
                         val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                         val isLocked = km?.isKeyguardLocked == true
                         val overlayAttached = (launchOverlayView != null)
@@ -3433,7 +3450,7 @@ class MusicService :
             return
         }
 
-        val isPlaying = ::player.isInitialized && (player.isPlaying || player.playWhenReady) && player.currentMediaItem != null
+        val isPlaying = ::player.isInitialized && (player.isPlaying || player.playWhenReady || isLockscreenShowWhenPaused) && player.currentMediaItem != null
         val isShowing = AodLockscreenActivity.isShowing
 
         if (isPlaying && !isShowing) {
@@ -3675,6 +3692,7 @@ class MusicService :
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
         }
         registerReceiver(screenReceiver, filter)
         screenReceiverRegistered = true
