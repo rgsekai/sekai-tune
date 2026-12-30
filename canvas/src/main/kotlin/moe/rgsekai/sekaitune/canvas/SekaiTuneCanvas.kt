@@ -110,7 +110,12 @@ object SekaiTuneCanvas {
                                 tidal
                             } else {
                                 val am = runCatching { AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront) }.getOrNull()
-                                if (am?.preferredAnimationUrl != null) am else (bl ?: spotify ?: tidal ?: am)
+                                if (am?.preferredAnimationUrl != null) {
+                                    am
+                                } else {
+                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
+                                    if (community?.preferredAnimationUrl != null) community else (bl ?: spotify ?: tidal ?: am)
+                                }
                             }
                         }
                     } else {
@@ -131,7 +136,12 @@ object SekaiTuneCanvas {
                                 tidal
                             } else {
                                 val bl = runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
-                                if (bl?.preferredAnimationUrl != null) bl else (am ?: spotify ?: tidal ?: bl)
+                                if (bl?.preferredAnimationUrl != null) {
+                                    bl
+                                } else {
+                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
+                                    if (community?.preferredAnimationUrl != null) community else (am ?: spotify ?: tidal ?: bl)
+                                }
                             }
                         }
                     } else {
@@ -152,7 +162,12 @@ object SekaiTuneCanvas {
                                 am
                             } else {
                                 val bl = runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
-                                if (bl?.preferredAnimationUrl != null) bl else (tidalResult ?: spotify ?: am ?: bl)
+                                if (bl?.preferredAnimationUrl != null) {
+                                    bl
+                                } else {
+                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
+                                    if (community?.preferredAnimationUrl != null) community else (tidalResult ?: spotify ?: am ?: bl)
+                                }
                             }
                         }
                     } else {
@@ -173,7 +188,12 @@ object SekaiTuneCanvas {
                                 am
                             } else {
                                 val bl = runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
-                                if (bl?.preferredAnimationUrl != null) bl else (spotifyResult ?: tidal ?: am ?: bl)
+                                if (bl?.preferredAnimationUrl != null) {
+                                    bl
+                                } else {
+                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
+                                    if (community?.preferredAnimationUrl != null) community else (spotifyResult ?: tidal ?: am ?: bl)
+                                }
                             }
                         }
                     } else {
@@ -265,12 +285,29 @@ object SekaiTuneCanvas {
                                     tidal
                                 } else {
                                     if (tidal?.static != null && fallbackStatic == null) fallbackStatic = tidal
-                                    if (fallbackStatic != null) {
-                                        CanvasLogger.i("CanvasCascade", "Cascade ended: no provider had animated video, falling back to static artwork (static=${fallbackStatic.static}) -> Tier 5 Procedural Canvas active")
-                                    } else {
-                                        CanvasLogger.w("CanvasCascade", "Cascade ended: no artwork found on any provider -> base album art will be used for Tier 5 Procedural Canvas")
+
+                                    // 5. Community Canvas manifest
+                                    val community = try {
+                                        val res = CommunityCanvasProvider.getCanvas(song, artists)
+                                        val status = if (res?.preferredAnimationUrl != null) "found-with-video (url=${res.preferredAnimationUrl})" else "not-found"
+                                        CanvasLogger.i("CanvasCascade", "Community [$song - $artistStr]: $status")
+                                        res
+                                    } catch (error: Exception) {
+                                        CanvasLogger.e("CanvasCascade", "Community [$song - $artistStr]: errored (${error.message})", error)
+                                        null
                                     }
-                                    fallbackStatic
+
+                                    if (community?.preferredAnimationUrl != null) {
+                                        CanvasLogger.i("CanvasCascade", "Cascade WON by Community Canvas with animated video: ${community.preferredAnimationUrl}")
+                                        community
+                                    } else {
+                                        if (fallbackStatic != null) {
+                                            CanvasLogger.i("CanvasCascade", "Cascade ended: no provider had animated video, falling back to static artwork (static=${fallbackStatic.static}) -> Tier 5 Procedural Canvas active")
+                                        } else {
+                                            CanvasLogger.w("CanvasCascade", "Cascade ended: no artwork found on any provider -> base album art will be used for Tier 5 Procedural Canvas")
+                                        }
+                                        fallbackStatic
+                                    }
                                 }
                             }
                         }
