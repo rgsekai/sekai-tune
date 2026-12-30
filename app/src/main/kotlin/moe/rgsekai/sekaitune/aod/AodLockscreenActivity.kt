@@ -24,6 +24,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,6 +37,8 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import moe.rgsekai.sekaitune.LocalDatabase
+import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.constants.LockScreenAnimatedArtworkKey
 import moe.rgsekai.sekaitune.constants.LockScreenKeepAwakeKey
 import moe.rgsekai.sekaitune.constants.LockScreenLargeClockKey
@@ -148,19 +151,24 @@ class AodLockscreenActivity : ComponentActivity() {
             BackHandler { dismissQuietly() }
 
             SekaiTuneTheme(darkTheme = true) {
-                AodLockscreenScreen(
-                    playerConnection = playerConnection,
-                    unlockCancels = unlockCancels,
-                    largeClock = largeClock,
-                    animatedArtwork = animatedArtwork,
-                    tallArtwork = tallArtwork,
-                    quickActions = quickActions,
-                    torchAvailable = torchCamera != null,
-                    torchOn = torchOn,
-                    onToggleTorch = ::toggleTorch,
-                    onOpenApp = ::openApp,
-                    onUnlock = ::requestUnlock,
-                )
+                CompositionLocalProvider(
+                    LocalPlayerConnection provides playerConnection,
+                    LocalDatabase provides database,
+                ) {
+                    AodLockscreenScreen(
+                        playerConnection = playerConnection,
+                        unlockCancels = unlockCancels,
+                        largeClock = largeClock,
+                        animatedArtwork = animatedArtwork,
+                        tallArtwork = tallArtwork,
+                        quickActions = quickActions,
+                        torchAvailable = torchCamera != null,
+                        torchOn = torchOn,
+                        onToggleTorch = ::toggleTorch,
+                        onOpenApp = ::openApp,
+                        onUnlock = ::requestUnlock,
+                    )
+                }
             }
         }
 
