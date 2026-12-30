@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -173,14 +174,21 @@ fun SettingsScreen(
             TopAppBar(
                 title = { },
                 navigationIcon = {
-                    IconButton(
-                        onClick = navController::navigateUp,
-                        onLongClick = navController::backToMain,
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
+                        modifier = Modifier.padding(start = 12.dp).size(40.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_back),
-                            contentDescription = stringResource(R.string.back_button_desc),
-                        )
+                        IconButton(
+                            onClick = navController::navigateUp,
+                            onLongClick = navController::backToMain,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.arrow_back),
+                                contentDescription = stringResource(R.string.back_button_desc),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 },
                 colors =
@@ -195,7 +203,7 @@ fun SettingsScreen(
         val playerInsets = LocalPlayerAwareWindowInsets.current
         LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
             modifier =
                 Modifier
                     .fillMaxSize()
@@ -210,14 +218,27 @@ fun SettingsScreen(
                     bottom = SettingsDimensions.ScreenBottomPadding + playerInsets.asPaddingValues().calculateBottomPadding(),
                 ),
         ) {
+            item(key = "settings_title", contentType = "settings_title") {
+                Text(
+                    text = stringResource(R.string.settings),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 4.dp, bottom = 12.dp),
+                )
+            }
+
             item(key = "search_bar", contentType = "settings_search_bar") {
                 SettingsSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
                     modifier =
                         Modifier
-                            .padding(horizontal = 26.dp)
-                            .padding(bottom = 10.dp),
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 14.dp),
                 )
             }
 
@@ -237,7 +258,7 @@ fun SettingsScreen(
                             index = index,
                             count = searchResults.size,
                             onClick = { navController.navigate(entry.route) },
-                            modifier = Modifier.padding(horizontal = 26.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
                 }
@@ -287,7 +308,7 @@ fun SettingsScreen(
                                 key = "spacer_group_$groupIndex",
                                 contentType = "settings_group_spacer",
                             ) {
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
                             }
                         }
                         itemsIndexed(
@@ -299,7 +320,7 @@ fun SettingsScreen(
                                 item = settingsItem,
                                 index = itemIndex,
                                 count = group.items.size,
-                                modifier = Modifier.padding(horizontal = 26.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
                     }

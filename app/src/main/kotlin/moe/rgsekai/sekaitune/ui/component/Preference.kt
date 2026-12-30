@@ -361,12 +361,12 @@ fun Modifier.tvSettingsItemFocus(
         )
 }
 
-private val PreferenceGroupLargeCorner = 28.dp
-private val PreferenceGroupSmallCorner = 6.dp
-private val PreferenceGroupHorizontalPadding = 26.dp
-private val PreferenceEntryMinHeight = 88.dp
-private val PreferenceEntryHorizontalPadding = 22.dp
-private val PreferenceEntryVerticalPadding = 18.dp
+private val PreferenceGroupLargeCorner = 20.dp
+private val PreferenceGroupSmallCorner = 0.dp
+private val PreferenceGroupHorizontalPadding = 16.dp
+private val PreferenceEntryMinHeight = 56.dp
+private val PreferenceEntryHorizontalPadding = 18.dp
+private val PreferenceEntryVerticalPadding = 12.dp
 
 @Composable
 private fun rememberPreferenceIconShape(): Shape = MaterialShapes.Ghostish.toShape()
@@ -1688,7 +1688,7 @@ fun PreferenceGroup(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = PreferenceGroupHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             scope.items.forEachIndexed { index, itemContent ->
                 val position =
@@ -1724,11 +1724,12 @@ fun PreferenceGroupTitle(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        letterSpacing = androidx.compose.ui.unit.TextUnit(0.8f, androidx.compose.ui.unit.TextUnitType.Sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 8.dp, vertical = 8.dp),
     )
 }
 
