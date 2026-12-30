@@ -3430,24 +3430,10 @@ class MusicService :
         }
 
     fun updatePreAttachedOverlay() {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { updatePreAttachedOverlay() }
-            return
-        }
-
-        if (!isLockscreenAodEnabled) {
-            removeLaunchOverlay("aod disabled")
-            return
-        }
-
-        val isPlaying = ::player.isInitialized && (player.isPlaying || player.playWhenReady || isLockscreenShowWhenPaused) && player.currentMediaItem != null
-        val isShowing = AodLockscreenActivity.isShowing
-
-        if (isPlaying && !isShowing) {
-            addLaunchOverlay("playback active & aod not showing")
-        } else {
-            removeLaunchOverlay("not eligible (enabled=$isLockscreenAodEnabled, isPlaying=$isPlaying, isShowing=$isShowing)")
-        }
+        // No-op: we rely on Settings.canDrawOverlays background-launch exemption directly
+        // without attaching a TYPE_APPLICATION_OVERLAY WindowManager view, avoiding the
+        // persistent "displaying over other apps" system notification.
+        removeLaunchOverlay("no-overlay mode")
     }
 
     private fun getAppProcessStateDescription(): String {
@@ -3470,47 +3456,6 @@ class MusicService :
     }
 
     private var launchOverlayView: View? = null
-
-    @Synchronized
-    private fun addLaunchOverlay(reason: String = ""): Boolean {
-        if (!Settings.canDrawOverlays(this)) {
-            AodLogger.log(this, "cannot attach launch overlay: canDrawOverlays is false ($reason)")
-            return false
-        }
-        if (launchOverlayView != null) {
-            return true
-        }
-        return try {
-            val wm = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-            if (wm == null) {
-                AodLogger.log(this, "failed to get WindowManager for overlay ($reason)")
-                return false
-            }
-            val view = View(this).apply {
-                setBackgroundColor(Color.TRANSPARENT)
-            }
-            val params = WindowManager.LayoutParams(
-                1,
-                1,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                x = 0
-                y = 0
-            }
-            wm.addView(view, params)
-            launchOverlayView = view
-            AodLogger.log(this, "launch overlay window (1x1 transparent TYPE_APPLICATION_OVERLAY) successfully attached ($reason)")
-            true
-        } catch (e: Exception) {
-            AodLogger.log(this, "exception attaching launch overlay window ($reason): ${e.message}", e)
-            false
-        }
-    }
 
     @Synchronized
     fun removeLaunchOverlay(reason: String = "") {
@@ -3545,16 +3490,11 @@ class MusicService :
 
             val canDrawOverlays = Settings.canDrawOverlays(this@MusicService)
             val appState = getAppProcessStateDescription()
-            var wasPreAttached = (launchOverlayView != null)
-            if (!wasPreAttached && canDrawOverlays) {
-                addLaunchOverlay("on-demand before launchAodLockscreen")
-                wasPreAttached = (launchOverlayView != null)
-            }
-            wasPreAttachedOnScreenOff = wasPreAttached
+            wasPreAttachedOnScreenOff = false
 
             AodLogger.log(
                 this@MusicService,
-                "launchAodLockscreen() called. canDrawOverlays=$canDrawOverlays, preAttached=$wasPreAttached, $appState",
+                "launchAodLockscreen() called. canDrawOverlays=$canDrawOverlays, $appState",
             )
 
             if (!canDrawOverlays) {
