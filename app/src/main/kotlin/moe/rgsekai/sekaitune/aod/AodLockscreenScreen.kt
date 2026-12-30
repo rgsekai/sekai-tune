@@ -121,7 +121,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.canvas.CanvasSource
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.extensions.RadioMediaIdPrefix
 import moe.rgsekai.sekaitune.extensions.togglePlayPause
@@ -390,7 +389,7 @@ private fun LockScreenSleeve(
     }
 
     val videoUrl = (canvasArtwork?.preferredVerticalAnimationUrl ?: canvasArtwork?.preferredAnimationUrl)?.takeIf { it.isNotBlank() }
-    val isSpotifyCanvas = canvasArtwork?.source == CanvasSource.SPOTIFY && videoUrl != null
+    val isSpotifyCanvas = !canvasArtwork?.preferredVerticalAnimationUrl.isNullOrBlank() && videoUrl != null
     var clipRendered by remember(videoUrl) { mutableStateOf(false) }
     val stillAlpha by animateFloatAsState(
         targetValue = if (videoUrl != null && clipRendered) 0f else 1f,
