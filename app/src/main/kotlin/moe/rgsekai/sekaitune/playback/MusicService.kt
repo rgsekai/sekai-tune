@@ -2626,7 +2626,7 @@ class MusicService :
 
                     val baseParams = player.playbackParameters
                     incomingPlayer.playbackParameters = if (incomingRate != 1.0f) {
-                        PlaybackParameters((baseParams.speed * incomingRate).coerceIn(0.5f, 2f), baseParams.pitch)
+                        androidx.media3.common.PlaybackParameters((baseParams.speed * incomingRate).coerceIn(0.5f, 2f), baseParams.pitch)
                     } else {
                         baseParams
                     }
@@ -2668,7 +2668,7 @@ class MusicService :
                                 val ramp = ((crossfadeProgress - 0.65f) / 0.35f).coerceIn(0f, 1f)
                                 val easedRate = incomingRate + (1.0f - incomingRate) * ramp
                                 val baseParams = player.playbackParameters
-                                incomingPlayer.playbackParameters = PlaybackParameters(
+                                incomingPlayer.playbackParameters = androidx.media3.common.PlaybackParameters(
                                     (baseParams.speed * easedRate).coerceIn(0.5f, 2f),
                                     baseParams.pitch,
                                 )
