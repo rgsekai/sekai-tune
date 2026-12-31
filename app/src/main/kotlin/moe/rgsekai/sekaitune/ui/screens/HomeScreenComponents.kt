@@ -100,6 +100,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -226,6 +227,7 @@ import moe.rgsekai.sekaitune.ui.menu.YouTubeSongMenu
 import kotlin.math.min
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -1722,16 +1724,16 @@ private fun SpiderWebQuickPicksSection(
     onUpdateBadgePositioned: (Offset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val initialItems = remember(distinctHeroItems) { distinctHeroItems.take(11) }
-    if (initialItems.isEmpty()) return
-
-    var orderedItems by remember(initialItems) { mutableStateOf(initialItems) }
+    var orderedItems by remember(distinctHeroItems) {
+        mutableStateOf(distinctHeroItems.take(11))
+    }
+    var nextPoolCursor by remember(distinctHeroItems) { mutableIntStateOf(11) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
     // Keep the currently playing song in the center hub if it's part of the web
     LaunchedEffect(mediaMetadata?.id) {
-        val playingId = mediaMetadata?.id ?: return@LaunchedEffect
+        mediaMetadata?.id ?: return@LaunchedEffect
         val idx = orderedItems.indexOfFirst { isHeroItemActive(it, mediaMetadata) }
         if (idx > 0) {
             val mutable = orderedItems.toMutableList()
@@ -1739,6 +1741,21 @@ private fun SpiderWebQuickPicksSection(
             mutable.add(0, chosen)
             orderedItems = mutable
         }
+    }
+
+    fun pickReplacementItem(excludeIndex: Int): HeroCardItem? {
+        if (distinctHeroItems.size <= 1) return null
+        val currentIds = orderedItems.map { it.id }.toSet()
+        for (offset in 0 until distinctHeroItems.size) {
+            val candidate = distinctHeroItems[(nextPoolCursor + offset) % distinctHeroItems.size]
+            if (candidate.id !in currentIds) {
+                nextPoolCursor = (nextPoolCursor + offset + 1) % distinctHeroItems.size
+                return candidate
+            }
+        }
+        val fallback = distinctHeroItems[nextPoolCursor % distinctHeroItems.size]
+        nextPoolCursor = (nextPoolCursor + 1) % distinctHeroItems.size
+        return if (fallback.id != orderedItems.getOrNull(excludeIndex)?.id) fallback else null
     }
 
     CompactHomeSectionContainer(
@@ -1838,6 +1855,79 @@ private fun SpiderWebQuickPicksSection(
             var isOverCenterTarget by remember { mutableStateOf(false) }
             var springJob by remember { mutableStateOf<Job?>(null) }
 
+            // Real spider state: crawls/jumps between outer/inner songs (never center hub 0),
+            // eats the target song, and replaces it with a fresh song.
+            var spiderTargetIndex by remember { mutableIntStateOf(-1) }
+            var spiderStartleNonce by remember { mutableIntStateOf(0) }
+            var spiderAtTarget by remember { mutableStateOf(false) }
+            val spiderPos = remember(widthPx, heightPx) { Animatable(center, Offset.VectorConverter) }
+            val spiderAngle = remember { Animatable(0f) }
+            val spiderLegPhase = remember { Animatable(0f) }
+            val eatProgress = remember { Animatable(0f) }
+
+            LaunchedEffect(nodes.size, spiderStartleNonce) {
+                if (nodes.size <= 1) return@LaunchedEffect
+                val rng = Random(System.currentTimeMillis() + spiderStartleNonce)
+                while (true) {
+                    val candidates = (1 until nodes.size).filter { it != spiderTargetIndex && it != grabbedIndex }
+                    val nextIdx = candidates.randomOrNull(rng) ?: 1
+                    spiderTargetIndex = nextIdx
+                    spiderAtTarget = false
+                    eatProgress.snapTo(0f)
+
+                    val targetBase = nodes[nextIdx].base
+                    val dx = targetBase.x - spiderPos.value.x
+                    val dy = targetBase.y - spiderPos.value.y
+                    val targetDeg = atan2(dy, dx) * 180f / PI.toFloat() + 90f
+                    spiderAngle.animateTo(targetDeg, tween(220))
+
+                    // Crawl / jump smoothly to target node while scuttling 8 legs
+                    val legJob = launch {
+                        spiderLegPhase.animateTo(
+                            targetValue = spiderLegPhase.value + 18f,
+                            animationSpec = tween(750),
+                        )
+                    }
+                    spiderPos.animateTo(
+                        targetValue = targetBase,
+                        animationSpec = spring(
+                            dampingRatio = 0.72f,
+                            stiffness = Spring.StiffnessLow,
+                        ),
+                    )
+                    legJob.cancel()
+                    spiderAtTarget = true
+
+                    // Eat the song calmly over ~4.2 seconds
+                    val biteLegJob = launch {
+                        spiderLegPhase.animateTo(
+                            targetValue = spiderLegPhase.value + 24f,
+                            animationSpec = tween(4200),
+                        )
+                    }
+                    eatProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 4200),
+                    )
+                    biteLegJob.cancel()
+
+                    // Replace eaten song with a fresh one if user isn't currently holding it
+                    if (grabbedIndex != nextIdx) {
+                        pickReplacementItem(nextIdx)?.let { replacement ->
+                            val mutable = orderedItems.toMutableList()
+                            if (nextIdx in mutable.indices) {
+                                mutable[nextIdx] = replacement
+                                orderedItems = mutable
+                            }
+                        }
+                    }
+                    eatProgress.snapTo(0f)
+                    spiderAtTarget = false
+                    // Calm pause before jumping to the next song
+                    kotlinx.coroutines.delay(4500L)
+                }
+            }
+
             fun displaced(base: Offset): Offset {
                 if (pull == Offset.Zero) return base
                 val d = (base - grabPoint).getDistance()
@@ -1880,6 +1970,12 @@ private fun SpiderWebQuickPicksSection(
                             isOverCenterTarget = false
                             if (hitIdx >= 0) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                // Startle spider if user interacts with the song being eaten!
+                                if (hitIdx == spiderTargetIndex) {
+                                    spiderAtTarget = false
+                                    scope.launch { eatProgress.snapTo(0f) }
+                                    spiderStartleNonce++
+                                }
                             }
 
                             var dragging = false
@@ -2071,16 +2167,33 @@ private fun SpiderWebQuickPicksSection(
                         center = displacedCenter,
                         style = Stroke(width = if (isOverCenterTarget) 2.dp.toPx() else 1.dp.toPx()),
                     )
+
+                    // Draw detailed animated 8-leg silhouette spider
+                    val spiderDrawPos = if (spiderAtTarget && spiderTargetIndex in nodes.indices) {
+                        nodePosition(nodes[spiderTargetIndex], spiderTargetIndex)
+                    } else {
+                        displaced(spiderPos.value)
+                    }
+                    drawDetailedSpider(
+                        center = spiderDrawPos,
+                        angleDegrees = spiderAngle.value,
+                        legPhase = spiderLegPhase.value,
+                        bodyRadiusPx = with(density) { 6.5.dp.toPx() },
+                    )
                 }
 
                 // Song nodes directly on the background
                 nodes.forEachIndexed { idx, node ->
                     val pos = nodePosition(node, idx)
-                    val nodeSize = when (node.ring) {
+                    val baseNodeSize = when (node.ring) {
                         0 -> 82.dp
                         1 -> 54.dp
                         else -> 46.dp
                     }
+                    val eatFraction = if (idx == spiderTargetIndex && spiderAtTarget) eatProgress.value else 0f
+                    val nodeScale = 1f - 0.52f * eatFraction
+                    val nodeAlpha = 1f - 0.45f * eatFraction
+                    val nodeSize = baseNodeSize * nodeScale
                     val nodeSizePx = with(density) { nodeSize.toPx() }
                     val isCenter = node.ring == 0
                     val isItemActive = isHeroItemActive(node.item, mediaMetadata)
@@ -2100,14 +2213,14 @@ private fun SpiderWebQuickPicksSection(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
-                                .background(Color(0xFF161618))
+                                .background(Color(0xFF161618).copy(alpha = nodeAlpha))
                                 .border(
                                     width = if (isCenter || isGrabbed || isItemActive) 2.dp else 1.dp,
                                     color = Color.White.copy(
                                         alpha = when {
                                             isGrabbed || (isCenter && isOverCenterTarget) -> 0.95f
                                             isCenter || isItemActive -> 0.82f
-                                            else -> 0.36f
+                                            else -> 0.36f * nodeAlpha
                                         },
                                     ),
                                     shape = CircleShape,
@@ -2163,6 +2276,67 @@ private fun SpiderWebQuickPicksSection(
                 )
             }
         }
+    }
+}
+
+private fun DrawScope.drawDetailedSpider(
+    center: Offset,
+    angleDegrees: Float,
+    legPhase: Float,
+    bodyRadiusPx: Float,
+) {
+    val rad = angleDegrees * PI.toFloat() / 180f
+    val cosA = cos(rad)
+    val sinA = sin(rad)
+
+    fun rot(localX: Float, localY: Float): Offset =
+        Offset(
+            x = center.x + localX * cosA - localY * sinA,
+            y = center.y + localX * sinA + localY * cosA,
+        )
+
+    val bodyColor = Color(0xFF0A0A0D)
+    val rimColor = Color.White.copy(alpha = 0.85f)
+    val legStroke = bodyRadiusPx * 0.24f
+
+    // 8 articulated legs (4 left, 4 right)
+    val legBaseAngles = floatArrayOf(-58f, -24f, 14f, 52f)
+    for (side in intArrayOf(-1, 1)) {
+        legBaseAngles.forEachIndexed { idx, baseDeg ->
+            val swing = sin(legPhase + idx * 1.4f + (if (side > 0) 0f else 1.5f)) * 9f
+            val deg1 = (baseDeg + swing) * PI.toFloat() / 180f
+            val deg2 = (baseDeg + swing * 0.6f + 22f) * PI.toFloat() / 180f
+
+            val root = rot(side * bodyRadiusPx * 0.45f, (idx - 1.5f) * bodyRadiusPx * 0.26f)
+            val knee = rot(
+                side * (bodyRadiusPx * 0.45f + cos(deg1) * bodyRadiusPx * 1.45f),
+                (idx - 1.5f) * bodyRadiusPx * 0.26f + sin(deg1) * bodyRadiusPx * 1.45f,
+            )
+            val tip = rot(
+                side * (bodyRadiusPx * 0.45f + cos(deg1) * bodyRadiusPx * 1.45f + cos(deg2) * bodyRadiusPx * 1.15f),
+                (idx - 1.5f) * bodyRadiusPx * 0.26f + sin(deg1) * bodyRadiusPx * 1.45f + sin(deg2) * bodyRadiusPx * 1.15f,
+            )
+
+            drawLine(rimColor.copy(alpha = 0.72f), root, knee, strokeWidth = legStroke, cap = StrokeCap.Round)
+            drawLine(rimColor.copy(alpha = 0.55f), knee, tip, strokeWidth = legStroke * 0.78f, cap = StrokeCap.Round)
+        }
+    }
+
+    // Abdomen (back) + Cephalothorax (front)
+    val abdomenCenter = rot(0f, bodyRadiusPx * 0.85f)
+    val headCenter = rot(0f, -bodyRadiusPx * 0.35f)
+
+    drawCircle(bodyColor, radius = bodyRadiusPx * 0.95f, center = abdomenCenter)
+    drawCircle(rimColor, radius = bodyRadiusPx * 0.95f, center = abdomenCenter, style = Stroke(width = bodyRadiusPx * 0.18f))
+
+    drawCircle(bodyColor, radius = bodyRadiusPx * 0.62f, center = headCenter)
+    drawCircle(rimColor, radius = bodyRadiusPx * 0.62f, center = headCenter, style = Stroke(width = bodyRadiusPx * 0.18f))
+
+    // Twin front pedipalps
+    for (side in intArrayOf(-1, 1)) {
+        val pStart = rot(side * bodyRadiusPx * 0.22f, -bodyRadiusPx * 0.85f)
+        val pEnd = rot(side * bodyRadiusPx * 0.38f, -bodyRadiusPx * 1.35f)
+        drawLine(rimColor, pStart, pEnd, strokeWidth = legStroke * 0.75f, cap = StrokeCap.Round)
     }
 }
 
