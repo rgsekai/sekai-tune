@@ -86,6 +86,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -1918,104 +1919,101 @@ private fun SpiderWebQuickPicksSection(
             var isOverCenterTarget by remember { mutableStateOf(false) }
             var springJob by remember { mutableStateOf<Job?>(null) }
 
-            // Real spider state: crawls/jumps between outer/inner songs (never center hub 0),
-            // takes 6 discrete bites over 30 seconds (0 FPS idle between bites), and replaces eaten songs.
-            var spiderTargetIndex by remember { mutableIntStateOf(-1) }
-            var spiderStartleNonce by remember { mutableIntStateOf(0) }
-            var spiderAtTarget by remember { mutableStateOf(false) }
-            var eatStep by remember { mutableIntStateOf(0) }
+            // Web-weaving spider state:
+            // 1. Crawls out & spins a new silk line over 15 seconds, then adds a fresh song there
+            // 2. Jumps back to the center song
+            // 3. Cuts a random web line that drops with gravity & fades out, then repeats
+            var weavingIndex by remember { mutableIntStateOf(-1) }
+            var cuttingIndex by remember { mutableIntStateOf(-1) }
+            val weaveProgress = remember { Animatable(0f) }
+            val cutDropT = remember { Animatable(0f) }
             val spiderJumpFrom = remember(widthPx, heightPx) { mutableStateOf(center) }
             val spiderJumpTo = remember(widthPx, heightPx) { mutableStateOf(center) }
             val spiderJumpT = remember { Animatable(1f) }
             val spiderAngle = remember { Animatable(0f) }
             val spiderLegPhase = remember { Animatable(0f) }
 
-            LaunchedEffect(nodes.size, spiderStartleNonce, isWebResumed) {
-                if (!isWebResumed || nodes.size <= 1) return@LaunchedEffect
-                val rng = kotlin.random.Random(System.currentTimeMillis() + spiderStartleNonce)
+            LaunchedEffect(slots.size, isWebResumed) {
+                if (!isWebResumed || slots.size <= 1) return@LaunchedEffect
+                val rng = kotlin.random.Random(System.currentTimeMillis())
+                var nextWeaveIdx = (1 until slots.size).randomOrNull(rng) ?: 1
+
                 while (true) {
-                    val candidates = (1 until nodes.size).filter { it != spiderTargetIndex && it != grabbedIndex }
-                    val nextIdx = candidates.randomOrNull(rng) ?: 1
-                    val currentSpiderPt = if (spiderJumpT.value < 1f) {
-                        val t = spiderJumpT.value
-                        val lerpPt = spiderJumpFrom.value + (spiderJumpTo.value - spiderJumpFrom.value) * t
-                        lerpPt + Offset(0f, -with(density) { 36.dp.toPx() } * sin(t * PI.toFloat()))
-                    } else if (spiderTargetIndex in nodes.indices) {
-                        nodes[spiderTargetIndex].base
+                    // Wait calmly while user is holding/stretching a song
+                    while (grabbedIndex >= 0) {
+                        kotlinx.coroutines.delay(250L)
+                    }
+
+                    val targetIdx = if (nextWeaveIdx in 1 until slots.size && nextWeaveIdx != grabbedIndex) {
+                        nextWeaveIdx
                     } else {
-                        center
+                        (1 until slots.size).filter { it != grabbedIndex }.randomOrNull(rng) ?: 1
                     }
 
-                    spiderTargetIndex = nextIdx
-                    spiderAtTarget = false
-                    eatStep = 0
+                    // 1. Spin a new silk line from center to targetIdx over 15 seconds
+                    val targetBase = slots[targetIdx].base
+                    val dxOut = targetBase.x - center.x
+                    val dyOut = targetBase.y - center.y
+                    spiderAngle.animateTo(atan2(dyOut, dxOut) * 180f / PI.toFloat() + 90f, tween(180))
 
-                    val targetBase = nodes[nextIdx].base
-                    val dx = targetBase.x - currentSpiderPt.x
-                    val dy = targetBase.y - currentSpiderPt.y
-                    val targetDeg = atan2(dy, dx) * 180f / PI.toFloat() + 90f
-                    spiderAngle.animateTo(targetDeg, tween(180))
-
-                    // Natural parabolic arc jump to the target song
-                    spiderJumpFrom.value = currentSpiderPt
-                    spiderJumpTo.value = targetBase
-                    spiderJumpT.snapTo(0f)
-                    val legJob = launch {
+                    weavingIndex = targetIdx
+                    weaveProgress.snapTo(0f)
+                    val weaveLegJob = launch {
                         spiderLegPhase.animateTo(
-                            targetValue = spiderLegPhase.value + 16f,
-                            animationSpec = tween(680),
+                            targetValue = spiderLegPhase.value + 45f,
+                            animationSpec = tween(15_000),
                         )
                     }
-                    spiderJumpT.animateTo(
+                    weaveProgress.animateTo(
                         targetValue = 1f,
-                        animationSpec = tween(durationMillis = 680),
+                        animationSpec = tween(durationMillis = 15_000),
                     )
-                    legJob.cancel()
-                    spiderAtTarget = true
+                    weaveLegJob.cancel()
 
-                    // Eat only when user is NOT holding a song AND 5s of inactivity have passed;
-                    // while user stretches/holds a song, just perch for 5s and jump to another song.
-                    val now = System.currentTimeMillis()
-                    val msSinceInteraction = now - lastUserInteractionAt
-                    if (grabbedIndex >= 0 || msSinceInteraction < 5000L) {
-                        val waitMs = if (grabbedIndex >= 0) 5000L else (5000L - msSinceInteraction).coerceAtLeast(250L)
-                        kotlinx.coroutines.delay(waitMs)
-                        if (grabbedIndex >= 0 || System.currentTimeMillis() - lastUserInteractionAt < 5000L) {
-                            spiderAtTarget = false
-                            continue
-                        }
-                    }
-
-                    // Take 6 real bites over 30 seconds (1 bite every 5s -> 0 FPS idle between bites!)
-                    for (bite in 1..6) {
-                        kotlinx.coroutines.delay(5000L)
-                        if (grabbedIndex >= 0 || System.currentTimeMillis() - lastUserInteractionAt < 5000L) {
-                            eatStep = 0
-                            spiderAtTarget = false
-                            break
-                        }
-                        eatStep = bite
-                        spiderLegPhase.animateTo(
-                            targetValue = spiderLegPhase.value + 4f,
-                            animationSpec = tween(220),
-                        )
-                    }
-
-                    if (!spiderAtTarget) continue
-
-                    // Replace eaten song with a fresh recommended one if user isn't holding it
-                    if (grabbedIndex != nextIdx) {
-                        pickReplacementItem(nextIdx)?.let { replacement ->
+                    // Add fresh recommended song at the completed web line
+                    if (grabbedIndex != targetIdx) {
+                        pickReplacementItem(targetIdx)?.let { replacement ->
                             val mutable = orderedItems.toMutableList()
-                            if (nextIdx in mutable.indices) {
-                                mutable[nextIdx] = replacement
+                            if (targetIdx in mutable.indices) {
+                                mutable[targetIdx] = replacement
                                 orderedItems = mutable
                             }
                         }
                     }
-                    eatStep = 0
-                    spiderAtTarget = false
-                    kotlinx.coroutines.delay(2500L)
+                    weavingIndex = -1
+
+                    // 2. Jump back to the middle song
+                    val dxIn = center.x - targetBase.x
+                    val dyIn = center.y - targetBase.y
+                    spiderAngle.animateTo(atan2(dyIn, dxIn) * 180f / PI.toFloat() + 90f, tween(160))
+
+                    spiderJumpFrom.value = targetBase
+                    spiderJumpTo.value = center
+                    spiderJumpT.snapTo(0f)
+                    val jumpLegJob = launch {
+                        spiderLegPhase.animateTo(
+                            targetValue = spiderLegPhase.value + 14f,
+                            animationSpec = tween(650),
+                        )
+                    }
+                    spiderJumpT.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 650),
+                    )
+                    jumpLegJob.cancel()
+
+                    // 3. Cut a random web line -> gravity drop + fade out
+                    val cutCandidates = (1 until slots.size).filter { it != targetIdx && it != grabbedIndex }
+                    val cutIdx = cutCandidates.randomOrNull(rng) ?: targetIdx
+                    cuttingIndex = cutIdx
+                    cutDropT.snapTo(0f)
+                    cutDropT.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 1_400),
+                    )
+                    cuttingIndex = -1
+                    nextWeaveIdx = cutIdx
+                    kotlinx.coroutines.delay(800L)
                 }
             }
 
@@ -2066,12 +2064,6 @@ private fun SpiderWebQuickPicksSection(
                             isOverCenterTarget = false
                             if (hitIdx >= 0) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                // Startle spider if user interacts with the song being eaten or chases it
-                                if (hitIdx == spiderTargetIndex) {
-                                    spiderAtTarget = false
-                                    eatStep = 0
-                                    spiderStartleNonce++
-                                }
                             }
 
                             var dragging = false
@@ -2241,20 +2233,48 @@ private fun SpiderWebQuickPicksSection(
                         val isGrabbed = idx == grabbedIndex
                         val start = displacedCenter
                         val end = nodePosition(node, idx)
-                        val path = Path().apply {
-                            moveTo(start.x, start.y)
-                            val mid = (start + end) * 0.5f
-                            val sagOffset = if (isGrabbed) Offset.Zero else Offset(0f, 4.dp.toPx())
-                            quadraticTo(mid.x + sagOffset.x, mid.y + sagOffset.y, end.x, end.y)
+                        when (idx) {
+                            weavingIndex -> {
+                                val tip = start + (end - start) * weaveProgress.value
+                                drawLine(
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    start = start,
+                                    end = tip,
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                )
+                            }
+                            cuttingIndex -> {
+                                val t = cutDropT.value
+                                val gravityDrop = Offset(0f, with(density) { 110.dp.toPx() } * t * t)
+                                val detachedStart = start + gravityDrop
+                                val fallenEnd = end + gravityDrop * 0.45f
+                                val alpha = (1f - t).coerceIn(0f, 1f) * 0.45f
+                                drawLine(
+                                    color = Color.White.copy(alpha = alpha),
+                                    start = detachedStart,
+                                    end = fallenEnd,
+                                    strokeWidth = 1.1.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                )
+                            }
+                            else -> {
+                                val path = Path().apply {
+                                    moveTo(start.x, start.y)
+                                    val mid = (start + end) * 0.5f
+                                    val sagOffset = if (isGrabbed) Offset.Zero else Offset(0f, 4.dp.toPx())
+                                    quadraticTo(mid.x + sagOffset.x, mid.y + sagOffset.y, end.x, end.y)
+                                }
+                                drawPath(
+                                    path = path,
+                                    color = Color.White.copy(alpha = if (isGrabbed) 0.78f else 0.24f),
+                                    style = Stroke(
+                                        width = if (isGrabbed) 1.6.dp.toPx() else 1.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                    ),
+                                )
+                            }
                         }
-                        drawPath(
-                            path = path,
-                            color = Color.White.copy(alpha = if (isGrabbed) 0.78f else 0.24f),
-                            style = Stroke(
-                                width = if (isGrabbed) 1.6.dp.toPx() else 1.dp.toPx(),
-                                cap = StrokeCap.Round,
-                            ),
-                        )
                     }
 
                     // (Capture ring removed: clean center song art with pop-out + haptic)
@@ -2262,26 +2282,22 @@ private fun SpiderWebQuickPicksSection(
 
                 // Song nodes directly on the background
                 nodes.forEachIndexed { idx, node ->
+                    if (idx == weavingIndex) return@forEachIndexed
                     val pos = nodePosition(node, idx)
-                    val baseNodeSize = when (node.ring) {
+                    val nodeSize = when (node.ring) {
                         0 -> 82.dp
                         1 -> 54.dp
                         else -> 46.dp
                     }
-                    val biteCount = if (idx == spiderTargetIndex && spiderAtTarget) eatStep.coerceIn(0, 6) else 0
-                    val eatFraction = biteCount / 6f
-                    val nodeScale = 1f - 0.20f * eatFraction
-                    val nodeAlpha = 1f - 0.22f * eatFraction
-                    val nodeSize = baseNodeSize * nodeScale
+                    val nodeAlpha = if (idx == cuttingIndex) {
+                        (1f - cutDropT.value).coerceIn(0.25f, 1f)
+                    } else {
+                        1f
+                    }
                     val nodeSizePx = with(density) { nodeSize.toPx() }
                     val isCenter = node.ring == 0
                     val centerTitle = if (isCenter && mediaMetadata != null) mediaMetadata.title else node.item.title
                     val centerThumb = if (isCenter && mediaMetadata != null) mediaMetadata.thumbnailUrl else node.item.thumbnailUrl
-                    val isItemActive = if (isCenter) {
-                        mediaMetadata != null
-                    } else {
-                        isHeroItemActive(node.item, mediaMetadata)
-                    }
                     val isGrabbed = idx == grabbedIndex
 
                     val centerPopScale by animateFloatAsState(
@@ -2302,19 +2318,20 @@ private fun SpiderWebQuickPicksSection(
                                 )
                             }
                             .size(nodeSize)
-                            .scale(centerPopScale),
+                            .scale(centerPopScale)
+                            .alpha(nodeAlpha),
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
-                                .background(Color(0xFF161618).copy(alpha = nodeAlpha))
+                                .background(Color(0xFF161618))
                                 .border(
                                     width = if (isGrabbed || (isCenter && isOverCenterTarget)) 2.dp else 1.dp,
                                     color = Color.White.copy(
                                         alpha = when {
                                             isGrabbed || (isCenter && isOverCenterTarget) -> 0.95f
-                                            else -> 0.36f * nodeAlpha
+                                            else -> 0.36f
                                         },
                                     ),
                                     shape = CircleShape,
@@ -2326,31 +2343,6 @@ private fun SpiderWebQuickPicksSection(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                            // Real bite marks carved out of the song edge while the spider eats it
-                            if (biteCount > 0) {
-                                Canvas(modifier = Modifier.fillMaxSize()) {
-                                    val r = size.minDimension / 2f
-                                    val biteOffsets = listOf(
-                                        Offset(0.55f, -0.65f),
-                                        Offset(-0.65f, -0.50f),
-                                        Offset(0.75f, 0.15f),
-                                        Offset(-0.55f, 0.65f),
-                                        Offset(0.15f, -0.78f),
-                                        Offset(0.35f, 0.72f),
-                                    )
-                                    for (b in 0 until biteCount) {
-                                        val off = biteOffsets[b]
-                                        drawCircle(
-                                            color = Color.Black,
-                                            radius = r * (0.28f + 0.04f * b),
-                                            center = Offset(
-                                                x = size.width / 2f + off.x * r,
-                                                y = size.height / 2f + off.y * r,
-                                            ),
-                                        )
-                                    }
-                                }
-                            }
                         }
 
                         Text(
@@ -2373,20 +2365,22 @@ private fun SpiderWebQuickPicksSection(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val jumpT = spiderJumpT.value
                     val isJumping = jumpT < 1f
-                    val spiderDrawPos = if (spiderAtTarget && spiderTargetIndex in nodes.indices) {
-                        val nodePt = nodePosition(nodes[spiderTargetIndex], spiderTargetIndex)
-                        nodePt + Offset(0f, -with(density) { 10.dp.toPx() })
-                    } else if (isJumping) {
-                        val arcHeight = with(density) { 36.dp.toPx() } * sin(jumpT * PI.toFloat())
-                        val lerpPt = spiderJumpFrom.value + (spiderJumpTo.value - spiderJumpFrom.value) * jumpT
-                        displaced(lerpPt) + Offset(0f, -arcHeight)
-                    } else {
-                        displaced(spiderJumpTo.value)
+                    val spiderDrawPos = when {
+                        weavingIndex in nodes.indices -> {
+                            val endPt = nodePosition(nodes[weavingIndex], weavingIndex)
+                            displacedCenter + (endPt - displacedCenter) * weaveProgress.value
+                        }
+                        isJumping -> {
+                            val arcHeight = with(density) { 36.dp.toPx() } * sin(jumpT * PI.toFloat())
+                            val lerpPt = spiderJumpFrom.value + (spiderJumpTo.value - spiderJumpFrom.value) * jumpT
+                            displaced(lerpPt) + Offset(0f, -arcHeight)
+                        }
+                        else -> displaced(center)
                     }
                     val hopScale = if (isJumping) 1f + 0.30f * sin(jumpT * PI.toFloat()) else 1f
                     drawCuteRedSpider(
                         center = spiderDrawPos,
-                        angleDegrees = if (spiderAtTarget) 0f else spiderAngle.value,
+                        angleDegrees = spiderAngle.value,
                         legPhase = spiderLegPhase.value,
                         bodyRadiusPx = with(density) { 5.5.dp.toPx() } * hopScale,
                     )
