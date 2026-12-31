@@ -171,7 +171,11 @@ fun SekaiTuneTheme(
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) baseColorScheme.pureBlack(true) else baseColorScheme
+            when {
+                !darkTheme -> baseColorScheme.crispLight()
+                pureBlack -> baseColorScheme.pureBlack(true)
+                else -> baseColorScheme
+            }
         }
 
     val animatedColorScheme =
@@ -489,6 +493,24 @@ fun ColorScheme.pureBlack(apply: Boolean) =
     } else {
         this
     }
+
+fun ColorScheme.crispLight(): ColorScheme =
+    copy(
+        surface = Color(0xFFFFFFFF),
+        background = Color(0xFFFFFFFF),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF2F2F7),
+        surfaceContainer = Color(0xFFE8E8EE),
+        surfaceContainerHigh = Color(0xFFDDDDE5),
+        surfaceContainerHighest = Color(0xFFD1D1DB),
+        surfaceVariant = Color(0xFFE5E5EA),
+        surfaceDim = Color(0xFFEBEBF0),
+        surfaceBright = Color(0xFFFFFFFF),
+        outlineVariant = Color(0xFFC7C7CC),
+        onSurface = Color(0xFF111114),
+        onBackground = Color(0xFF111114),
+        onSurfaceVariant = Color(0xFF5A5A64),
+    )
 
 val ColorSaver =
     object : Saver<Color, Int> {
