@@ -1397,6 +1397,7 @@ private fun BentoGridQuickPicksSection(
 ) {
     val spotlight = distinctHeroItems.firstOrNull() ?: return
     val sideItems = distinctHeroItems.drop(1).take(2)
+    val wideItem = distinctHeroItems.getOrNull(3)
 
     CompactHomeSectionContainer(
         title = stringResource(R.string.home_layout_title),
@@ -1547,6 +1548,69 @@ private fun BentoGridQuickPicksSection(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        if (wideItem != null) {
+            Spacer(Modifier.height(10.dp))
+            val wideActive = isHeroItemActive(wideItem, mediaMetadata)
+            val wideShape = RoundedCornerShape(18.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(wideShape)
+                    .background(Color(0xFF1A1A1E))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), wideShape)
+                    .combinedClickable(
+                        onClick = { handleHeroItemClick(wideItem, wideActive, playerConnection) },
+                        onLongClick = { showHeroItemMenu(wideItem, haptic, menuState, navController) },
+                    )
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AsyncImage(
+                    model = wideItem.thumbnailUrl,
+                    contentDescription = wideItem.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = wideItem.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (wideItem.artistNames.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = wideItem.artistNames,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.65f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.play),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
         }

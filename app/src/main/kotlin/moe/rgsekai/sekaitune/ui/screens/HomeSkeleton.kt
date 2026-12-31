@@ -133,6 +133,12 @@ fun HomeSkeleton(
                                         )
                                     }
                                 }
+                                Bone(
+                                    width = maxW - 32.dp,
+                                    height = 76.dp,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                         HomeLayoutStyle.LIST_GRID,

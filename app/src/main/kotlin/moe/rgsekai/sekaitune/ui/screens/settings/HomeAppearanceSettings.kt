@@ -457,7 +457,34 @@ private fun PreviewBentoGrid() {
                 }
             }
         }
-        PreviewBottomShelfRow(horizontalPadding = 0.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(onSurface.copy(alpha = 0.08f))
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(primary.copy(alpha = 0.35f)),
+                )
+                Box(
+                    modifier = Modifier
+                        .width(90.dp)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(onSurface.copy(alpha = 0.65f)),
+                )
+            }
+        }
     }
 }
 
