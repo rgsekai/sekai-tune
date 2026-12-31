@@ -60,6 +60,8 @@ import moe.rgsekai.sekaitune.BuildConfig
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.constants.HomeLayoutStyle
+import moe.rgsekai.sekaitune.constants.HomeLayoutStyleKey
 import moe.rgsekai.sekaitune.home.HomeAction
 import moe.rgsekai.sekaitune.home.HomeScreenState
 import moe.rgsekai.sekaitune.home.HomeUiState
@@ -68,6 +70,7 @@ import moe.rgsekai.sekaitune.playback.PlayerConnection
 import moe.rgsekai.sekaitune.ui.component.ExpressivePullToRefreshBox
 import moe.rgsekai.sekaitune.ui.component.LocalMenuState
 import moe.rgsekai.sekaitune.ui.component.MenuState
+import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import moe.rgsekai.sekaitune.viewmodels.HomeViewModel
 
 private val HomeFeedMaxWidth = 1_200.dp
@@ -280,9 +283,14 @@ private fun HomeContent(
                 val forgottenItemWidth = maxWidth.coerceAtMost(HomeFeedMaxWidth) * forgottenItemWidthFactor
 
                 val insetsPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+                val (homeLayoutStyle) = rememberEnumPreference(
+                    key = HomeLayoutStyleKey,
+                    defaultValue = HomeLayoutStyle.HERO_CARD,
+                )
                 val hasHeroItems = uiState.heroItems.isNotEmpty() || uiState.quickPicks.isNotEmpty()
-                val listContentPadding = remember(insetsPadding, hasHeroItems) {
-                    if (hasHeroItems) {
+                val isFullBleedHero = hasHeroItems && homeLayoutStyle == HomeLayoutStyle.HERO_CARD
+                val listContentPadding = remember(insetsPadding, isFullBleedHero) {
+                    if (isFullBleedHero) {
                         PaddingValues(
                             start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
                             top = 0.dp,
@@ -314,6 +322,7 @@ private fun HomeContent(
                         ) {
                             QuickPicksSection(
                                 heroItems = heroItems,
+                                homeLayoutStyle = homeLayoutStyle,
                                 mediaMetadata = mediaMetadata,
                                 isPlaying = isPlaying,
                                 navController = navController,

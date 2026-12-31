@@ -404,6 +404,9 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/appearance/navbar_style") {
         NavbarStyleSettings(navController)
     }
+    composable("settings/appearance/home") {
+        HomeAppearanceSettings(navController)
+    }
     composable("settings/appearance/lock_screen") {
         LockScreenSettings(navController)
     }

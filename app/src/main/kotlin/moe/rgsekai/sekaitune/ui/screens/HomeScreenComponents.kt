@@ -163,6 +163,7 @@ import moe.rgsekai.sekaitune.ui.theme.pressScale
 import kotlinx.coroutines.CoroutineScope
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.constants.GridThumbnailHeight
+import moe.rgsekai.sekaitune.constants.HomeLayoutStyle
 import moe.rgsekai.sekaitune.constants.ListItemHeight
 import moe.rgsekai.sekaitune.constants.ListThumbnailSize
 import moe.rgsekai.sekaitune.constants.ThumbnailCornerRadius
@@ -509,6 +510,7 @@ private fun HeroScrims(modifier: Modifier = Modifier) {
 @Composable
 fun QuickPicksSection(
     heroItems: List<HeroCardItem>,
+    homeLayoutStyle: HomeLayoutStyle = HomeLayoutStyle.HERO_CARD,
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
@@ -523,6 +525,93 @@ fun QuickPicksSection(
 ) {
     val distinctHeroItems = remember(heroItems) { heroItems.distinctBy { it.id } }
     if (distinctHeroItems.isEmpty()) return
+
+    when (homeLayoutStyle) {
+        HomeLayoutStyle.HERO_CARD -> {
+            HeroCardQuickPicksSection(
+                distinctHeroItems = distinctHeroItems,
+                mediaMetadata = mediaMetadata,
+                isPlaying = isPlaying,
+                navController = navController,
+                playerConnection = playerConnection,
+                menuState = menuState,
+                haptic = haptic,
+                onShuffle = onShuffle,
+                latestVersionName = latestVersionName,
+                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                onUpdateBadgePositioned = onUpdateBadgePositioned,
+                modifier = modifier,
+            )
+        }
+        HomeLayoutStyle.LIST_GRID -> {
+            ListGridQuickPicksSection(
+                distinctHeroItems = distinctHeroItems,
+                mediaMetadata = mediaMetadata,
+                isPlaying = isPlaying,
+                navController = navController,
+                playerConnection = playerConnection,
+                menuState = menuState,
+                haptic = haptic,
+                onShuffle = onShuffle,
+                latestVersionName = latestVersionName,
+                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                onUpdateBadgePositioned = onUpdateBadgePositioned,
+                modifier = modifier,
+            )
+        }
+        HomeLayoutStyle.BENTO_GRID -> {
+            BentoGridQuickPicksSection(
+                distinctHeroItems = distinctHeroItems,
+                mediaMetadata = mediaMetadata,
+                navController = navController,
+                playerConnection = playerConnection,
+                menuState = menuState,
+                haptic = haptic,
+                onShuffle = onShuffle,
+                latestVersionName = latestVersionName,
+                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                onUpdateBadgePositioned = onUpdateBadgePositioned,
+                modifier = modifier,
+            )
+        }
+        HomeLayoutStyle.SHORTCUTS_GRID -> {
+            ShortcutsVisualGridQuickPicksSection(
+                distinctHeroItems = distinctHeroItems,
+                mediaMetadata = mediaMetadata,
+                navController = navController,
+                playerConnection = playerConnection,
+                menuState = menuState,
+                haptic = haptic,
+                onShuffle = onShuffle,
+                latestVersionName = latestVersionName,
+                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                onUpdateBadgePositioned = onUpdateBadgePositioned,
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalFoundationApi::class,
+)
+@Composable
+private fun HeroCardQuickPicksSection(
+    distinctHeroItems: List<HeroCardItem>,
+    mediaMetadata: MediaMetadata?,
+    isPlaying: Boolean,
+    navController: NavController,
+    playerConnection: PlayerConnection,
+    menuState: MenuState,
+    haptic: HapticFeedback,
+    onShuffle: () -> Unit = {},
+    latestVersionName: () -> String = { BuildConfig.VERSION_NAME },
+    onOpenUpdatePrompt: () -> Unit = {},
+    onUpdateBadgePositioned: (Offset) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
 
     val isSingleItem = distinctHeroItems.size == 1
     val initialPage =
@@ -818,11 +907,6 @@ fun QuickPicksSection(
             }
         }
 
-        val glassEffectConfig = LocalGlassEffectConfig.current
-        val isGlass = isGlassSupported()
-        var isMenuExpanded by rememberSaveable { mutableStateOf(false) }
-        val pillShape = RoundedCornerShape(24.dp)
-        val pillRimColor = Color.White.copy(alpha = 0.18f)
         val liveStatusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         var stableStatusBarTopDp by rememberSaveable { mutableFloatStateOf(0f) }
         if (liveStatusBarTop.value > 0f) {
@@ -831,7 +915,12 @@ fun QuickPicksSection(
         val statusBarTop = if (stableStatusBarTopDp > 0f) stableStatusBarTopDp.dp else liveStatusBarTop
 
         CompositionLocalProvider(LocalAppBackdrop provides heroBackdrop) {
-            Row(
+            HomeTopActionMenu(
+                navController = navController,
+                onShuffle = onShuffle,
+                latestVersionName = latestVersionName,
+                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                onUpdateBadgePositioned = onUpdateBadgePositioned,
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
@@ -840,67 +929,105 @@ fun QuickPicksSection(
                             top = statusBarTop + 12.dp,
                             end = 16.dp,
                         ),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                if (
-                    BuildConfig.UPDATER_AVAILABLE &&
-                    Updater.isUpdateAvailable(latestVersionName(), BuildConfig.VERSION_NAME)
-                ) {
-                    IconButton(
-                        onClick = onOpenUpdatePrompt,
-                        modifier =
-                            Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .then(
-                                    if (isGlass) {
-                                        Modifier
-                                            .liquidGlass(
-                                                config = glassEffectConfig.copy(
-                                                    surfaceOpacity = 28f,
-                                                    surfaceTintColor = Color.Black,
-                                                ),
-                                                shape = CircleShape,
-                                                applyEdgeEffects = true,
-                                            )
-                                            .border(BorderStroke(1.dp, pillRimColor), CircleShape)
-                                    } else {
-                                        Modifier
-                                            .background(Color.Black.copy(alpha = 0.45f), CircleShape)
-                                            .border(BorderStroke(1.dp, pillRimColor), CircleShape)
-                                    },
-                                )
-                                .onGloballyPositioned { coordinates ->
-                                    if (coordinates.isAttached) {
-                                        val pos = coordinates.positionInWindow()
-                                        val size = coordinates.size
-                                        onUpdateBadgePositioned(
-                                            Offset(pos.x + size.width / 2f, pos.y + size.height / 2f),
-                                        )
-                                    }
-                                },
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFE53935)),
-                        )
-                    }
-                }
+            )
+        }
+    }
+}
 
-                Column(
-                    modifier =
-                        Modifier
-                            .animateContentSize(
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                            )
-                            .clip(pillShape)
+private fun isHeroItemActive(
+    item: HeroCardItem,
+    mediaMetadata: MediaMetadata?,
+): Boolean =
+    when (item) {
+        is HeroCardItem.QuickPick -> item.song.id == mediaMetadata?.id
+        is HeroCardItem.NewRelease -> item.album.id == mediaMetadata?.album?.id
+    }
+
+private fun handleHeroItemClick(
+    item: HeroCardItem,
+    isItemActive: Boolean,
+    playerConnection: PlayerConnection,
+) {
+    if (isItemActive) {
+        playerConnection.player.togglePlayPause()
+        return
+    }
+    when (item) {
+        is HeroCardItem.QuickPick -> {
+            val song = item.song
+            playerConnection.playQueue(
+                if (song.song.isLocal) {
+                    ListQueue(items = listOf(song.toMediaItem()))
+                } else {
+                    YouTubeQueue.radio(song.toMediaMetadata())
+                },
+            )
+        }
+        is HeroCardItem.NewRelease -> {
+            playerConnection.playQueue(
+                YouTubeAlbumRadio(item.album.playlistId),
+            )
+        }
+    }
+}
+
+private fun showHeroItemMenu(
+    item: HeroCardItem,
+    haptic: HapticFeedback,
+    menuState: MenuState,
+    navController: NavController,
+) {
+    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    menuState.show {
+        when (item) {
+            is HeroCardItem.QuickPick -> {
+                SongMenu(
+                    originalSong = item.song,
+                    navController = navController,
+                    onDismiss = menuState::dismiss,
+                )
+            }
+            is HeroCardItem.NewRelease -> {
+                YouTubeAlbumMenu(
+                    albumItem = item.album,
+                    navController = navController,
+                    onDismiss = menuState::dismiss,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTopActionMenu(
+    navController: NavController,
+    onShuffle: () -> Unit,
+    latestVersionName: () -> String,
+    onOpenUpdatePrompt: () -> Unit,
+    onUpdateBadgePositioned: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val glassEffectConfig = LocalGlassEffectConfig.current
+    val isGlass = isGlassSupported()
+    var isMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val pillShape = RoundedCornerShape(24.dp)
+    val pillRimColor = Color.White.copy(alpha = 0.18f)
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (
+            BuildConfig.UPDATER_AVAILABLE &&
+            Updater.isUpdateAvailable(latestVersionName(), BuildConfig.VERSION_NAME)
+        ) {
+            IconButton(
+                onClick = onOpenUpdatePrompt,
+                modifier =
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
                         .then(
                             if (isGlass) {
                                 Modifier
@@ -909,93 +1036,610 @@ fun QuickPicksSection(
                                             surfaceOpacity = 28f,
                                             surfaceTintColor = Color.Black,
                                         ),
-                                        shape = pillShape,
+                                        shape = CircleShape,
                                         applyEdgeEffects = true,
                                     )
-                                    .border(BorderStroke(1.dp, pillRimColor), pillShape)
+                                    .border(BorderStroke(1.dp, pillRimColor), CircleShape)
                             } else {
                                 Modifier
-                                    .background(Color.Black.copy(alpha = 0.45f), pillShape)
-                                    .border(BorderStroke(1.dp, pillRimColor), pillShape)
+                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                    .border(BorderStroke(1.dp, pillRimColor), CircleShape)
                             },
                         )
-                        .padding(vertical = 2.dp, horizontal = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(
-                    onClick = { isMenuExpanded = !isMenuExpanded },
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.more_horiz),
-                        contentDescription = "More options",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = isMenuExpanded,
-                    enter = fadeIn(animationSpec = tween(150)) + expandVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                        expandFrom = Alignment.Top,
-                    ),
-                    exit = fadeOut(animationSpec = tween(100)) + shrinkVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                        shrinkTowards = Alignment.Top,
-                    ),
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        IconButton(
-                            onClick = {
-                                isMenuExpanded = false
-                                navController.navigate("settings")
-                            },
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            BadgedBox(badge = {
-                                if (
-                                    BuildConfig.UPDATER_AVAILABLE &&
-                                    Updater.isUpdateAvailable(latestVersionName(), BuildConfig.VERSION_NAME)
-                                ) {
-                                    Badge()
-                                }
-                            }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.settings),
-                                    contentDescription = stringResource(R.string.settings),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp),
+                        .onGloballyPositioned { coordinates ->
+                            if (coordinates.isAttached) {
+                                val pos = coordinates.positionInWindow()
+                                val size = coordinates.size
+                                onUpdateBadgePositioned(
+                                    Offset(pos.x + size.width / 2f, pos.y + size.height / 2f),
                                 )
                             }
-                        }
+                        },
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE53935)),
+                )
+            }
+        }
 
-                        IconButton(
-                            onClick = { onShuffle() },
-                            modifier = Modifier.size(44.dp),
-                        ) {
+        Column(
+            modifier =
+                Modifier
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                    .clip(pillShape)
+                    .then(
+                        if (isGlass) {
+                            Modifier
+                                .liquidGlass(
+                                    config = glassEffectConfig.copy(
+                                        surfaceOpacity = 28f,
+                                        surfaceTintColor = Color.Black,
+                                    ),
+                                    shape = pillShape,
+                                    applyEdgeEffects = true,
+                                )
+                                .border(BorderStroke(1.dp, pillRimColor), pillShape)
+                        } else {
+                            Modifier
+                                .background(Color.Black.copy(alpha = 0.45f), pillShape)
+                                .border(BorderStroke(1.dp, pillRimColor), pillShape)
+                        },
+                    )
+                    .padding(vertical = 2.dp, horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            IconButton(
+                onClick = { isMenuExpanded = !isMenuExpanded },
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.more_horiz),
+                    contentDescription = "More options",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+
+            AnimatedVisibility(
+                visible = isMenuExpanded,
+                enter = fadeIn(animationSpec = tween(150)) + expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                    expandFrom = Alignment.Top,
+                ),
+                exit = fadeOut(animationSpec = tween(100)) + shrinkVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                    shrinkTowards = Alignment.Top,
+                ),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IconButton(
+                        onClick = {
+                            isMenuExpanded = false
+                            navController.navigate("settings")
+                        },
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        BadgedBox(badge = {
+                            if (
+                                BuildConfig.UPDATER_AVAILABLE &&
+                                Updater.isUpdateAvailable(latestVersionName(), BuildConfig.VERSION_NAME)
+                            ) {
+                                Badge()
+                            }
+                        }) {
                             Icon(
-                                painter = painterResource(R.drawable.shuffle),
-                                contentDescription = stringResource(R.string.shuffle),
+                                painter = painterResource(R.drawable.settings),
+                                contentDescription = stringResource(R.string.settings),
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
                     }
+
+                    IconButton(
+                        onClick = { onShuffle() },
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.shuffle),
+                            contentDescription = stringResource(R.string.shuffle),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompactHomeHeader(
+    title: String,
+    navController: NavController,
+    onShuffle: () -> Unit,
+    latestVersionName: () -> String,
+    onOpenUpdatePrompt: () -> Unit,
+    onUpdateBadgePositioned: (Offset) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+            ),
+            color = Color.White,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        HomeTopActionMenu(
+            navController = navController,
+            onShuffle = onShuffle,
+            latestVersionName = latestVersionName,
+            onOpenUpdatePrompt = onOpenUpdatePrompt,
+            onUpdateBadgePositioned = onUpdateBadgePositioned,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ListGridQuickPicksSection(
+    distinctHeroItems: List<HeroCardItem>,
+    mediaMetadata: MediaMetadata?,
+    isPlaying: Boolean,
+    navController: NavController,
+    playerConnection: PlayerConnection,
+    menuState: MenuState,
+    haptic: HapticFeedback,
+    onShuffle: () -> Unit,
+    latestVersionName: () -> String,
+    onOpenUpdatePrompt: () -> Unit,
+    onUpdateBadgePositioned: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val quickPickSongs = remember(distinctHeroItems) {
+        distinctHeroItems.filterIsInstance<HeroCardItem.QuickPick>().map { it.song }
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        CompactHomeHeader(
+            title = stringResource(R.string.quick_picks),
+            navController = navController,
+            onShuffle = onShuffle,
+            latestVersionName = latestVersionName,
+            onOpenUpdatePrompt = onOpenUpdatePrompt,
+            onUpdateBadgePositioned = onUpdateBadgePositioned,
+        )
+        if (quickPickSongs.isNotEmpty()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val widthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
+                val itemWidth = maxWidth * widthFactor
+                val lazyGridState = rememberLazyGridState()
+                LazyHorizontalGrid(
+                    state = lazyGridState,
+                    rows = GridCells.Fixed(4),
+                    flingBehavior = rememberSnapFlingBehavior(lazyGridState),
+                    contentPadding =
+                        WindowInsets.systemBars
+                            .only(WindowInsetsSides.Horizontal)
+                            .asPaddingValues(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(ListItemHeight * 4),
+                ) {
+                    items(
+                        items = quickPickSongs,
+                        key = { it.id },
+                        contentType = { "quick_pick_song" },
+                    ) { song ->
+                        SongListItem(
+                            song = song,
+                            showInLibraryIcon = true,
+                            isActive = song.id == mediaMetadata?.id,
+                            isPlaying = isPlaying,
+                            isSwipeable = false,
+                            trailingContent = {
+                                IconButton(
+                                    onClick = {
+                                        menuState.show {
+                                            SongMenu(
+                                                originalSong = song,
+                                                navController = navController,
+                                                onDismiss = menuState::dismiss,
+                                            )
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.more_vert),
+                                        contentDescription = null,
+                                    )
+                                }
+                            },
+                            modifier =
+                                Modifier
+                                    .width(itemWidth)
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (song.id == mediaMetadata?.id) {
+                                                playerConnection.player.togglePlayPause()
+                                            } else {
+                                                playerConnection.playQueue(
+                                                    if (song.song.isLocal) {
+                                                        ListQueue(items = listOf(song.toMediaItem()))
+                                                    } else {
+                                                        YouTubeQueue.radio(song.toMediaMetadata())
+                                                    },
+                                                )
+                                            }
+                                        },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            menuState.show {
+                                                SongMenu(
+                                                    originalSong = song,
+                                                    navController = navController,
+                                                    onDismiss = menuState::dismiss,
+                                                )
+                                            }
+                                        },
+                                    ),
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BentoGridQuickPicksSection(
+    distinctHeroItems: List<HeroCardItem>,
+    mediaMetadata: MediaMetadata?,
+    navController: NavController,
+    playerConnection: PlayerConnection,
+    menuState: MenuState,
+    haptic: HapticFeedback,
+    onShuffle: () -> Unit,
+    latestVersionName: () -> String,
+    onOpenUpdatePrompt: () -> Unit,
+    onUpdateBadgePositioned: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spotlight = distinctHeroItems.firstOrNull() ?: return
+    val sideItems = distinctHeroItems.drop(1).take(2)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        CompactHomeHeader(
+            title = stringResource(R.string.home_layout_title),
+            navController = navController,
+            onShuffle = onShuffle,
+            latestVersionName = latestVersionName,
+            onOpenUpdatePrompt = onOpenUpdatePrompt,
+            onUpdateBadgePositioned = onUpdateBadgePositioned,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(228.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val spotlightActive = isHeroItemActive(spotlight, mediaMetadata)
+            val spotlightShape = RoundedCornerShape(22.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(spotlightShape)
+                    .background(Color(0xFF1A1A1E))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), spotlightShape)
+                    .combinedClickable(
+                        onClick = { handleHeroItemClick(spotlight, spotlightActive, playerConnection) },
+                        onLongClick = { showHeroItemMenu(spotlight, haptic, menuState, navController) },
+                    ),
+            ) {
+                AsyncImage(
+                    model = spotlight.thumbnailUrl,
+                    contentDescription = spotlight.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.18f),
+                                0.45f to Color.Transparent,
+                                1.0f to Color.Black.copy(alpha = 0.88f),
+                            ),
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.48f))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (spotlight is HeroCardItem.NewRelease) {
+                                R.string.home_bento_new_release
+                            } else {
+                                R.string.home_bento_top_pick
+                            },
+                        ),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                        color = Color.White,
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(14.dp),
+                ) {
+                    Text(
+                        text = spotlight.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (spotlight.artistNames.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = spotlight.artistNames,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.72f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            if (sideItems.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    sideItems.forEach { item ->
+                        val itemActive = isHeroItemActive(item, mediaMetadata)
+                        val tileShape = RoundedCornerShape(18.dp)
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clip(tileShape)
+                                .background(Color(0xFF1A1A1E))
+                                .border(1.dp, Color.White.copy(alpha = 0.10f), tileShape)
+                                .combinedClickable(
+                                    onClick = { handleHeroItemClick(item, itemActive, playerConnection) },
+                                    onLongClick = { showHeroItemMenu(item, haptic, menuState, navController) },
+                                )
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            AsyncImage(
+                                model = item.thumbnailUrl,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (item.artistNames.isNotEmpty()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = item.artistNames,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.65f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortcutsVisualGridQuickPicksSection(
+    distinctHeroItems: List<HeroCardItem>,
+    mediaMetadata: MediaMetadata?,
+    navController: NavController,
+    playerConnection: PlayerConnection,
+    menuState: MenuState,
+    haptic: HapticFeedback,
+    onShuffle: () -> Unit,
+    latestVersionName: () -> String,
+    onOpenUpdatePrompt: () -> Unit,
+    onUpdateBadgePositioned: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gridItems = remember(distinctHeroItems) { distinctHeroItems.take(9) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        CompactHomeHeader(
+            title = stringResource(R.string.home_layout_title),
+            navController = navController,
+            onShuffle = onShuffle,
+            latestVersionName = latestVersionName,
+            onOpenUpdatePrompt = onOpenUpdatePrompt,
+            onUpdateBadgePositioned = onUpdateBadgePositioned,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            HomeShortcutPill(
+                iconRes = R.drawable.history,
+                label = stringResource(R.string.history),
+                onClick = { navController.navigate("history") },
+            )
+            HomeShortcutPill(
+                iconRes = R.drawable.trending_up,
+                label = stringResource(R.string.replay),
+                onClick = { navController.navigate("stats") },
+            )
+            HomeShortcutPill(
+                iconRes = R.drawable.star,
+                label = stringResource(R.string.new_release_albums),
+                onClick = { navController.navigate("new_release") },
+            )
+            HomeShortcutPill(
+                iconRes = R.drawable.shuffle,
+                label = stringResource(R.string.shuffle),
+                onClick = onShuffle,
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            gridItems.chunked(3).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowItems.forEach { item ->
+                        val itemActive = isHeroItemActive(item, mediaMetadata)
+                        val tileShape = RoundedCornerShape(14.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clip(tileShape)
+                                .background(Color(0xFF1A1A1E))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.12f), tileShape)
+                                .combinedClickable(
+                                    onClick = { handleHeroItemClick(item, itemActive, playerConnection) },
+                                    onLongClick = { showHeroItemMenu(item, haptic, menuState, navController) },
+                                ),
+                        ) {
+                            AsyncImage(
+                                model = item.thumbnailUrl,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.45f to Color.Transparent,
+                                            1.0f to Color.Black.copy(alpha = 0.85f),
+                                        ),
+                                    ),
+                            )
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                    repeat(3 - rowItems.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeShortcutPill(
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(Color(0xFF1C1C20))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+            color = Color.White,
+            maxLines = 1,
+        )
     }
 }
 

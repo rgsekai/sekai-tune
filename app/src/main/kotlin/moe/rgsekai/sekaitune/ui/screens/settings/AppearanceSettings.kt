@@ -84,6 +84,8 @@ import moe.rgsekai.sekaitune.constants.CustomFontUriKey
 import moe.rgsekai.sekaitune.constants.FontPreferenceKey
 import moe.rgsekai.sekaitune.constants.GridItemSize
 import moe.rgsekai.sekaitune.constants.GridItemsSizeKey
+import moe.rgsekai.sekaitune.constants.HomeLayoutStyle
+import moe.rgsekai.sekaitune.constants.HomeLayoutStyleKey
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyle
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyleKey
 import moe.rgsekai.sekaitune.constants.NavbarStyle
@@ -295,6 +297,25 @@ fun AppearanceSettings(navController: NavController) {
                             )
                         },
                         onClick = { navController.navigate(route = "settings/appearance/icon") },
+                    )
+                }
+
+                item {
+                    val (homeLayoutStyle) = rememberEnumPreference(
+                        key = HomeLayoutStyleKey,
+                        defaultValue = HomeLayoutStyle.HERO_CARD,
+                    )
+                    val homeLayoutLabel = when (homeLayoutStyle) {
+                        HomeLayoutStyle.HERO_CARD -> stringResource(R.string.home_layout_hero_card)
+                        HomeLayoutStyle.LIST_GRID -> stringResource(R.string.home_layout_list_grid)
+                        HomeLayoutStyle.BENTO_GRID -> stringResource(R.string.home_layout_bento_grid)
+                        HomeLayoutStyle.SHORTCUTS_GRID -> stringResource(R.string.home_layout_shortcuts_grid)
+                    }
+                    PreferenceEntry(
+                        title = { Text(stringResource(R.string.home_layout_title)) },
+                        description = homeLayoutLabel,
+                        icon = { Icon(painterResource(R.drawable.home_outlined), null) },
+                        onClick = { navController.navigate("settings/appearance/home") },
                     )
                 }
 

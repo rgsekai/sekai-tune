@@ -1230,6 +1230,19 @@
     <string name="lock_screen_footer">The player stands over your phone\'s own lock screen rather than replacing it, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
     <string name="lock_screen_flashlight">Flashlight</string>
     <string name="lock_screen_open_app">Open Sekai Tune</string>
+    <string name="home_layout_title">Home</string>
+    <string name="home_layout_preview">Live Preview</string>
+    <string name="home_layout_style_section">Layout style</string>
+    <string name="home_layout_hero_card">Hero Card</string>
+    <string name="home_layout_hero_card_desc">Full-bleed artwork carousel at the top of Home</string>
+    <string name="home_layout_list_grid">List Grid</string>
+    <string name="home_layout_list_grid_desc">4-row horizontal swipeable list of quick picks</string>
+    <string name="home_layout_bento_grid">Bento Grid</string>
+    <string name="home_layout_bento_grid_desc">Spotlight card paired with stacked quick tiles</string>
+    <string name="home_layout_shortcuts_grid">Shortcuts Dock &amp; 3×3 Grid</string>
+    <string name="home_layout_shortcuts_grid_desc">Quick shortcut pills above a 3×3 visual artwork grid</string>
+    <string name="home_bento_top_pick">TOP PICK</string>
+    <string name="home_bento_new_release">NEW RELEASE</string>
 </resources>
 
 

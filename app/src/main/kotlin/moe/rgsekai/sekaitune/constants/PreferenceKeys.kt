@@ -407,6 +407,15 @@ const val SYNC_COOLDOWN = 30 * 60L
 val ArtistViewTypeKey = stringPreferencesKey("artistViewType")
 val AlbumViewTypeKey = stringPreferencesKey("albumViewType")
 
+enum class HomeLayoutStyle {
+    HERO_CARD,
+    LIST_GRID,
+    BENTO_GRID,
+    SHORTCUTS_GRID,
+}
+
+val HomeLayoutStyleKey = stringPreferencesKey("homeLayoutStyle")
+
 val PlaylistEditLockKey = booleanPreferencesKey("playlistEditLock")
 val QuickPicksKey = stringPreferencesKey("discover")
 

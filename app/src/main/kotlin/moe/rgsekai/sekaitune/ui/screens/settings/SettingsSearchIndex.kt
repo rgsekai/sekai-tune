@@ -456,6 +456,17 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
+                id = "sub_home_layout",
+                title = "Home",
+                subtitle = "Choose Hero Card, List Grid, Bento Grid, or Shortcuts Dock & 3x3 Grid",
+                category = appearanceCategory,
+                iconRes = R.drawable.home_outlined,
+                route = "settings/appearance/home",
+                keywords = listOf("home", "hero card", "list grid", "bento", "shortcuts", "layout"),
+            ),
+        )
+        add(
+            SettingsSearchEntry(
                 id = "sub_lock_screen",
                 title = "Lock Screen",
                 subtitle = "Full-screen lock screen player, clock style, animated artwork, and quick actions",
