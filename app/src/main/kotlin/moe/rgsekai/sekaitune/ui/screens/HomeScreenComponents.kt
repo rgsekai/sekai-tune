@@ -2032,6 +2032,9 @@ private fun SpiderWebQuickPicksSection(
                         targetValue = 1f,
                         animationSpec = tween(durationMillis = 1_500),
                     )
+                    // Hand off seamlessly to weavingIndex before clearing cuttingIndex so the cut song never pops back
+                    weaveProgress.snapTo(0f)
+                    weavingIndex = cutIdx
                     cuttingIndex = -1
                     nextWeaveIdx = cutIdx
                     kotlinx.coroutines.delay(800L)
