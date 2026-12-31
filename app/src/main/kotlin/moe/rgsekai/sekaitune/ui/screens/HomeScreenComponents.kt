@@ -91,6 +91,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as GeometrySize
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -2204,13 +2205,7 @@ private fun SpiderWebQuickPicksSection(
                         )
                     }
 
-                    // Center drop-zone capture ring
-                    drawCircle(
-                        color = Color.White.copy(alpha = if (isOverCenterTarget) 0.85f else 0.32f),
-                        radius = with(density) { (if (isOverCenterTarget) 54.dp else 48.dp).toPx() },
-                        center = displacedCenter,
-                        style = Stroke(width = if (isOverCenterTarget) 2.dp.toPx() else 1.dp.toPx()),
-                    )
+                    // (Capture ring removed: clean center song art with pop-out + haptic)
                 }
 
                 // Song nodes directly on the background
@@ -2242,6 +2237,15 @@ private fun SpiderWebQuickPicksSection(
                     }
                     val isGrabbed = idx == grabbedIndex
 
+                    val centerPopScale by animateFloatAsState(
+                        targetValue = if (isCenter && isOverCenterTarget) 1.14f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        label = "spiderCenterPopScale",
+                    )
+
                     Box(
                         modifier = Modifier
                             .offset {
@@ -2250,7 +2254,8 @@ private fun SpiderWebQuickPicksSection(
                                     y = (pos.y - nodeSizePx / 2f).roundToInt(),
                                 )
                             }
-                            .size(nodeSize),
+                            .size(nodeSize)
+                            .scale(centerPopScale),
                     ) {
                         Box(
                             modifier = Modifier
@@ -2258,11 +2263,10 @@ private fun SpiderWebQuickPicksSection(
                                 .clip(CircleShape)
                                 .background(Color(0xFF161618).copy(alpha = nodeAlpha))
                                 .border(
-                                    width = if (isCenter || isGrabbed || isItemActive) 2.dp else 1.dp,
+                                    width = if (isGrabbed || (isCenter && isOverCenterTarget)) 2.dp else 1.dp,
                                     color = Color.White.copy(
                                         alpha = when {
                                             isGrabbed || (isCenter && isOverCenterTarget) -> 0.95f
-                                            isCenter || isItemActive -> 0.82f
                                             else -> 0.36f * nodeAlpha
                                         },
                                     ),
@@ -2298,21 +2302,6 @@ private fun SpiderWebQuickPicksSection(
                                             ),
                                         )
                                     }
-                                }
-                            }
-                            if (isCenter && isItemActive && isPlaying) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.28f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.equalizer),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(22.dp),
-                                    )
                                 }
                             }
                         }
