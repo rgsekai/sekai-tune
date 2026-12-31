@@ -863,6 +863,7 @@
     <string name="player_style_wave">Wave</string>
     <string name="player_style_glass">Glass</string>
     <string name="player_style_retro_cassette">Retro Deck</string>
+    <string name="player_style_phonograph">Phonograph</string>
     <string name="wave_now_playing">Now Playing</string>
     <string name="wave_more_from_artist">More from the artist</string>
     <string name="wave_no_artist_songs">No other songs found for this artist</string>

@@ -46,6 +46,11 @@ enum class PlayerStyle(
         id = "RETRO_CASSETTE",
         displayNameRes = R.string.player_style_retro_cassette,
         hasOptions = false,
+    ),
+    PHONOGRAPH(
+        id = "PHONOGRAPH",
+        displayNameRes = R.string.player_style_phonograph,
+        hasOptions = false,
     );
 
     companion object {
@@ -53,7 +58,7 @@ enum class PlayerStyle(
 
         // Columns for the style selector: column 0 has [IMMERSIVE, FLAGSHIP], column 1 has [POSTER], column 2 has [WAVE]
         val selectorColumns: List<List<PlayerStyle>> = listOf(
-            listOf(IMMERSIVE, FLAGSHIP),
+            listOf(IMMERSIVE, FLAGSHIP, PHONOGRAPH),
             listOf(POSTER, GLASS),
             listOf(WAVE, RETRO_CASSETTE),
         )
@@ -64,6 +69,7 @@ enum class PlayerStyle(
             WAVE.id -> WAVE
             GLASS.id -> GLASS
             RETRO_CASSETTE.id -> RETRO_CASSETTE
+            PHONOGRAPH.id -> PHONOGRAPH
             else -> IMMERSIVE
         }
     }
