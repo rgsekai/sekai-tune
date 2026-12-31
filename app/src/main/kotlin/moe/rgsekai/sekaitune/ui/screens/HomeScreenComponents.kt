@@ -1850,6 +1850,7 @@ private fun SpiderWebQuickPicksSection(
             var pull by remember { mutableStateOf(Offset.Zero) }
             var grabPoint by remember(widthPx, heightPx) { mutableStateOf(center) }
             var grabbedIndex by remember { mutableIntStateOf(-1) }
+            var lastUserInteractionAt by remember { mutableStateOf(0L) }
             var isOverCenterTarget by remember { mutableStateOf(false) }
             var springJob by remember { mutableStateOf<Job?>(null) }
 
@@ -1907,6 +1908,20 @@ private fun SpiderWebQuickPicksSection(
                     )
                     legJob.cancel()
                     spiderAtTarget = true
+
+                    // Eat only when user is NOT holding a song AND 5s of inactivity have passed;
+                    // while user stretches/holds a song, just perch for 5s and jump to another song.
+                    val now = System.currentTimeMillis()
+                    val msSinceInteraction = now - lastUserInteractionAt
+                    if (grabbedIndex >= 0 || msSinceInteraction < 5000L) {
+                        val waitMs = if (grabbedIndex >= 0) 5000L else (5000L - msSinceInteraction).coerceAtLeast(250L)
+                        kotlinx.coroutines.delay(waitMs)
+                        if (grabbedIndex >= 0 || System.currentTimeMillis() - lastUserInteractionAt < 5000L) {
+                            // Still holding or recently active -> jump to another song without eating
+                            spiderAtTarget = false
+                            continue
+                        }
+                    }
 
                     // Eat the song with real bites over 30 seconds
                     val biteLegJob = launch {
@@ -1972,6 +1987,7 @@ private fun SpiderWebQuickPicksSection(
                             val down = awaitFirstDown(requireUnconsumed = false)
                             springJob?.cancel()
                             down.consume()
+                            lastUserInteractionAt = System.currentTimeMillis()
 
                             grabPoint = down.position
                             val hitIdx = nearestNodeIndex(down.position, 44.dp.toPx())
@@ -1979,7 +1995,7 @@ private fun SpiderWebQuickPicksSection(
                             isOverCenterTarget = false
                             if (hitIdx >= 0) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                // Startle spider if user interacts with the song being eaten!
+                                // Startle spider if user interacts with the song being eaten or chases it
                                 if (hitIdx == spiderTargetIndex) {
                                     spiderAtTarget = false
                                     scope.launch { eatProgress.snapTo(0f) }
@@ -1996,6 +2012,7 @@ private fun SpiderWebQuickPicksSection(
                                 upPos = change.position
                                 if (!change.pressed) {
                                     change.consume()
+                                    lastUserInteractionAt = System.currentTimeMillis()
                                     break
                                 }
                                 val total = change.position - down.position
@@ -2004,6 +2021,7 @@ private fun SpiderWebQuickPicksSection(
                                 }
                                 if (dragging) {
                                     change.consume()
+                                    lastUserInteractionAt = System.currentTimeMillis()
                                     val dist = total.getDistance()
                                     pull = if (dist > maxFreePullPx && dist > 0f) {
                                         total / dist * maxFreePullPx
