@@ -510,21 +510,24 @@ private fun heroScrimColor(baseColor: Color, gradient: Float): Color =
 @Composable
 private fun HeroScrims(modifier: Modifier = Modifier) {
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val scrimBase = if (isDarkTheme) Color.Black else Color.White
+    val scrimBase = if (isDarkTheme) Color.Black else MaterialTheme.colorScheme.background
     Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .drawWithCache {
-                    val bottomStart = 0.68f
+                    val bottomStart = 0.54f
                     val bottomEnd = 0.99f
+                    val span = bottomEnd - bottomStart
                     val scrim =
                         Brush.verticalGradient(
                             0f to Color.Transparent,
                             bottomStart to Color.Transparent,
-                            bottomStart + 0.457f * (bottomEnd - bottomStart) to heroScrimColor(scrimBase, 0.50f),
-                            bottomEnd to heroScrimColor(scrimBase, 1f),
-                            1f to heroScrimColor(scrimBase, 1f),
+                            bottomStart + 0.25f * span to scrimBase.copy(alpha = 0.20f),
+                            bottomStart + 0.52f * span to heroScrimColor(scrimBase, 0.45f),
+                            bottomStart + 0.78f * span to heroScrimColor(scrimBase, 0.82f),
+                            bottomEnd to scrimBase,
+                            1f to scrimBase,
                             startY = 0f,
                             endY = size.height,
                         )
@@ -877,6 +880,11 @@ private fun HeroCardQuickPicksSection(
 
                     // Progressive blur band at bottom if blur is supported and enabled
                     if (edgeBlur) {
+                        val edgeBase = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                            Color.Black
+                        } else {
+                            MaterialTheme.colorScheme.background
+                        }
                         // Bottom blur band
                         Box(
                             modifier =
@@ -888,8 +896,8 @@ private fun HeroCardQuickPicksSection(
                                     .background(
                                         Brush.verticalGradient(
                                             0f to Color.Transparent,
-                                            0.5f to Color.Black.copy(alpha = 0.35f),
-                                            1f to Color.Black.copy(alpha = 0.85f),
+                                            0.5f to edgeBase.copy(alpha = 0.35f),
+                                            1f to edgeBase.copy(alpha = 0.85f),
                                         ),
                                     ),
                         )
