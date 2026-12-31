@@ -1731,6 +1731,21 @@ private fun SpiderWebQuickPicksSection(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
+    fun pickReplacementItem(excludeIndex: Int): HeroCardItem? {
+        if (distinctHeroItems.size <= 1) return null
+        val currentIds = orderedItems.map { it.id }.toSet()
+        for (offset in 0 until distinctHeroItems.size) {
+            val candidate = distinctHeroItems[(nextPoolCursor + offset) % distinctHeroItems.size]
+            if (candidate.id !in currentIds) {
+                nextPoolCursor = (nextPoolCursor + offset + 1) % distinctHeroItems.size
+                return candidate
+            }
+        }
+        val fallback = distinctHeroItems[nextPoolCursor % distinctHeroItems.size]
+        nextPoolCursor = (nextPoolCursor + 1) % distinctHeroItems.size
+        return if (fallback.id != orderedItems.getOrNull(excludeIndex)?.id) fallback else null
+    }
+
     // If the currently playing queue song is already in the outer/inner ring,
     // replace that outer/inner slot so it only appears in the center hub.
     LaunchedEffect(mediaMetadata?.id) {
@@ -1746,21 +1761,6 @@ private fun SpiderWebQuickPicksSection(
             }
             orderedItems = mutable
         }
-    }
-
-    fun pickReplacementItem(excludeIndex: Int): HeroCardItem? {
-        if (distinctHeroItems.size <= 1) return null
-        val currentIds = orderedItems.map { it.id }.toSet()
-        for (offset in 0 until distinctHeroItems.size) {
-            val candidate = distinctHeroItems[(nextPoolCursor + offset) % distinctHeroItems.size]
-            if (candidate.id !in currentIds) {
-                nextPoolCursor = (nextPoolCursor + offset + 1) % distinctHeroItems.size
-                return candidate
-            }
-        }
-        val fallback = distinctHeroItems[nextPoolCursor % distinctHeroItems.size]
-        nextPoolCursor = (nextPoolCursor + 1) % distinctHeroItems.size
-        return if (fallback.id != orderedItems.getOrNull(excludeIndex)?.id) fallback else null
     }
 
     CompactHomeSectionContainer(
