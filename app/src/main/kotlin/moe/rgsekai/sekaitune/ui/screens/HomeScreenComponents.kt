@@ -131,6 +131,7 @@ import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -1830,27 +1831,72 @@ private fun SpiderWebQuickPicksSection(
                         )
                     }
                 }
-                Triple(spokeBaseAngles, ringFractions to ringSag, nodes)
-            }
-
-            val spokeAngles = webLayout.first
-            val (ringFractions, ringSag) = webLayout.second
-            val nodes = webLayout.third
-
-            val connections = remember(nodes) {
-                buildList {
-                    val inner = nodes.filter { it.ring == 1 }
-                    val outer = nodes.filter { it.ring == 2 }
-                    inner.indices.forEach { i -> add(inner[i] to inner[(i + 1) % inner.size]) }
-                    outer.indices.forEach { i -> add(outer[i] to outer[(i + 1) % outer.size]) }
-                    inner.forEach { iNode ->
-                        outer.forEach { oNode ->
-                            var diff = abs(iNode.angleDegrees - oNode.angleDegrees) % 360f
-                            if (diff > 180f) diff = 360f - diff
-                            if (diff <= 65f) add(iNode to oNode)
+                val spokeUnitVecs = spokeBaseAngles.map { deg ->
+                    val rad = deg * PI.toFloat() / 180f
+                    Offset(cos(rad), sin(rad))
+                }
+                // Precompute static resting ring points (5 rings x 9 spokes x 6 segments = 270 pts total, zero trig in Canvas)
+                val ringBasePoints = ringFractions.mapIndexed { rIdx, fraction ->
+                    val sagList = ringSag[rIdx]
+                    val stepsPerSpoke = 6
+                    buildList {
+                        for (s in spokeBaseAngles.indices) {
+                            val a0 = spokeBaseAngles[s]
+                            val a1 = if (s == spokeBaseAngles.lastIndex) spokeBaseAngles[0] + 360f else spokeBaseAngles[s + 1]
+                            val sag = sagList[s]
+                            for (step in 0 until stepsPerSpoke) {
+                                val t = step / stepsPerSpoke.toFloat()
+                                val angle = (a0 + (a1 - a0) * t) * PI.toFloat() / 180f
+                                val catenary = 1f - 0.09f * sin(t * PI.toFloat())
+                                val radius = half * fraction * sag * catenary
+                                add(center + Offset(cos(angle), sin(angle)) * radius)
+                            }
                         }
                     }
                 }
+                Triple(spokeUnitVecs, ringBasePoints, nodes)
+            }
+
+            val spokeUnitVecs = webLayout.first
+            val ringBasePoints = webLayout.second
+            val nodes = webLayout.third
+
+            val connectionIndices = remember(nodes) {
+                buildList {
+                    val innerIndices = nodes.indices.filter { nodes[it].ring == 1 }
+                    val outerIndices = nodes.indices.filter { nodes[it].ring == 2 }
+                    innerIndices.indices.forEach { i ->
+                        add(innerIndices[i] to innerIndices[(i + 1) % innerIndices.size])
+                    }
+                    outerIndices.indices.forEach { i ->
+                        add(outerIndices[i] to outerIndices[(i + 1) % outerIndices.size])
+                    }
+                    innerIndices.forEach { iIdx ->
+                        outerIndices.forEach { oIdx ->
+                            var diff = abs(nodes[iIdx].angleDegrees - nodes[oIdx].angleDegrees) % 360f
+                            if (diff > 180f) diff = 360f - diff
+                            if (diff <= 65f) add(iIdx to oIdx)
+                        }
+                    }
+                }
+            }
+
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            var isWebResumed by remember {
+                mutableStateOf(
+                    lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED),
+                )
+            }
+            DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    when (event) {
+                        androidx.lifecycle.Lifecycle.Event.ON_RESUME -> isWebResumed = true
+                        androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> isWebResumed = false
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
             var pull by remember { mutableStateOf(Offset.Zero) }
@@ -1861,19 +1907,19 @@ private fun SpiderWebQuickPicksSection(
             var springJob by remember { mutableStateOf<Job?>(null) }
 
             // Real spider state: crawls/jumps between outer/inner songs (never center hub 0),
-            // takes real bites over 30 seconds, and replaces it with a fresh song.
+            // takes 6 discrete bites over 30 seconds (0 FPS idle between bites), and replaces eaten songs.
             var spiderTargetIndex by remember { mutableIntStateOf(-1) }
             var spiderStartleNonce by remember { mutableIntStateOf(0) }
             var spiderAtTarget by remember { mutableStateOf(false) }
+            var eatStep by remember { mutableIntStateOf(0) }
             val spiderJumpFrom = remember(widthPx, heightPx) { mutableStateOf(center) }
             val spiderJumpTo = remember(widthPx, heightPx) { mutableStateOf(center) }
             val spiderJumpT = remember { Animatable(1f) }
             val spiderAngle = remember { Animatable(0f) }
             val spiderLegPhase = remember { Animatable(0f) }
-            val eatProgress = remember { Animatable(0f) }
 
-            LaunchedEffect(nodes.size, spiderStartleNonce) {
-                if (nodes.size <= 1) return@LaunchedEffect
+            LaunchedEffect(nodes.size, spiderStartleNonce, isWebResumed) {
+                if (!isWebResumed || nodes.size <= 1) return@LaunchedEffect
                 val rng = kotlin.random.Random(System.currentTimeMillis() + spiderStartleNonce)
                 while (true) {
                     val candidates = (1 until nodes.size).filter { it != spiderTargetIndex && it != grabbedIndex }
@@ -1890,7 +1936,7 @@ private fun SpiderWebQuickPicksSection(
 
                     spiderTargetIndex = nextIdx
                     spiderAtTarget = false
-                    eatProgress.snapTo(0f)
+                    eatStep = 0
 
                     val targetBase = nodes[nextIdx].base
                     val dx = targetBase.x - currentSpiderPt.x
@@ -1923,24 +1969,27 @@ private fun SpiderWebQuickPicksSection(
                         val waitMs = if (grabbedIndex >= 0) 5000L else (5000L - msSinceInteraction).coerceAtLeast(250L)
                         kotlinx.coroutines.delay(waitMs)
                         if (grabbedIndex >= 0 || System.currentTimeMillis() - lastUserInteractionAt < 5000L) {
-                            // Still holding or recently active -> jump to another song without eating
                             spiderAtTarget = false
                             continue
                         }
                     }
 
-                    // Eat the song with real bites over 30 seconds
-                    val biteLegJob = launch {
+                    // Take 6 real bites over 30 seconds (1 bite every 5s -> 0 FPS idle between bites!)
+                    for (bite in 1..6) {
+                        kotlinx.coroutines.delay(5000L)
+                        if (grabbedIndex >= 0 || System.currentTimeMillis() - lastUserInteractionAt < 5000L) {
+                            eatStep = 0
+                            spiderAtTarget = false
+                            break
+                        }
+                        eatStep = bite
                         spiderLegPhase.animateTo(
-                            targetValue = spiderLegPhase.value + 90f,
-                            animationSpec = tween(30_000),
+                            targetValue = spiderLegPhase.value + 4f,
+                            animationSpec = tween(220),
                         )
                     }
-                    eatProgress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 30_000),
-                    )
-                    biteLegJob.cancel()
+
+                    if (!spiderAtTarget) continue
 
                     // Replace eaten song with a fresh recommended one if user isn't holding it
                     if (grabbedIndex != nextIdx) {
@@ -1952,7 +2001,7 @@ private fun SpiderWebQuickPicksSection(
                             }
                         }
                     }
-                    eatProgress.snapTo(0f)
+                    eatStep = 0
                     spiderAtTarget = false
                     kotlinx.coroutines.delay(2500L)
                 }
@@ -2004,7 +2053,7 @@ private fun SpiderWebQuickPicksSection(
                                 // Startle spider if user interacts with the song being eaten or chases it
                                 if (hitIdx == spiderTargetIndex) {
                                     spiderAtTarget = false
-                                    scope.launch { eatProgress.snapTo(0f) }
+                                    eatStep = 0
                                     spiderStartleNonce++
                                 }
                             }
@@ -2092,7 +2141,8 @@ private fun SpiderWebQuickPicksSection(
                     },
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    fun strandPath(from: Offset, to: Offset, segments: Int = 24): Path =
+                    val isPulled = pull != Offset.Zero
+                    fun strandPath(from: Offset, to: Offset, segments: Int = 12): Path =
                         Path().apply {
                             val start = displaced(from)
                             moveTo(start.x, start.y)
@@ -2118,38 +2168,15 @@ private fun SpiderWebQuickPicksSection(
                         center = displacedCenter,
                     )
 
-                    // Organic concentric spider-web silk rings with natural sag between spokes
-                    ringFractions.forEachIndexed { rIdx, fraction ->
-                        val sagList = ringSag[rIdx]
+                    // Precomputed organic concentric spider-web silk rings
+                    ringBasePoints.forEachIndexed { rIdx, basePts ->
                         val path = Path().apply {
-                            val stepsPerSpoke = 12
-                            var started = false
-                            for (s in spokeAngles.indices) {
-                                val a0 = spokeAngles[s]
-                                val a1 = if (s == spokeAngles.lastIndex) spokeAngles[0] + 360f else spokeAngles[s + 1]
-                                val sag = sagList[s]
-                                for (step in 0 until stepsPerSpoke) {
-                                    val t = step / stepsPerSpoke.toFloat()
-                                    val angle = (a0 + (a1 - a0) * t) * PI.toFloat() / 180f
-                                    // Natural inward catenary sag between spokes like a real spider web
-                                    val catenary = 1f - 0.09f * sin(t * PI.toFloat())
-                                    val radius = half * fraction * sag * catenary
-                                    val pt = displaced(center + Offset(cos(angle), sin(angle)) * radius)
-                                    if (!started) {
-                                        moveTo(pt.x, pt.y)
-                                        started = true
-                                    } else {
-                                        lineTo(pt.x, pt.y)
-                                    }
-                                }
+                            basePts.forEachIndexed { i, basePt ->
+                                val pt = if (isPulled) displaced(basePt) else basePt
+                                if (i == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
                             }
                             close()
                         }
-                        drawPath(
-                            path = path,
-                            color = Color.White.copy(alpha = 0.03f),
-                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
-                        )
                         drawPath(
                             path = path,
                             color = Color.White.copy(alpha = if (rIdx % 2 == 0) 0.20f else 0.12f),
@@ -2158,29 +2185,38 @@ private fun SpiderWebQuickPicksSection(
                     }
 
                     // Radial anchor spokes of the spider web
-                    spokeAngles.forEach { deg ->
-                        val rad = deg * PI.toFloat() / 180f
-                        val outerEnd = center + Offset(cos(rad), sin(rad)) * (half * 0.94f)
-                        drawPath(
-                            path = strandPath(center, outerEnd, segments = 22),
-                            color = Color.White.copy(alpha = 0.14f),
-                            style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round),
-                        )
+                    val spokeLen = half * 0.94f
+                    val spokeStroke = 0.9.dp.toPx()
+                    val spokeColor = Color.White.copy(alpha = 0.14f)
+                    spokeUnitVecs.forEach { vec ->
+                        val outerEnd = center + vec * spokeLen
+                        if (isPulled) {
+                            drawPath(
+                                path = strandPath(center, outerEnd, segments = 12),
+                                color = spokeColor,
+                                style = Stroke(width = spokeStroke, cap = StrokeCap.Round),
+                            )
+                        } else {
+                            drawLine(spokeColor, center, outerEnd, strokeWidth = spokeStroke, cap = StrokeCap.Round)
+                        }
                     }
 
                     // Cross-strands between neighboring song nodes
-                    connections.forEach { (a, b) ->
-                        val aIdx = nodes.indexOf(a)
-                        val bIdx = nodes.indexOf(b)
+                    connectionIndices.forEach { (aIdx, bIdx) ->
                         val highlighted = aIdx == grabbedIndex || bIdx == grabbedIndex || aIdx == 0 || bIdx == 0
-                        drawPath(
-                            path = strandPath(a.base, b.base, segments = 20),
-                            color = Color.White.copy(alpha = if (highlighted) 0.34f else 0.14f),
-                            style = Stroke(
-                                width = if (highlighted) 1.2.dp.toPx() else 0.8.dp.toPx(),
-                                cap = StrokeCap.Round,
-                            ),
-                        )
+                        val color = Color.White.copy(alpha = if (highlighted) 0.34f else 0.14f)
+                        val width = (if (highlighted) 1.2f else 0.8f).dp.toPx()
+                        val aBase = nodes[aIdx].base
+                        val bBase = nodes[bIdx].base
+                        if (isPulled) {
+                            drawPath(
+                                path = strandPath(aBase, bBase, segments = 10),
+                                color = color,
+                                style = Stroke(width = width, cap = StrokeCap.Round),
+                            )
+                        } else {
+                            drawLine(color, aBase, bBase, strokeWidth = width, cap = StrokeCap.Round)
+                        }
                     }
 
                     // Direct silk threads from center hub to every song node
@@ -2216,15 +2252,10 @@ private fun SpiderWebQuickPicksSection(
                         1 -> 54.dp
                         else -> 46.dp
                     }
-                    val eatFraction = if (idx == spiderTargetIndex && spiderAtTarget) eatProgress.value else 0f
-                    val biteCount = (eatFraction * 6f).toInt().coerceIn(0, 6)
-                    val bitePulse = if (eatFraction > 0f) {
-                        1f - 0.05f * abs(sin(eatFraction * PI.toFloat() * 12f))
-                    } else {
-                        1f
-                    }
-                    val nodeScale = (1f - 0.22f * eatFraction) * bitePulse
-                    val nodeAlpha = 1f - 0.25f * eatFraction
+                    val biteCount = if (idx == spiderTargetIndex && spiderAtTarget) eatStep.coerceIn(0, 6) else 0
+                    val eatFraction = biteCount / 6f
+                    val nodeScale = 1f - 0.20f * eatFraction
+                    val nodeAlpha = 1f - 0.22f * eatFraction
                     val nodeSize = baseNodeSize * nodeScale
                     val nodeSizePx = with(density) { nodeSize.toPx() }
                     val isCenter = node.ring == 0
