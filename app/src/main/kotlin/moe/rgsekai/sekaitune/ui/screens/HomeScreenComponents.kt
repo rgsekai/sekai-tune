@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1199,30 +1200,39 @@ private fun HomeTopActionMenu(
 }
 
 @Composable
-private fun CompactHomeHeader(
+private fun CompactHomeSectionContainer(
     title: String,
     navController: NavController,
     onShuffle: () -> Unit,
     latestVersionName: () -> String,
     onOpenUpdatePrompt: () -> Unit,
     onUpdateBadgePositioned: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-            ),
-            color = Color.White,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(start = 16.dp, end = 72.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                    ),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            content()
+        }
         HomeTopActionMenu(
             navController = navController,
             onShuffle = onShuffle,
@@ -1230,6 +1240,10 @@ private fun CompactHomeHeader(
             onOpenUpdatePrompt = onOpenUpdatePrompt,
             onUpdateBadgePositioned = onUpdateBadgePositioned,
             useLiquidGlass = false,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .zIndex(10f)
+                .padding(end = 16.dp),
         )
     }
 }
@@ -1253,15 +1267,15 @@ private fun ListGridQuickPicksSection(
     val quickPickSongs = remember(distinctHeroItems) {
         distinctHeroItems.filterIsInstance<HeroCardItem.QuickPick>().map { it.song }
     }
-    Column(modifier = modifier.fillMaxWidth()) {
-        CompactHomeHeader(
-            title = stringResource(R.string.quick_picks),
-            navController = navController,
-            onShuffle = onShuffle,
-            latestVersionName = latestVersionName,
-            onOpenUpdatePrompt = onOpenUpdatePrompt,
-            onUpdateBadgePositioned = onUpdateBadgePositioned,
-        )
+    CompactHomeSectionContainer(
+        title = stringResource(R.string.quick_picks),
+        navController = navController,
+        onShuffle = onShuffle,
+        latestVersionName = latestVersionName,
+        onOpenUpdatePrompt = onOpenUpdatePrompt,
+        onUpdateBadgePositioned = onUpdateBadgePositioned,
+        modifier = modifier,
+    ) {
         if (quickPickSongs.isNotEmpty()) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val widthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
@@ -1363,15 +1377,15 @@ private fun BentoGridQuickPicksSection(
     val spotlight = distinctHeroItems.firstOrNull() ?: return
     val sideItems = distinctHeroItems.drop(1).take(2)
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        CompactHomeHeader(
-            title = stringResource(R.string.home_layout_title),
-            navController = navController,
-            onShuffle = onShuffle,
-            latestVersionName = latestVersionName,
-            onOpenUpdatePrompt = onOpenUpdatePrompt,
-            onUpdateBadgePositioned = onUpdateBadgePositioned,
-        )
+    CompactHomeSectionContainer(
+        title = stringResource(R.string.home_layout_title),
+        navController = navController,
+        onShuffle = onShuffle,
+        latestVersionName = latestVersionName,
+        onOpenUpdatePrompt = onOpenUpdatePrompt,
+        onUpdateBadgePositioned = onUpdateBadgePositioned,
+        modifier = modifier,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1535,16 +1549,15 @@ private fun ShortcutsVisualGridQuickPicksSection(
 ) {
     val gridItems = remember(distinctHeroItems) { distinctHeroItems.take(9) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        CompactHomeHeader(
-            title = stringResource(R.string.home_layout_title),
-            navController = navController,
-            onShuffle = onShuffle,
-            latestVersionName = latestVersionName,
-            onOpenUpdatePrompt = onOpenUpdatePrompt,
-            onUpdateBadgePositioned = onUpdateBadgePositioned,
-        )
-
+    CompactHomeSectionContainer(
+        title = stringResource(R.string.home_layout_title),
+        navController = navController,
+        onShuffle = onShuffle,
+        latestVersionName = latestVersionName,
+        onOpenUpdatePrompt = onOpenUpdatePrompt,
+        onUpdateBadgePositioned = onUpdateBadgePositioned,
+        modifier = modifier,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1702,16 +1715,15 @@ private fun SpiderWebQuickPicksSection(
         if (pulledNodeIndex in webItems.indices) pulledNodeIndex else (activeIndex ?: focusedNodeIndex.coerceIn(webItems.indices)),
     ) { webItems.first() }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        CompactHomeHeader(
-            title = stringResource(R.string.home_layout_title),
-            navController = navController,
-            onShuffle = onShuffle,
-            latestVersionName = latestVersionName,
-            onOpenUpdatePrompt = onOpenUpdatePrompt,
-            onUpdateBadgePositioned = onUpdateBadgePositioned,
-        )
-
+    CompactHomeSectionContainer(
+        title = stringResource(R.string.home_layout_title),
+        navController = navController,
+        onShuffle = onShuffle,
+        latestVersionName = latestVersionName,
+        onOpenUpdatePrompt = onOpenUpdatePrompt,
+        onUpdateBadgePositioned = onUpdateBadgePositioned,
+        modifier = modifier,
+    ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()

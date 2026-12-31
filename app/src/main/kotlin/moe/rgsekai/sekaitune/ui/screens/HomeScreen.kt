@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -288,23 +290,20 @@ private fun HomeContent(
                 val forgottenItemWidth = maxWidth.coerceAtMost(HomeFeedMaxWidth) * forgottenItemWidthFactor
 
                 val insetsPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
+                val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val (homeLayoutStyle) = rememberEnumPreference(
                     key = HomeLayoutStyleKey,
                     defaultValue = HomeLayoutStyle.HERO_CARD,
                 )
                 val hasHeroItems = uiState.heroItems.isNotEmpty() || uiState.quickPicks.isNotEmpty()
                 val isFullBleedHero = hasHeroItems && homeLayoutStyle == HomeLayoutStyle.HERO_CARD
-                val listContentPadding = remember(insetsPadding, isFullBleedHero) {
-                    if (isFullBleedHero) {
-                        PaddingValues(
-                            start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                            top = 0.dp,
-                            end = insetsPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                            bottom = insetsPadding.calculateBottomPadding(),
-                        )
-                    } else {
-                        insetsPadding
-                    }
+                val listContentPadding = remember(insetsPadding, statusBarTop, isFullBleedHero) {
+                    PaddingValues(
+                        start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                        top = if (isFullBleedHero) 0.dp else statusBarTop + 6.dp,
+                        end = insetsPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                        bottom = insetsPadding.calculateBottomPadding(),
+                    )
                 }
 
                 LazyColumn(

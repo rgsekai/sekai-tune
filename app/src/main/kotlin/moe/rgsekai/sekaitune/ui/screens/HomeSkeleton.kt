@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -53,16 +55,13 @@ fun HomeSkeleton(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val maxW = maxWidth
             val insetsPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
-            val listContentPadding = if (homeLayoutStyle == HomeLayoutStyle.HERO_CARD) {
-                PaddingValues(
-                    start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                    top = 0.dp,
-                    end = insetsPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                    bottom = insetsPadding.calculateBottomPadding(),
-                )
-            } else {
-                insetsPadding
-            }
+            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val listContentPadding = PaddingValues(
+                start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                top = if (homeLayoutStyle == HomeLayoutStyle.HERO_CARD) 0.dp else statusBarTop + 6.dp,
+                end = insetsPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                bottom = insetsPadding.calculateBottomPadding(),
+            )
 
             LazyColumn(
                 state = lazyListState,
