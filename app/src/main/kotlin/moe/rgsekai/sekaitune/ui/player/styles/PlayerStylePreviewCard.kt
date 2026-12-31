@@ -85,6 +85,7 @@ import moe.rgsekai.sekaitune.utils.rememberPreference
 import moe.rgsekai.sekaitune.ui.player.flagship.FlagshipPlayerContent
 import moe.rgsekai.sekaitune.ui.player.glass.GlassPlayerContent
 import moe.rgsekai.sekaitune.ui.player.poster.PosterPlayerContent
+import moe.rgsekai.sekaitune.ui.player.retro.RetroCassettePlayerContent
 import moe.rgsekai.sekaitune.ui.player.wave.WavePlayerContent
 
 /**
@@ -139,6 +140,14 @@ fun PlayerStylePreviewCard(
                 isPreview = true,
             )
             PlayerStyle.GLASS -> GlassPlayerContent(
+                data = data,
+                onLikeClick = {},
+                onPreviousClick = {},
+                onPlayPauseClick = {},
+                onNextClick = {},
+                isPreview = true,
+            )
+            PlayerStyle.RETRO_CASSETTE -> RetroCassettePlayerContent(
                 data = data,
                 onLikeClick = {},
                 onPreviousClick = {},
