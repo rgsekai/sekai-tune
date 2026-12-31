@@ -22,7 +22,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import moe.rgsekai.sekaitune.constants.AppWrapperPreset
 import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
 import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperBorderColor
