@@ -2365,10 +2365,11 @@ private fun SpiderWebQuickPicksSection(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val jumpT = spiderJumpT.value
                     val isJumping = jumpT < 1f
+                    val displacedCenterTop = displaced(center)
                     val spiderDrawPos = when {
                         weavingIndex in nodes.indices -> {
                             val endPt = nodePosition(nodes[weavingIndex], weavingIndex)
-                            displacedCenter + (endPt - displacedCenter) * weaveProgress.value
+                            displacedCenterTop + (endPt - displacedCenterTop) * weaveProgress.value
                         }
                         isJumping -> {
                             val arcHeight = with(density) { 36.dp.toPx() } * sin(jumpT * PI.toFloat())
