@@ -2444,16 +2444,6 @@ private fun SpiderWebQuickPicksSection(
                         bodyRadiusPx = with(density) { 5.5.dp.toPx() } * hopScale,
                     )
                 }
-
-                // Minimal bottom hint directly on background
-                Text(
-                    text = stringResource(R.string.home_spider_web_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.52f),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 4.dp),
-                )
             }
         }
     }
