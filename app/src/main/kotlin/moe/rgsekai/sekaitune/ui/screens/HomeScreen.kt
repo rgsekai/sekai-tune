@@ -327,6 +327,7 @@ private fun HomeContent(
                             QuickPicksSection(
                                 heroItems = heroItems,
                                 homeLayoutStyle = homeLayoutStyle,
+                                isRefreshing = uiState.isRefreshing,
                                 mediaMetadata = mediaMetadata,
                                 isPlaying = isPlaying,
                                 navController = navController,

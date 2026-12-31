@@ -538,6 +538,7 @@ private fun HeroScrims(modifier: Modifier = Modifier) {
 fun QuickPicksSection(
     heroItems: List<HeroCardItem>,
     homeLayoutStyle: HomeLayoutStyle = HomeLayoutStyle.HERO_CARD,
+    isRefreshing: Boolean = false,
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
@@ -619,6 +620,7 @@ fun QuickPicksSection(
         HomeLayoutStyle.SPIDER_WEB -> {
             SpiderWebQuickPicksSection(
                 distinctHeroItems = distinctHeroItems,
+                isRefreshing = isRefreshing,
                 mediaMetadata = mediaMetadata,
                 isPlaying = isPlaying,
                 navController = navController,
@@ -1720,6 +1722,7 @@ private data class SpiderWebNode(
 @Composable
 private fun SpiderWebQuickPicksSection(
     distinctHeroItems: List<HeroCardItem>,
+    isRefreshing: Boolean = false,
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
@@ -1932,6 +1935,16 @@ private fun SpiderWebQuickPicksSection(
             val spiderJumpT = remember { Animatable(1f) }
             val spiderAngle = remember { Animatable(0f) }
             val spiderLegPhase = remember { Animatable(0f) }
+
+            // Staggered GPU-accelerated pull-down refresh drop (outer/inner songs only; center stays anchored)
+            val refreshDropT = remember { Animatable(0f) }
+            LaunchedEffect(isRefreshing) {
+                if (isRefreshing) {
+                    refreshDropT.animateTo(1f, tween(durationMillis = 750))
+                } else if (refreshDropT.value > 0f) {
+                    refreshDropT.animateTo(0f, tween(durationMillis = 650))
+                }
+            }
 
             LaunchedEffect(slots.size, isWebResumed) {
                 if (!isWebResumed || slots.size <= 1) return@LaunchedEffect
@@ -2228,16 +2241,23 @@ private fun SpiderWebQuickPicksSection(
                     }
 
                     // Direct silk threads from center hub to every song node
+                    val rDrop = refreshDropT.value
                     nodes.forEachIndexed { idx, node ->
                         if (idx == 0) return@forEachIndexed
+                        val stagger = ((idx - 1) * 0.055f).coerceAtMost(0.55f)
+                        val nodeRefreshT = if (rDrop > 0f) ((rDrop - stagger) / 0.45f).coerceIn(0f, 1f) else 0f
+                        val refreshFade = 1f - nodeRefreshT
+                        if (refreshFade <= 0.01f) return@forEachIndexed
+
                         val isGrabbed = idx == grabbedIndex
                         val start = displacedCenter
-                        val end = nodePosition(node, idx)
+                        val refreshDropY = with(density) { 120.dp.toPx() } * nodeRefreshT * nodeRefreshT
+                        val end = nodePosition(node, idx) + Offset(0f, refreshDropY)
                         when (idx) {
                             weavingIndex -> {
                                 val tip = start + (end - start) * weaveProgress.value
                                 drawLine(
-                                    color = Color.White.copy(alpha = 0.72f),
+                                    color = Color.White.copy(alpha = 0.72f * refreshFade),
                                     start = start,
                                     end = tip,
                                     strokeWidth = 1.5.dp.toPx(),
@@ -2249,7 +2269,7 @@ private fun SpiderWebQuickPicksSection(
                                 val gravityDrop = Offset(0f, with(density) { 110.dp.toPx() } * t * t)
                                 val detachedStart = start + gravityDrop
                                 val fallenEnd = end + gravityDrop * 0.45f
-                                val alpha = (1f - t).coerceIn(0f, 1f) * 0.45f
+                                val alpha = (1f - t).coerceIn(0f, 1f) * 0.45f * refreshFade
                                 drawLine(
                                     color = Color.White.copy(alpha = alpha),
                                     start = detachedStart,
@@ -2267,7 +2287,7 @@ private fun SpiderWebQuickPicksSection(
                                 }
                                 drawPath(
                                     path = path,
-                                    color = Color.White.copy(alpha = if (isGrabbed) 0.78f else 0.24f),
+                                    color = Color.White.copy(alpha = (if (isGrabbed) 0.78f else 0.24f) * refreshFade),
                                     style = Stroke(
                                         width = if (isGrabbed) 1.6.dp.toPx() else 1.dp.toPx(),
                                         cap = StrokeCap.Round,
@@ -2281,6 +2301,7 @@ private fun SpiderWebQuickPicksSection(
                 }
 
                 // Song nodes directly on the background
+                val maxRefreshDropPx = with(density) { 120.dp.toPx() }
                 nodes.forEachIndexed { idx, node ->
                     if (idx == weavingIndex) return@forEachIndexed
                     val pos = nodePosition(node, idx)
@@ -2289,7 +2310,7 @@ private fun SpiderWebQuickPicksSection(
                         1 -> 54.dp
                         else -> 46.dp
                     }
-                    val nodeAlpha = if (idx == cuttingIndex) {
+                    val cutAlpha = if (idx == cuttingIndex) {
                         (1f - cutDropT.value).coerceIn(0.25f, 1f)
                     } else {
                         1f
@@ -2318,8 +2339,22 @@ private fun SpiderWebQuickPicksSection(
                                 )
                             }
                             .size(nodeSize)
-                            .scale(centerPopScale)
-                            .alpha(nodeAlpha),
+                            .graphicsLayer {
+                                if (isCenter) {
+                                    scaleX = centerPopScale
+                                    scaleY = centerPopScale
+                                    alpha = cutAlpha
+                                } else {
+                                    val rDrop = refreshDropT.value
+                                    val stagger = ((idx - 1) * 0.055f).coerceAtMost(0.55f)
+                                    val localT = if (rDrop > 0f) ((rDrop - stagger) / 0.45f).coerceIn(0f, 1f) else 0f
+                                    translationY = maxRefreshDropPx * localT * localT
+                                    alpha = cutAlpha * (1f - localT)
+                                    val pop = 1f - 0.15f * localT
+                                    scaleX = pop
+                                    scaleY = pop
+                                }
+                            },
                     ) {
                         Box(
                             modifier = Modifier
