@@ -37,7 +37,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -97,6 +98,9 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -106,6 +110,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import android.os.Build
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.constants.DisableBlurKey
 import moe.rgsekai.sekaitune.utils.rememberPreference
@@ -146,6 +151,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.input.pointer.changedToUpOrCanceled
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -154,6 +160,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -217,7 +224,14 @@ import moe.rgsekai.sekaitune.ui.menu.YouTubeArtistMenu
 import moe.rgsekai.sekaitune.ui.menu.YouTubePlaylistMenu
 import moe.rgsekai.sekaitune.ui.menu.YouTubeSongMenu
 import kotlin.math.min
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.random.Random
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -1683,6 +1697,15 @@ private fun HomeShortcutPill(
     }
 }
 
+private val SpiderWebSessionSeed: Long = System.currentTimeMillis()
+
+private data class SpiderWebNode(
+    val item: HeroCardItem,
+    val ring: Int,
+    val angleDegrees: Float,
+    val base: Offset,
+)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SpiderWebQuickPicksSection(
@@ -1699,21 +1722,24 @@ private fun SpiderWebQuickPicksSection(
     onUpdateBadgePositioned: (Offset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val webItems = remember(distinctHeroItems) { distinctHeroItems.take(9) }
-    if (webItems.isEmpty()) return
+    val initialItems = remember(distinctHeroItems) { distinctHeroItems.take(11) }
+    if (initialItems.isEmpty()) return
 
+    var orderedItems by remember(initialItems) { mutableStateOf(initialItems) }
     val scope = rememberCoroutineScope()
-    val pullOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    var pulledNodeIndex by remember { mutableIntStateOf(-1) }
-    var focusedNodeIndex by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    val activeIndex = remember(webItems, mediaMetadata) {
-        webItems.indexOfFirst { isHeroItemActive(it, mediaMetadata) }.takeIf { it >= 0 }
+    // Keep the currently playing song in the center hub if it's part of the web
+    LaunchedEffect(mediaMetadata?.id) {
+        val playingId = mediaMetadata?.id ?: return@LaunchedEffect
+        val idx = orderedItems.indexOfFirst { isHeroItemActive(it, mediaMetadata) }
+        if (idx > 0) {
+            val mutable = orderedItems.toMutableList()
+            val chosen = mutable.removeAt(idx)
+            mutable.add(0, chosen)
+            orderedItems = mutable
+        }
     }
-    val displayItem = webItems.getOrElse(
-        if (pulledNodeIndex in webItems.indices) pulledNodeIndex else (activeIndex ?: focusedNodeIndex.coerceIn(webItems.indices)),
-    ) { webItems.first() }
 
     CompactHomeSectionContainer(
         title = stringResource(R.string.home_layout_title),
@@ -1727,181 +1753,338 @@ private fun SpiderWebQuickPicksSection(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(344.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF1A1D28),
-                            Color(0xFF0B0C10),
-                        ),
-                    ),
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(24.dp)),
+                .aspectRatio(0.95f),
         ) {
             val widthPx = with(density) { maxWidth.toPx() }
             val heightPx = with(density) { maxHeight.toPx() }
-            val center = Offset(widthPx / 2f, (heightPx - with(density) { 42.dp.toPx() }) / 2f)
-            val innerRadiusPx = with(density) { 78.dp.toPx() }
-            val outerRadiusPx = with(density) { 134.dp.toPx() }
+            val center = Offset(widthPx / 2f, heightPx * 0.48f)
+            val half = minOf(widthPx, heightPx) * 0.48f
+            val sigma = half * 0.88f
+            val captureRadiusPx = with(density) { 48.dp.toPx() }
+            val maxFreePullPx = with(density) { 140.dp.toPx() }
 
-            // Compute resting positions for up to 9 nodes: 0=hub, 1..4=inner ring, 5..8=outer ring
-            val basePositions = remember(widthPx, heightPx, webItems.size) {
-                webItems.indices.map { idx ->
-                    when {
-                        idx == 0 -> center
-                        idx <= 4 -> {
-                            val angle = ((idx - 1) * 90.0 - 45.0) * kotlin.math.PI / 180.0
-                            Offset(
-                                x = center.x + (innerRadiusPx * kotlin.math.cos(angle)).toFloat(),
-                                y = center.y + (innerRadiusPx * kotlin.math.sin(angle)).toFloat(),
-                            )
-                        }
-                        else -> {
-                            val angle = ((idx - 5) * 90.0) * kotlin.math.PI / 180.0
-                            Offset(
-                                x = center.x + (outerRadiusPx * kotlin.math.cos(angle)).toFloat(),
-                                y = center.y + (outerRadiusPx * kotlin.math.sin(angle)).toFloat(),
-                            )
+            // Random organic spider-web geometry generated once per app launch
+            val webLayout = remember(widthPx, heightPx, orderedItems.size) {
+                val rng = Random(SpiderWebSessionSeed)
+                val spokeCount = 9
+                val spokeBaseAngles = List(spokeCount) { i ->
+                    (i * (360f / spokeCount)) + (rng.nextFloat() * 14f - 7f)
+                }
+                val ringFractions = listOf(0.22f, 0.37f, 0.53f, 0.70f, 0.87f)
+                val ringSag = List(ringFractions.size) {
+                    List(spokeCount) { 0.92f + rng.nextFloat() * 0.16f }
+                }
+
+                val innerCount = (orderedItems.size - 1).coerceIn(0, 4)
+                val outerCount = (orderedItems.size - 1 - innerCount).coerceAtLeast(0)
+                val innerRotation = rng.nextFloat() * 360f
+                val outerRotation = rng.nextFloat() * 360f
+
+                val nodes = buildList {
+                    add(SpiderWebNode(orderedItems[0], ring = 0, angleDegrees = 0f, base = center))
+                    for (i in 0 until innerCount) {
+                        val angle = innerRotation + i * (360f / innerCount.coerceAtLeast(1)) + (rng.nextFloat() * 22f - 11f)
+                        val rad = angle * PI.toFloat() / 180f
+                        val r = half * (0.46f + rng.nextFloat() * 0.10f)
+                        add(
+                            SpiderWebNode(
+                                item = orderedItems[1 + i],
+                                ring = 1,
+                                angleDegrees = angle,
+                                base = center + Offset(cos(rad), sin(rad)) * r,
+                            ),
+                        )
+                    }
+                    for (i in 0 until outerCount) {
+                        val angle = outerRotation + i * (360f / outerCount.coerceAtLeast(1)) + (rng.nextFloat() * 18f - 9f)
+                        val rad = angle * PI.toFloat() / 180f
+                        val r = half * (0.80f + rng.nextFloat() * 0.10f)
+                        add(
+                            SpiderWebNode(
+                                item = orderedItems[1 + innerCount + i],
+                                ring = 2,
+                                angleDegrees = angle,
+                                base = center + Offset(cos(rad), sin(rad)) * r,
+                            ),
+                        )
+                    }
+                }
+                Triple(spokeBaseAngles, ringFractions to ringSag, nodes)
+            }
+
+            val spokeAngles = webLayout.first
+            val (ringFractions, ringSag) = webLayout.second
+            val nodes = webLayout.third
+
+            val connections = remember(nodes) {
+                buildList {
+                    val inner = nodes.filter { it.ring == 1 }
+                    val outer = nodes.filter { it.ring == 2 }
+                    inner.indices.forEach { i -> add(inner[i] to inner[(i + 1) % inner.size]) }
+                    outer.indices.forEach { i -> add(outer[i] to outer[(i + 1) % outer.size]) }
+                    inner.forEach { iNode ->
+                        outer.forEach { oNode ->
+                            var diff = abs(iNode.angleDegrees - oNode.angleDegrees) % 360f
+                            if (diff > 180f) diff = 360f - diff
+                            if (diff <= 65f) add(iNode to oNode)
                         }
                     }
                 }
             }
 
-            // Compute live elastic positions when a strand/node is pulled
-            val currentPull = pullOffset.value
-            val livePositions = basePositions.mapIndexed { idx, base ->
-                if (pulledNodeIndex < 0) {
-                    base
+            var pull by remember { mutableStateOf(Offset.Zero) }
+            var grabPoint by remember(widthPx, heightPx) { mutableStateOf(center) }
+            var grabbedIndex by remember { mutableIntStateOf(-1) }
+            var isOverCenterTarget by remember { mutableStateOf(false) }
+            var springJob by remember { mutableStateOf<Job?>(null) }
+
+            fun displaced(base: Offset): Offset {
+                if (pull == Offset.Zero) return base
+                val d = (base - grabPoint).getDistance()
+                val influence = exp(-(d * d) / (2f * sigma * sigma))
+                return base + pull * influence
+            }
+
+            fun nodePosition(node: SpiderWebNode, index: Int): Offset =
+                if (index == grabbedIndex && index > 0) {
+                    node.base + pull
                 } else {
-                    val influence = when {
-                        idx == pulledNodeIndex -> 1f
-                        idx == 0 || pulledNodeIndex == 0 -> 0.42f
-                        kotlin.math.abs(idx - pulledNodeIndex) == 1 -> 0.36f
-                        else -> 0.18f
-                    }
-                    base + currentPull * influence
+                    displaced(node.base)
                 }
+
+            fun nearestNodeIndex(pos: Offset, maxDistPx: Float): Int {
+                var bestIdx = -1
+                var bestDist = Float.MAX_VALUE
+                nodes.forEachIndexed { idx, node ->
+                    val d = (nodePosition(node, idx) - pos).getDistance()
+                    if (d < bestDist) {
+                        bestDist = d
+                        bestIdx = idx
+                    }
+                }
+                return if (bestDist <= maxDistPx) bestIdx else -1
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(basePositions) {
-                        detectDragGestures(
-                            onDragStart = { startOffset ->
-                                val nearest = basePositions.indices.minByOrNull { idx ->
-                                    val p = basePositions[idx]
-                                    kotlin.math.hypot((p.x - startOffset.x).toDouble(), (p.y - startOffset.y).toDouble())
-                                } ?: 0
-                                pulledNodeIndex = nearest
-                                focusedNodeIndex = nearest
-                                scope.launch { pullOffset.snapTo(Offset.Zero) }
-                            },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                val maxStretch = with(density) { 88.dp.toPx() }
-                                val next = pullOffset.value + dragAmount
-                                val dist = kotlin.math.hypot(next.x.toDouble(), next.y.toDouble()).toFloat()
-                                val clamped = if (dist > maxStretch && dist > 0f) {
-                                    next * (maxStretch / dist)
-                                } else {
-                                    next
+                    .pointerInput(nodes, widthPx, heightPx) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            springJob?.cancel()
+                            down.consume()
+
+                            grabPoint = down.position
+                            val hitIdx = nearestNodeIndex(down.position, 44.dp.toPx())
+                            grabbedIndex = hitIdx
+                            isOverCenterTarget = false
+                            if (hitIdx >= 0) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+
+                            var dragging = false
+                            var upPos = down.position
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                upPos = change.position
+                                if (change.changedToUpOrCanceled()) {
+                                    change.consume()
+                                    break
                                 }
-                                scope.launch { pullOffset.snapTo(clamped) }
-                            },
-                            onDragEnd = {
-                                scope.launch {
-                                    pullOffset.animateTo(
-                                        targetValue = Offset.Zero,
-                                        animationSpec = spring(
-                                            dampingRatio = 0.52f,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                    )
-                                    pulledNodeIndex = -1
+                                val total = change.position - down.position
+                                if (!dragging && total.getDistance() > viewConfiguration.touchSlop) {
+                                    dragging = true
                                 }
-                            },
-                            onDragCancel = {
-                                scope.launch {
-                                    pullOffset.animateTo(
-                                        targetValue = Offset.Zero,
-                                        animationSpec = spring(
-                                            dampingRatio = 0.55f,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                    )
-                                    pulledNodeIndex = -1
+                                if (dragging) {
+                                    change.consume()
+                                    val dist = total.getDistance()
+                                    pull = if (dist > maxFreePullPx && dist > 0f) {
+                                        total / dist * maxFreePullPx
+                                    } else {
+                                        total
+                                    }
+                                    if (hitIdx > 0) {
+                                        val movedNodePos = nodes[hitIdx].base + pull
+                                        val nowOverCenter = (movedNodePos - center).getDistance() <= captureRadiusPx
+                                        if (nowOverCenter && !isOverCenterTarget) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        }
+                                        isOverCenterTarget = nowOverCenter
+                                    }
                                 }
-                            },
-                        )
+                            }
+
+                            if (!dragging) {
+                                val tappedIdx = nearestNodeIndex(upPos, 46.dp.toPx())
+                                if (tappedIdx == 0) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val centerItem = nodes[0].item
+                                    handleHeroItemClick(centerItem, isHeroItemActive(centerItem, mediaMetadata), playerConnection)
+                                }
+                            } else if (hitIdx > 0 && isOverCenterTarget) {
+                                // Dropped an outer/inner song into the center hub -> swap to center & play!
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val chosenItem = orderedItems[hitIdx]
+                                val mutable = orderedItems.toMutableList()
+                                mutable.removeAt(hitIdx)
+                                mutable.add(0, chosenItem)
+                                orderedItems = mutable
+                                handleHeroItemClick(chosenItem, isHeroItemActive(chosenItem, mediaMetadata), playerConnection)
+                            }
+
+                            isOverCenterTarget = false
+                            springJob = scope.launch {
+                                Animatable(pull, Offset.VectorConverter).animateTo(
+                                    targetValue = Offset.Zero,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.44f,
+                                        stiffness = Spring.StiffnessMediumLow,
+                                    ),
+                                ) {
+                                    pull = value
+                                }
+                                grabbedIndex = -1
+                            }
+                        }
                     },
             ) {
-                val primaryColor = MaterialTheme.colorScheme.primary
-                // Spider silk web canvas
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val silkColor = Color.White.copy(alpha = 0.16f)
-                    val activeSilkColor = primaryColor.copy(alpha = 0.55f)
-                    val strokePx = with(density) { 1.25.dp.toPx() }
+                    fun strandPath(from: Offset, to: Offset, segments: Int = 24): Path =
+                        Path().apply {
+                            val start = displaced(from)
+                            moveTo(start.x, start.y)
+                            for (i in 1..segments) {
+                                val t = i / segments.toFloat()
+                                val p = displaced(from + (to - from) * t)
+                                lineTo(p.x, p.y)
+                            }
+                        }
 
-                    // Radial silk threads from center hub to every outer/inner node
-                    for (i in 1 until livePositions.size) {
-                        val isHighlighted = pulledNodeIndex == i || pulledNodeIndex == 0 || activeIndex == i
-                        drawLine(
-                            color = if (isHighlighted) activeSilkColor else silkColor,
-                            start = livePositions[0],
-                            end = livePositions[i],
-                            strokeWidth = if (isHighlighted) strokePx * 1.6f else strokePx,
+                    // Soft ambient glow behind center hub
+                    val displacedCenter = displaced(center)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = if (isOverCenterTarget) 0.20f else 0.09f),
+                                Color.Transparent,
+                            ),
+                            center = displacedCenter,
+                            radius = half,
+                        ),
+                        radius = half,
+                        center = displacedCenter,
+                    )
+
+                    // Organic concentric spider-web silk rings with natural sag between spokes
+                    ringFractions.forEachIndexed { rIdx, fraction ->
+                        val sagList = ringSag[rIdx]
+                        val path = Path().apply {
+                            val stepsPerSpoke = 12
+                            var started = false
+                            for (s in spokeAngles.indices) {
+                                val a0 = spokeAngles[s]
+                                val a1 = if (s == spokeAngles.lastIndex) spokeAngles[0] + 360f else spokeAngles[s + 1]
+                                val sag = sagList[s]
+                                for (step in 0 until stepsPerSpoke) {
+                                    val t = step / stepsPerSpoke.toFloat()
+                                    val angle = (a0 + (a1 - a0) * t) * PI.toFloat() / 180f
+                                    // Natural inward catenary sag between spokes like a real spider web
+                                    val catenary = 1f - 0.09f * sin(t * PI.toFloat())
+                                    val radius = half * fraction * sag * catenary
+                                    val pt = displaced(center + Offset(cos(angle), sin(angle)) * radius)
+                                    if (!started) {
+                                        moveTo(pt.x, pt.y)
+                                        started = true
+                                    } else {
+                                        lineTo(pt.x, pt.y)
+                                    }
+                                }
+                            }
+                            close()
+                        }
+                        drawPath(
+                            path = path,
+                            color = Color.White.copy(alpha = 0.03f),
+                            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                        )
+                        drawPath(
+                            path = path,
+                            color = Color.White.copy(alpha = if (rIdx % 2 == 0) 0.20f else 0.12f),
+                            style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round),
                         )
                     }
 
-                    // Inner ring silk connections (1..4)
-                    val innerCount = (livePositions.size - 1).coerceAtMost(4)
-                    if (innerCount >= 2) {
-                        for (i in 1..innerCount) {
-                            val next = if (i == innerCount) 1 else i + 1
-                            drawLine(
-                                color = silkColor,
-                                start = livePositions[i],
-                                end = livePositions[next],
-                                strokeWidth = strokePx,
-                            )
-                        }
+                    // Radial anchor spokes of the spider web
+                    spokeAngles.forEach { deg ->
+                        val rad = deg * PI.toFloat() / 180f
+                        val outerEnd = center + Offset(cos(rad), sin(rad)) * (half * 0.94f)
+                        drawPath(
+                            path = strandPath(center, outerEnd, segments = 22),
+                            color = Color.White.copy(alpha = 0.14f),
+                            style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round),
+                        )
                     }
 
-                    // Outer ring silk connections (5..8) + cross-strands to inner ring
-                    if (livePositions.size > 5) {
-                        for (i in 5 until livePositions.size) {
-                            val next = if (i == livePositions.lastIndex) 5 else i + 1
-                            drawLine(
-                                color = silkColor,
-                                start = livePositions[i],
-                                end = livePositions[next],
-                                strokeWidth = strokePx,
-                            )
-                            val innerAnchor = ((i - 5) % innerCount) + 1
-                            drawLine(
-                                color = silkColor.copy(alpha = 0.12f),
-                                start = livePositions[i],
-                                end = livePositions[innerAnchor],
-                                strokeWidth = strokePx,
-                            )
-                        }
+                    // Cross-strands between neighboring song nodes
+                    connections.forEach { (a, b) ->
+                        val aIdx = nodes.indexOf(a)
+                        val bIdx = nodes.indexOf(b)
+                        val highlighted = aIdx == grabbedIndex || bIdx == grabbedIndex || aIdx == 0 || bIdx == 0
+                        drawPath(
+                            path = strandPath(a.base, b.base, segments = 20),
+                            color = Color.White.copy(alpha = if (highlighted) 0.34f else 0.14f),
+                            style = Stroke(
+                                width = if (highlighted) 1.2.dp.toPx() else 0.8.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            ),
+                        )
                     }
+
+                    // Direct silk threads from center hub to every song node
+                    nodes.forEachIndexed { idx, node ->
+                        if (idx == 0) return@forEachIndexed
+                        val isGrabbed = idx == grabbedIndex
+                        val start = displacedCenter
+                        val end = nodePosition(node, idx)
+                        val path = Path().apply {
+                            moveTo(start.x, start.y)
+                            val mid = (start + end) * 0.5f
+                            val sagOffset = if (isGrabbed) Offset.Zero else Offset(0f, 4.dp.toPx())
+                            quadraticTo(mid.x + sagOffset.x, mid.y + sagOffset.y, end.x, end.y)
+                        }
+                        drawPath(
+                            path = path,
+                            color = Color.White.copy(alpha = if (isGrabbed) 0.78f else 0.24f),
+                            style = Stroke(
+                                width = if (isGrabbed) 1.6.dp.toPx() else 1.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            ),
+                        )
+                    }
+
+                    // Center drop-zone capture ring
+                    drawCircle(
+                        color = Color.White.copy(alpha = if (isOverCenterTarget) 0.85f else 0.32f),
+                        radius = with(density) { (if (isOverCenterTarget) 54.dp else 48.dp).toPx() },
+                        center = displacedCenter,
+                        style = Stroke(width = if (isOverCenterTarget) 2.dp.toPx() else 1.dp.toPx()),
+                    )
                 }
 
-                // Song nodes placed on the web intersections
-                webItems.forEachIndexed { idx, item ->
-                    val pos = livePositions[idx]
-                    val nodeSize = when {
-                        idx == 0 -> 68.dp
-                        idx <= 4 -> 48.dp
-                        else -> 42.dp
+                // Song nodes directly on the background
+                nodes.forEachIndexed { idx, node ->
+                    val pos = nodePosition(node, idx)
+                    val nodeSize = when (node.ring) {
+                        0 -> 82.dp
+                        1 -> 54.dp
+                        else -> 46.dp
                     }
                     val nodeSizePx = with(density) { nodeSize.toPx() }
-                    val isItemActive = isHeroItemActive(item, mediaMetadata)
-                    val isPulled = pulledNodeIndex == idx
+                    val isCenter = node.ring == 0
+                    val isItemActive = isHeroItemActive(node.item, mediaMetadata)
+                    val isGrabbed = idx == grabbedIndex
 
                     Box(
                         modifier = Modifier
@@ -1911,82 +2094,73 @@ private fun SpiderWebQuickPicksSection(
                                     y = (pos.y - nodeSizePx / 2f).roundToInt(),
                                 )
                             }
-                            .size(nodeSize)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1F222D))
-                            .border(
-                                width = if (isItemActive || isPulled) 2.2.dp else 1.2.dp,
-                                color = when {
-                                    isItemActive -> MaterialTheme.colorScheme.primary
-                                    isPulled -> Color.White
-                                    else -> Color.White.copy(alpha = 0.28f)
-                                },
-                                shape = CircleShape,
-                            )
-                            .combinedClickable(
-                                onClick = {
-                                    focusedNodeIndex = idx
-                                    handleHeroItemClick(item, isItemActive, playerConnection)
-                                },
-                                onLongClick = {
-                                    showHeroItemMenu(item, haptic, menuState, navController)
-                                },
-                            ),
+                            .size(nodeSize),
                     ) {
-                        AsyncImage(
-                            model = item.thumbnailUrl,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        if (isItemActive && isPlaying) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.32f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.equalizer),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
-                                )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(Color(0xFF161618))
+                                .border(
+                                    width = if (isCenter || isGrabbed || isItemActive) 2.dp else 1.dp,
+                                    color = Color.White.copy(
+                                        alpha = when {
+                                            isGrabbed || (isCenter && isOverCenterTarget) -> 0.95f
+                                            isCenter || isItemActive -> 0.82f
+                                            else -> 0.36f
+                                        },
+                                    ),
+                                    shape = CircleShape,
+                                ),
+                        ) {
+                            AsyncImage(
+                                model = node.item.thumbnailUrl,
+                                contentDescription = node.item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            if (isCenter && isItemActive && isPlaying) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.28f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.equalizer),
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                             }
                         }
+
+                        Text(
+                            text = node.item.title,
+                            color = Color.White.copy(alpha = if (isCenter) 0.95f else 0.78f),
+                            fontSize = if (isCenter) 10.sp else 9.sp,
+                            fontWeight = if (isCenter) FontWeight.SemiBold else FontWeight.Normal,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .offset(y = 16.dp)
+                                .width(84.dp),
+                        )
                     }
                 }
 
-                // Bottom info bar inside web
-                Row(
+                // Minimal bottom hint directly on background
+                Text(
+                    text = stringResource(R.string.home_spider_web_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.52f),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (displayItem.artistNames.isNotEmpty()) {
-                            "${displayItem.title} · ${displayItem.artistNames}"
-                        } else {
-                            displayItem.title
-                        },
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.home_spider_web_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.55f),
-                        maxLines = 1,
-                    )
-                }
+                        .padding(bottom = 4.dp),
+                )
             }
         }
     }

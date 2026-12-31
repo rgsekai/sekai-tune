@@ -1244,8 +1244,8 @@
     <string name="home_bento_top_pick">TOP PICK</string>
     <string name="home_bento_new_release">NEW RELEASE</string>
     <string name="home_layout_spider_web">Spider Web</string>
-    <string name="home_layout_spider_web_desc">Interactive song web — pull silk strands to bring songs closer and tap to play</string>
-    <string name="home_spider_web_hint">Pull a strand · Tap any song to play</string>
+    <string name="home_layout_spider_web_desc">Organic silk web — drag any song into the center to play</string>
+    <string name="home_spider_web_hint">Drag any song to center to play</string>
 </resources>
 
 
