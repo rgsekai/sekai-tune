@@ -1257,6 +1257,8 @@
     <string name="wrapper_pixel_desc">Material You tonal pill badges, soft rounded cards, and Google blue accents</string>
     <string name="wrapper_retro">Retro</string>
     <string name="wrapper_retro_desc">Classic 90s OS sharp corners, beveled borders, and monospace typography</string>
+    <string name="wrapper_nothing">Nothing</string>
+    <string name="wrapper_nothing_desc">Monochrome minimalism, hairline borders, monospace labels, and Nothing Red #D71921</string>
 </resources>
 
 
