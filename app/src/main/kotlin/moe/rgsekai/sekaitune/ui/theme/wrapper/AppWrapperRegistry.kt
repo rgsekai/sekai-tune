@@ -18,6 +18,7 @@ object AppWrapperRegistry {
         ModernWrapperSkin.spec,
         BentoWrapperSkin.spec,
         PixelWrapperSkin.spec,
+        RetroWrapperSkin.spec,
     )
 
     fun specFor(preset: AppWrapperPreset): AppWrapperSkinSpec =

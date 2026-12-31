@@ -1255,6 +1255,8 @@
     <string name="wrapper_bento_desc">Bold ink outlines, hard offset shadows, and vibrant pop-pastel cards</string>
     <string name="wrapper_pixel">Pixel</string>
     <string name="wrapper_pixel_desc">Material You tonal pill badges, soft rounded cards, and Google blue accents</string>
+    <string name="wrapper_retro">Retro</string>
+    <string name="wrapper_retro_desc">Classic 90s OS sharp corners, beveled borders, and monospace typography</string>
 </resources>
 
 

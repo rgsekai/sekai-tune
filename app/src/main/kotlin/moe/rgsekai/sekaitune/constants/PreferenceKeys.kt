@@ -421,6 +421,7 @@ enum class AppWrapperPreset {
     MODERN,
     BENTO,
     PIXEL,
+    RETRO,
 }
 
 val AppWrapperPresetKey = stringPreferencesKey("appWrapperPreset")
