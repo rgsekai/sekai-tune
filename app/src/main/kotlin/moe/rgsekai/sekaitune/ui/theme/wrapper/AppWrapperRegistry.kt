@@ -17,6 +17,7 @@ object AppWrapperRegistry {
     val all: List<AppWrapperSkinSpec> = listOf(
         ModernWrapperSkin.spec,
         BentoWrapperSkin.spec,
+        PixelWrapperSkin.spec,
     )
 
     fun specFor(preset: AppWrapperPreset): AppWrapperSkinSpec =

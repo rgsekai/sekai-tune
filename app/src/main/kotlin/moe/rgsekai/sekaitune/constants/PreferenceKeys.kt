@@ -420,6 +420,7 @@ val HomeLayoutStyleKey = stringPreferencesKey("homeLayoutStyle")
 enum class AppWrapperPreset {
     MODERN,
     BENTO,
+    PIXEL,
 }
 
 val AppWrapperPresetKey = stringPreferencesKey("appWrapperPreset")
