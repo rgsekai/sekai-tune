@@ -1246,6 +1246,11 @@
     <string name="home_layout_spider_web">Spider Web</string>
     <string name="home_layout_spider_web_desc">Organic silk web — drag any song into the center to play</string>
     <string name="home_spider_web_hint">Drag any song to center to play</string>
+    <string name="wrappers_title">Wrappers</string>
+    <string name="wrappers_preview">Live Preview</string>
+    <string name="wrappers_style_section">Skins</string>
+    <string name="wrapper_modern">Modern</string>
+    <string name="wrapper_modern_desc">Current Sekai Tune visual style — clean cards, rounded pills, and adaptive surfaces</string>
 </resources>
 
 

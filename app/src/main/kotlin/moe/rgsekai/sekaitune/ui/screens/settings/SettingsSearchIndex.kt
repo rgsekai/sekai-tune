@@ -478,6 +478,17 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
+                id = "sub_wrappers",
+                title = "Wrappers",
+                subtitle = "Switch visual skins and organize UI wrapper tokens",
+                category = appearanceCategory,
+                iconRes = R.drawable.layers,
+                route = "settings/appearance/wrappers",
+                keywords = listOf("wrappers", "wrapper", "skin", "skins", "modern", "theme", "style"),
+            ),
+        )
+        add(
+            SettingsSearchEntry(
                 id = "sub_home_layout",
                 title = "Home",
                 subtitle = "Choose Hero Card, List Grid, Bento Grid, Shortcuts Dock, or Spider Web",

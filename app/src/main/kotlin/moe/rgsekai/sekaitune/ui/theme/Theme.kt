@@ -46,6 +46,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.rgsekai.sekaitune.constants.AppFontPreference
+import moe.rgsekai.sekaitune.constants.AppWrapperPreset
+import moe.rgsekai.sekaitune.ui.theme.wrapper.AppWrapperRegistry
+import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -102,6 +105,7 @@ fun SekaiTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
+    wrapperPreset: AppWrapperPreset = AppWrapperPreset.MODERN,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -209,9 +213,14 @@ fun SekaiTuneTheme(
             )
         }
 
+    val wrapperTokens = remember(wrapperPreset) {
+        AppWrapperRegistry.tokensFor(wrapperPreset)
+    }
+
     CompositionLocalProvider(
         LocalSekaiTuneFontPreference provides fontPreference,
         LocalSekaiTuneFontFamily provides resolvedFontFamily,
+        LocalAppWrapperTokens provides wrapperTokens,
     ) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,

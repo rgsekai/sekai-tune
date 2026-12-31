@@ -233,6 +233,8 @@ import moe.rgsekai.sekaitune.constants.EnableHapticFeedbackKey
 import moe.rgsekai.sekaitune.constants.FloatingToolbarBottomPadding
 import moe.rgsekai.sekaitune.constants.FloatingToolbarHeight
 import moe.rgsekai.sekaitune.constants.FloatingToolbarHorizontalPadding
+import moe.rgsekai.sekaitune.constants.AppWrapperPreset
+import moe.rgsekai.sekaitune.constants.AppWrapperPresetKey
 import moe.rgsekai.sekaitune.constants.FontPreferenceKey
 import moe.rgsekai.sekaitune.constants.HasPressedStarKey
 import moe.rgsekai.sekaitune.constants.LaunchCountKey
@@ -782,6 +784,10 @@ class MainActivity : ComponentActivity() {
             }
             val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = true)
             val pureBlack = pureBlackEnabled && useDarkTheme
+            val appWrapperPreset by rememberEnumPreference(
+                AppWrapperPresetKey,
+                defaultValue = AppWrapperPreset.MODERN,
+            )
 
 
 
@@ -811,6 +817,7 @@ class MainActivity : ComponentActivity() {
                 disableAnimations = disableAnimations,
                 fontPreference = fontPreference,
                 customFontUri = customFontUri,
+                wrapperPreset = appWrapperPreset,
             ) {
                 val navController = rememberNavController()
                 DisposableEffect(navController) {

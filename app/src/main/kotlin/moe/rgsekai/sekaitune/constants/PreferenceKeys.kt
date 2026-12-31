@@ -417,6 +417,12 @@ enum class HomeLayoutStyle {
 
 val HomeLayoutStyleKey = stringPreferencesKey("homeLayoutStyle")
 
+enum class AppWrapperPreset {
+    MODERN,
+}
+
+val AppWrapperPresetKey = stringPreferencesKey("appWrapperPreset")
+
 val PlaylistEditLockKey = booleanPreferencesKey("playlistEditLock")
 val QuickPicksKey = stringPreferencesKey("discover")
 

@@ -67,6 +67,7 @@ import moe.rgsekai.sekaitune.ui.screens.settings.ContentSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.DebugSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.GlassEffectSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.HomeAppearanceSettings
+import moe.rgsekai.sekaitune.ui.screens.settings.WrappersSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.IconScreen
 import moe.rgsekai.sekaitune.ui.screens.settings.LockScreenSettings
 import moe.rgsekai.sekaitune.ui.screens.settings.NavbarStyleSettings
@@ -407,6 +408,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/appearance/home") {
         HomeAppearanceSettings(navController)
+    }
+    composable("settings/appearance/wrappers") {
+        WrappersSettings(navController)
     }
     composable("settings/appearance/lock_screen") {
         LockScreenSettings(navController)
