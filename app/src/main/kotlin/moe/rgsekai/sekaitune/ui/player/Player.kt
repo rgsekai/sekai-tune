@@ -1583,11 +1583,9 @@ fun BottomSheetPlayer(
                                     isLiked = currentSongLiked,
                                     isPlaying = isPlaying,
                                 )
-                                var retroLyricsOpen by remember(activeMeta?.id) { mutableStateOf(false) }
-
                                 RetroCassettePlayerContent(
                                     data = previewData,
-                                    lyricsOpen = retroLyricsOpen,
+                                    lyricsOpen = isLyricsScreenVisible,
                                     shuffleEnabled = shuffleModeEnabled,
                                     repeatEnabled = repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF,
                                     onLikeClick = { playerConnection.toggleLike() },
@@ -1616,7 +1614,7 @@ fun BottomSheetPlayer(
                                     },
                                     onSliderValueChange = onSliderValueChange,
                                     onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                    onToggleLyrics = { if (!isRadio) retroLyricsOpen = !retroLyricsOpen },
+                                    onToggleLyrics = { if (!isRadio) isLyricsScreenVisible = true },
                                     onOpenQueue = { queueSheetState.expandSoft() },
                                     onOpenLibrary = {
                                         state.collapseSoft()
@@ -1672,11 +1670,9 @@ fun BottomSheetPlayer(
                                     isLiked = currentSongLiked,
                                     isPlaying = isPlaying,
                                 )
-                                var phonoLyricsOpen by remember(activeMeta?.id) { mutableStateOf(false) }
-
                                 PhonographPlayerContent(
                                     data = previewData,
-                                    lyricsOpen = phonoLyricsOpen,
+                                    lyricsOpen = isLyricsScreenVisible,
                                     onLikeClick = { playerConnection.toggleLike() },
                                     onPreviousClick = { playerConnection.player.seekToPrevious() },
                                     onPlayPauseClick = { playerConnection.player.togglePlayPause() },
@@ -1687,7 +1683,7 @@ fun BottomSheetPlayer(
                                     },
                                     onSliderValueChange = onSliderValueChange,
                                     onSliderValueChangeFinished = onSliderValueChangeFinished,
-                                    onToggleLyrics = { if (!isRadio) phonoLyricsOpen = !phonoLyricsOpen },
+                                    onToggleLyrics = { if (!isRadio) isLyricsScreenVisible = true },
                                     onOpenQueue = { queueSheetState.expandSoft() },
                                     onOpenLibrary = {
                                         state.collapseSoft()

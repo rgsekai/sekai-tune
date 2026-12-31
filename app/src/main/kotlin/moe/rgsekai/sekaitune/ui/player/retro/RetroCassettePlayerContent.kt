@@ -48,7 +48,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +80,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.ui.player.LyricsScreen
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import kotlin.math.PI
 import kotlin.math.cos
@@ -441,7 +439,7 @@ fun RetroCassettePlayerContent(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         RetroTransportKey(
-                            iconRes = R.drawable.fast_rewind,
+                            iconRes = R.drawable.replay,
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onRewindClick()
@@ -583,25 +581,6 @@ fun RetroCassettePlayerContent(
                         onClick = if (data.isLiked) onLikeClick else onMenuClick,
                     )
                 }
-            }
-        }
-
-        // Fullscreen Lyrics Overlay when toggled
-        AnimatedVisibility(
-            visible = lyricsOpen && !isPreview,
-            enter = fadeIn(tween(240)),
-            exit = fadeOut(tween(200)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xEE181612))
-                    .padding(top = systemInsets.calculateTopPadding(), bottom = systemInsets.calculateBottomPadding()),
-            ) {
-                LyricsScreen(
-                    mediaMetadata = null,
-                    onBackClick = onToggleLyrics,
-                )
             }
         }
     }

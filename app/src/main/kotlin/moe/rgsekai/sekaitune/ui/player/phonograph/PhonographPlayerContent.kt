@@ -81,7 +81,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.ui.player.LyricsScreen
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -785,24 +784,6 @@ fun PhonographPlayerContent(
                     label = "LYRICS",
                     active = lyricsOpen,
                     onClick = onToggleLyrics,
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = lyricsOpen && !isPreview,
-            enter = fadeIn(tween(240)),
-            exit = fadeOut(tween(200)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xEE1A0F08))
-                    .padding(top = systemInsets.calculateTopPadding(), bottom = systemInsets.calculateBottomPadding()),
-            ) {
-                LyricsScreen(
-                    mediaMetadata = null,
-                    onBackClick = onToggleLyrics,
                 )
             }
         }
