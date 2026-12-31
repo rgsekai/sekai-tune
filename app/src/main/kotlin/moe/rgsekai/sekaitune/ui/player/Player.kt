@@ -1626,7 +1626,7 @@ fun BottomSheetPlayer(
                                     },
                                     onOpenEqualizer = {
                                         state.collapseSoft()
-                                        navController.navigate("settings/equalizer")
+                                        navController.navigate("equalizer")
                                     },
                                     onMenuClick = {
                                         activeMeta?.let { meta ->
@@ -1695,7 +1695,7 @@ fun BottomSheetPlayer(
                                     },
                                     onOpenEqualizer = {
                                         state.collapseSoft()
-                                        navController.navigate("settings/equalizer")
+                                        navController.navigate("equalizer")
                                     },
                                     onMenuClick = {
                                         activeMeta?.let { meta ->
