@@ -458,11 +458,11 @@ object SettingsSearchRepository {
             SettingsSearchEntry(
                 id = "sub_home_layout",
                 title = "Home",
-                subtitle = "Choose Hero Card, List Grid, Bento Grid, or Shortcuts Dock & 3x3 Grid",
+                subtitle = "Choose Hero Card, List Grid, Bento Grid, Shortcuts Dock, or Spider Web",
                 category = appearanceCategory,
                 iconRes = R.drawable.home_outlined,
                 route = "settings/appearance/home",
-                keywords = listOf("home", "hero card", "list grid", "bento", "shortcuts", "layout"),
+                keywords = listOf("home", "hero card", "list grid", "bento", "shortcuts", "spider", "web", "layout"),
             ),
         )
         add(

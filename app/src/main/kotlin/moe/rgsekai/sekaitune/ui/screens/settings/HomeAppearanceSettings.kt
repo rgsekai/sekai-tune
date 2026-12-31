@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -141,6 +142,11 @@ fun HomeAppearanceSettings(navController: NavController) {
                         R.string.home_layout_shortcuts_grid,
                         R.string.home_layout_shortcuts_grid_desc,
                     ),
+                    Triple(
+                        HomeLayoutStyle.SPIDER_WEB,
+                        R.string.home_layout_spider_web,
+                        R.string.home_layout_spider_web_desc,
+                    ),
                 )
             }
 
@@ -247,6 +253,7 @@ private fun HomeLayoutLivePreview(
                 HomeLayoutStyle.LIST_GRID -> PreviewListGrid()
                 HomeLayoutStyle.BENTO_GRID -> PreviewBentoGrid()
                 HomeLayoutStyle.SHORTCUTS_GRID -> PreviewShortcutsGrid()
+                HomeLayoutStyle.SPIDER_WEB -> PreviewSpiderWeb()
             }
         }
     }
@@ -509,6 +516,46 @@ private fun PreviewShortcutsGrid() {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewSpiderWeb() {
+    val primary = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PreviewTopHeaderRow(label = "Home")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF0E1015))
+                .border(0.75.dp, onSurface.copy(alpha = 0.12f), RoundedCornerShape(16.dp)),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val rInner = size.minDimension * 0.28f
+                val rOuter = size.minDimension * 0.44f
+                val strandColor = Color.White.copy(alpha = 0.22f)
+                drawCircle(strandColor, radius = rInner, center = androidx.compose.ui.geometry.Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f))
+                drawCircle(strandColor, radius = rOuter, center = androidx.compose.ui.geometry.Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f))
+                for (i in 0 until 6) {
+                    val angle = (i * 60.0) * kotlin.math.PI / 180.0
+                    val ex = cx + (rOuter * kotlin.math.cos(angle)).toFloat()
+                    val ey = cy + (rOuter * kotlin.math.sin(angle)).toFloat()
+                    drawLine(strandColor, androidx.compose.ui.geometry.Offset(cx, cy), androidx.compose.ui.geometry.Offset(ex, ey), strokeWidth = 1.2f)
+                    drawCircle(primary.copy(alpha = 0.7f), radius = 10f, center = androidx.compose.ui.geometry.Offset(ex, ey))
+                }
+                drawCircle(primary, radius = 15f, center = androidx.compose.ui.geometry.Offset(cx, cy))
             }
         }
     }

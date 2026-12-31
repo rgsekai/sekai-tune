@@ -137,7 +137,8 @@ fun HomeSkeleton(
                             }
                         }
                         HomeLayoutStyle.LIST_GRID,
-                        HomeLayoutStyle.SHORTCUTS_GRID -> {
+                        HomeLayoutStyle.SHORTCUTS_GRID,
+                        HomeLayoutStyle.SPIDER_WEB -> {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()

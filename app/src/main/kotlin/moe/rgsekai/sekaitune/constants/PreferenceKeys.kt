@@ -412,6 +412,7 @@ enum class HomeLayoutStyle {
     LIST_GRID,
     BENTO_GRID,
     SHORTCUTS_GRID,
+    SPIDER_WEB,
 }
 
 val HomeLayoutStyleKey = stringPreferencesKey("homeLayoutStyle")

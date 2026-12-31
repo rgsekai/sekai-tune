@@ -15,6 +15,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -29,12 +30,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -57,6 +60,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -123,8 +127,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import moe.rgsekai.sekaitune.BuildConfig
@@ -139,6 +145,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -148,6 +155,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -578,6 +586,22 @@ fun QuickPicksSection(
             ShortcutsVisualGridQuickPicksSection(
                 distinctHeroItems = distinctHeroItems,
                 mediaMetadata = mediaMetadata,
+                navController = navController,
+                playerConnection = playerConnection,
+                menuState = menuState,
+                haptic = haptic,
+                onShuffle = onShuffle,
+                latestVersionName = latestVersionName,
+                onOpenUpdatePrompt = onOpenUpdatePrompt,
+                onUpdateBadgePositioned = onUpdateBadgePositioned,
+                modifier = modifier,
+            )
+        }
+        HomeLayoutStyle.SPIDER_WEB -> {
+            SpiderWebQuickPicksSection(
+                distinctHeroItems = distinctHeroItems,
+                mediaMetadata = mediaMetadata,
+                isPlaying = isPlaying,
                 navController = navController,
                 playerConnection = playerConnection,
                 menuState = menuState,
@@ -1643,6 +1667,316 @@ private fun HomeShortcutPill(
             color = Color.White,
             maxLines = 1,
         )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpiderWebQuickPicksSection(
+    distinctHeroItems: List<HeroCardItem>,
+    mediaMetadata: MediaMetadata?,
+    isPlaying: Boolean,
+    navController: NavController,
+    playerConnection: PlayerConnection,
+    menuState: MenuState,
+    haptic: HapticFeedback,
+    onShuffle: () -> Unit,
+    latestVersionName: () -> String,
+    onOpenUpdatePrompt: () -> Unit,
+    onUpdateBadgePositioned: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val webItems = remember(distinctHeroItems) { distinctHeroItems.take(9) }
+    if (webItems.isEmpty()) return
+
+    val scope = rememberCoroutineScope()
+    val pullOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    var pulledNodeIndex by remember { mutableIntStateOf(-1) }
+    var focusedNodeIndex by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+
+    val activeIndex = remember(webItems, mediaMetadata) {
+        webItems.indexOfFirst { isHeroItemActive(it, mediaMetadata) }.takeIf { it >= 0 }
+    }
+    val displayItem = webItems.getOrElse(
+        if (pulledNodeIndex in webItems.indices) pulledNodeIndex else (activeIndex ?: focusedNodeIndex.coerceIn(webItems.indices)),
+    ) { webItems.first() }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        CompactHomeHeader(
+            title = stringResource(R.string.home_layout_title),
+            navController = navController,
+            onShuffle = onShuffle,
+            latestVersionName = latestVersionName,
+            onOpenUpdatePrompt = onOpenUpdatePrompt,
+            onUpdateBadgePositioned = onUpdateBadgePositioned,
+        )
+
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(344.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF1A1D28),
+                            Color(0xFF0B0C10),
+                        ),
+                    ),
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(24.dp)),
+        ) {
+            val widthPx = with(density) { maxWidth.toPx() }
+            val heightPx = with(density) { maxHeight.toPx() }
+            val center = Offset(widthPx / 2f, (heightPx - with(density) { 42.dp.toPx() }) / 2f)
+            val innerRadiusPx = with(density) { 78.dp.toPx() }
+            val outerRadiusPx = with(density) { 134.dp.toPx() }
+
+            // Compute resting positions for up to 9 nodes: 0=hub, 1..4=inner ring, 5..8=outer ring
+            val basePositions = remember(widthPx, heightPx, webItems.size) {
+                webItems.indices.map { idx ->
+                    when {
+                        idx == 0 -> center
+                        idx <= 4 -> {
+                            val angle = ((idx - 1) * 90.0 - 45.0) * kotlin.math.PI / 180.0
+                            Offset(
+                                x = center.x + (innerRadiusPx * kotlin.math.cos(angle)).toFloat(),
+                                y = center.y + (innerRadiusPx * kotlin.math.sin(angle)).toFloat(),
+                            )
+                        }
+                        else -> {
+                            val angle = ((idx - 5) * 90.0) * kotlin.math.PI / 180.0
+                            Offset(
+                                x = center.x + (outerRadiusPx * kotlin.math.cos(angle)).toFloat(),
+                                y = center.y + (outerRadiusPx * kotlin.math.sin(angle)).toFloat(),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Compute live elastic positions when a strand/node is pulled
+            val currentPull = pullOffset.value
+            val livePositions = basePositions.mapIndexed { idx, base ->
+                if (pulledNodeIndex < 0) {
+                    base
+                } else {
+                    val influence = when {
+                        idx == pulledNodeIndex -> 1f
+                        idx == 0 || pulledNodeIndex == 0 -> 0.42f
+                        kotlin.math.abs(idx - pulledNodeIndex) == 1 -> 0.36f
+                        else -> 0.18f
+                    }
+                    base + currentPull * influence
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(basePositions) {
+                        detectDragGestures(
+                            onDragStart = { startOffset ->
+                                val nearest = basePositions.indices.minByOrNull { idx ->
+                                    val p = basePositions[idx]
+                                    kotlin.math.hypot((p.x - startOffset.x).toDouble(), (p.y - startOffset.y).toDouble())
+                                } ?: 0
+                                pulledNodeIndex = nearest
+                                focusedNodeIndex = nearest
+                                scope.launch { pullOffset.snapTo(Offset.Zero) }
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                val maxStretch = with(density) { 88.dp.toPx() }
+                                val next = pullOffset.value + dragAmount
+                                val dist = kotlin.math.hypot(next.x.toDouble(), next.y.toDouble()).toFloat()
+                                val clamped = if (dist > maxStretch && dist > 0f) {
+                                    next * (maxStretch / dist)
+                                } else {
+                                    next
+                                }
+                                scope.launch { pullOffset.snapTo(clamped) }
+                            },
+                            onDragEnd = {
+                                scope.launch {
+                                    pullOffset.animateTo(
+                                        targetValue = Offset.Zero,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.52f,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        ),
+                                    )
+                                    pulledNodeIndex = -1
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch {
+                                    pullOffset.animateTo(
+                                        targetValue = Offset.Zero,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.55f,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        ),
+                                    )
+                                    pulledNodeIndex = -1
+                                }
+                            },
+                        )
+                    },
+            ) {
+                val primaryColor = MaterialTheme.colorScheme.primary
+                // Spider silk web canvas
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val silkColor = Color.White.copy(alpha = 0.16f)
+                    val activeSilkColor = primaryColor.copy(alpha = 0.55f)
+                    val strokePx = with(density) { 1.25.dp.toPx() }
+
+                    // Radial silk threads from center hub to every outer/inner node
+                    for (i in 1 until livePositions.size) {
+                        val isHighlighted = pulledNodeIndex == i || pulledNodeIndex == 0 || activeIndex == i
+                        drawLine(
+                            color = if (isHighlighted) activeSilkColor else silkColor,
+                            start = livePositions[0],
+                            end = livePositions[i],
+                            strokeWidth = if (isHighlighted) strokePx * 1.6f else strokePx,
+                        )
+                    }
+
+                    // Inner ring silk connections (1..4)
+                    val innerCount = (livePositions.size - 1).coerceAtMost(4)
+                    if (innerCount >= 2) {
+                        for (i in 1..innerCount) {
+                            val next = if (i == innerCount) 1 else i + 1
+                            drawLine(
+                                color = silkColor,
+                                start = livePositions[i],
+                                end = livePositions[next],
+                                strokeWidth = strokePx,
+                            )
+                        }
+                    }
+
+                    // Outer ring silk connections (5..8) + cross-strands to inner ring
+                    if (livePositions.size > 5) {
+                        for (i in 5 until livePositions.size) {
+                            val next = if (i == livePositions.lastIndex) 5 else i + 1
+                            drawLine(
+                                color = silkColor,
+                                start = livePositions[i],
+                                end = livePositions[next],
+                                strokeWidth = strokePx,
+                            )
+                            val innerAnchor = ((i - 5) % innerCount) + 1
+                            drawLine(
+                                color = silkColor.copy(alpha = 0.12f),
+                                start = livePositions[i],
+                                end = livePositions[innerAnchor],
+                                strokeWidth = strokePx,
+                            )
+                        }
+                    }
+                }
+
+                // Song nodes placed on the web intersections
+                webItems.forEachIndexed { idx, item ->
+                    val pos = livePositions[idx]
+                    val nodeSize = when {
+                        idx == 0 -> 68.dp
+                        idx <= 4 -> 48.dp
+                        else -> 42.dp
+                    }
+                    val nodeSizePx = with(density) { nodeSize.toPx() }
+                    val isItemActive = isHeroItemActive(item, mediaMetadata)
+                    val isPulled = pulledNodeIndex == idx
+
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    x = (pos.x - nodeSizePx / 2f).roundToInt(),
+                                    y = (pos.y - nodeSizePx / 2f).roundToInt(),
+                                )
+                            }
+                            .size(nodeSize)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1F222D))
+                            .border(
+                                width = if (isItemActive || isPulled) 2.2.dp else 1.2.dp,
+                                color = when {
+                                    isItemActive -> MaterialTheme.colorScheme.primary
+                                    isPulled -> Color.White
+                                    else -> Color.White.copy(alpha = 0.28f)
+                                },
+                                shape = CircleShape,
+                            )
+                            .combinedClickable(
+                                onClick = {
+                                    focusedNodeIndex = idx
+                                    handleHeroItemClick(item, isItemActive, playerConnection)
+                                },
+                                onLongClick = {
+                                    showHeroItemMenu(item, haptic, menuState, navController)
+                                },
+                            ),
+                    ) {
+                        AsyncImage(
+                            model = item.thumbnailUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (isItemActive && isPlaying) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.32f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.equalizer),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Bottom info bar inside web
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (displayItem.artistNames.isNotEmpty()) {
+                            "${displayItem.title} · ${displayItem.artistNames}"
+                        } else {
+                            displayItem.title
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.home_spider_web_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.55f),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
     }
 }
 

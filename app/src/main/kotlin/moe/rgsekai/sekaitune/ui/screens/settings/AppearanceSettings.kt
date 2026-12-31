@@ -310,6 +310,7 @@ fun AppearanceSettings(navController: NavController) {
                         HomeLayoutStyle.LIST_GRID -> stringResource(R.string.home_layout_list_grid)
                         HomeLayoutStyle.BENTO_GRID -> stringResource(R.string.home_layout_bento_grid)
                         HomeLayoutStyle.SHORTCUTS_GRID -> stringResource(R.string.home_layout_shortcuts_grid)
+                        HomeLayoutStyle.SPIDER_WEB -> stringResource(R.string.home_layout_spider_web)
                     }
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.home_layout_title)) },
