@@ -2007,11 +2007,12 @@ private fun SpiderWebQuickPicksSection(
             var springJob by remember { mutableStateOf<Job?>(null) }
 
             // Web-weaving spider state:
-            // 1. Crawls out & spins a new silk line over 15 seconds, then adds a fresh song there
-            // 2. Jumps back to the center song
-            // 3. Cuts a random web line that drops with gravity & fades out, then repeats
+            // 1. Crawls out & spins a new silk line over 30 seconds, then adds a fresh song there
+            // 2. Spends 10 seconds on the newly added song, then jumps back to the center song
+            // 3. Holds on the center song for 10 seconds, cuts a random web line that drops with gravity & fades out, then repeats
             var weavingIndex by remember { mutableIntStateOf(-1) }
             var cuttingIndex by remember { mutableIntStateOf(-1) }
+            var restingIndex by remember { mutableIntStateOf(0) }
             val weaveProgress = remember { Animatable(0f) }
             val cutDropT = remember { Animatable(0f) }
             val spiderJumpFrom = remember(widthPx, heightPx) { mutableStateOf(center) }
@@ -2077,7 +2078,17 @@ private fun SpiderWebQuickPicksSection(
                             }
                         }
                     }
+                    restingIndex = targetIdx
                     weavingIndex = -1
+
+                    // Spend 10 seconds on the newly added song before jumping back to center
+                    val baseOutAngle = atan2(dyOut, dxOut) * 180f / PI.toFloat() + 90f
+                    repeat(5) { step ->
+                        val idleAngle = baseOutAngle + ((step % 2) * 2 - 1) * 28f + rng.nextFloat() * 18f - 9f
+                        spiderAngle.animateTo(idleAngle, tween(500))
+                        spiderLegPhase.animateTo(spiderLegPhase.value + 3f, tween(450))
+                        kotlinx.coroutines.delay(1050L)
+                    }
 
                     // 2. Jump back to the middle song
                     val dxIn = center.x - targetBase.x
@@ -2086,6 +2097,7 @@ private fun SpiderWebQuickPicksSection(
 
                     spiderJumpFrom.value = targetBase
                     spiderJumpTo.value = center
+                    restingIndex = 0
                     spiderJumpT.snapTo(0f)
                     val jumpLegJob = launch {
                         spiderLegPhase.animateTo(
@@ -2525,7 +2537,11 @@ private fun SpiderWebQuickPicksSection(
                             val lerpPt = spiderJumpFrom.value + (spiderJumpTo.value - spiderJumpFrom.value) * jumpT
                             displaced(lerpPt) + Offset(0f, -arcHeight)
                         }
-                        else -> displaced(center)
+                        else -> if (restingIndex in nodes.indices) {
+                            nodePosition(nodes[restingIndex], restingIndex)
+                        } else {
+                            displaced(center)
+                        }
                     }
                     val hopScale = if (isJumping) 1f + 0.30f * sin(jumpT * PI.toFloat()) else 1f
                     drawCuteRedSpider(
