@@ -1963,7 +1963,7 @@ private fun SpiderWebQuickPicksSection(
                         (1 until slots.size).filter { it != grabbedIndex }.randomOrNull(rng) ?: 1
                     }
 
-                    // 1. Spin a new silk line from center to targetIdx over 15 seconds
+                    // 1. Spin a new silk line from center to targetIdx over 30 seconds
                     val targetBase = slots[targetIdx].base
                     val dxOut = targetBase.x - center.x
                     val dyOut = targetBase.y - center.y
@@ -1973,13 +1973,13 @@ private fun SpiderWebQuickPicksSection(
                     weaveProgress.snapTo(0f)
                     val weaveLegJob = launch {
                         spiderLegPhase.animateTo(
-                            targetValue = spiderLegPhase.value + 45f,
-                            animationSpec = tween(15_000),
+                            targetValue = spiderLegPhase.value + 75f,
+                            animationSpec = tween(30_000),
                         )
                     }
                     weaveProgress.animateTo(
                         targetValue = 1f,
-                        animationSpec = tween(durationMillis = 15_000),
+                        animationSpec = tween(durationMillis = 30_000),
                     )
                     weaveLegJob.cancel()
 
@@ -2015,14 +2015,22 @@ private fun SpiderWebQuickPicksSection(
                     )
                     jumpLegJob.cancel()
 
-                    // 3. Cut a random web line -> gravity drop + fade out
+                    // Hold on the middle song for 10 seconds with gentle life-like turns before cutting
+                    repeat(5) { step ->
+                        val idleAngle = ((step % 2) * 2 - 1) * 28f + rng.nextFloat() * 18f - 9f
+                        spiderAngle.animateTo(idleAngle, tween(500))
+                        spiderLegPhase.animateTo(spiderLegPhase.value + 3f, tween(450))
+                        kotlinx.coroutines.delay(1050L)
+                    }
+
+                    // 3. Cut a random web line -> rope-like gravity drop + fade out
                     val cutCandidates = (1 until slots.size).filter { it != targetIdx && it != grabbedIndex }
                     val cutIdx = cutCandidates.randomOrNull(rng) ?: targetIdx
                     cuttingIndex = cutIdx
                     cutDropT.snapTo(0f)
                     cutDropT.animateTo(
                         targetValue = 1f,
-                        animationSpec = tween(durationMillis = 1_400),
+                        animationSpec = tween(durationMillis = 1_500),
                     )
                     cuttingIndex = -1
                     nextWeaveIdx = cutIdx
@@ -2257,25 +2265,43 @@ private fun SpiderWebQuickPicksSection(
                             weavingIndex -> {
                                 val tip = start + (end - start) * weaveProgress.value
                                 drawLine(
-                                    color = Color.White.copy(alpha = 0.72f * refreshFade),
+                                    color = Color.White.copy(alpha = 0.24f * refreshFade),
                                     start = start,
                                     end = tip,
-                                    strokeWidth = 1.5.dp.toPx(),
+                                    strokeWidth = 1.dp.toPx(),
                                     cap = StrokeCap.Round,
                                 )
                             }
                             cuttingIndex -> {
                                 val t = cutDropT.value
-                                val gravityDrop = Offset(0f, with(density) { 110.dp.toPx() } * t * t)
-                                val detachedStart = start + gravityDrop
-                                val fallenEnd = end + gravityDrop * 0.45f
-                                val alpha = (1f - t).coerceIn(0f, 1f) * 0.45f * refreshFade
-                                drawLine(
+                                val dropPx = with(density) { 125.dp.toPx() }
+                                val swayPx = with(density) { 26.dp.toPx() }
+                                val detachedStart = start + Offset(
+                                    x = sin(t * PI.toFloat() * 2.2f) * swayPx * t,
+                                    y = dropPx * t * t,
+                                )
+                                val fallenEnd = end + Offset(
+                                    x = -sin(t * PI.toFloat() * 1.5f) * swayPx * 0.4f * t,
+                                    y = dropPx * 0.75f * t * t,
+                                )
+                                // Single cubic Bezier curve for realistic bending/whipping rope physics at minimal GPU cost
+                                val ctrl1 = detachedStart + (fallenEnd - detachedStart) * 0.33f + Offset(
+                                    x = sin(t * PI.toFloat() * 3.0f) * swayPx,
+                                    y = dropPx * 0.22f * t,
+                                )
+                                val ctrl2 = detachedStart + (fallenEnd - detachedStart) * 0.68f + Offset(
+                                    x = -cos(t * PI.toFloat() * 2.4f) * swayPx * 0.85f,
+                                    y = dropPx * 0.30f * t,
+                                )
+                                val ropePath = Path().apply {
+                                    moveTo(detachedStart.x, detachedStart.y)
+                                    cubicTo(ctrl1.x, ctrl1.y, ctrl2.x, ctrl2.y, fallenEnd.x, fallenEnd.y)
+                                }
+                                val alpha = (1f - t).coerceIn(0f, 1f) * 0.24f * refreshFade
+                                drawPath(
+                                    path = ropePath,
                                     color = Color.White.copy(alpha = alpha),
-                                    start = detachedStart,
-                                    end = fallenEnd,
-                                    strokeWidth = 1.1.dp.toPx(),
-                                    cap = StrokeCap.Round,
+                                    style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round),
                                 )
                             }
                             else -> {
@@ -2302,6 +2328,7 @@ private fun SpiderWebQuickPicksSection(
 
                 // Song nodes directly on the background
                 val maxRefreshDropPx = with(density) { 120.dp.toPx() }
+                val maxCutDropPx = with(density) { 95.dp.toPx() }
                 nodes.forEachIndexed { idx, node ->
                     if (idx == weavingIndex) return@forEachIndexed
                     val pos = nodePosition(node, idx)
@@ -2310,11 +2337,7 @@ private fun SpiderWebQuickPicksSection(
                         1 -> 54.dp
                         else -> 46.dp
                     }
-                    val cutAlpha = if (idx == cuttingIndex) {
-                        (1f - cutDropT.value).coerceIn(0.25f, 1f)
-                    } else {
-                        1f
-                    }
+                    val cutT = if (idx == cuttingIndex) cutDropT.value else 0f
                     val nodeSizePx = with(density) { nodeSize.toPx() }
                     val isCenter = node.ring == 0
                     val centerTitle = if (isCenter && mediaMetadata != null) mediaMetadata.title else node.item.title
@@ -2343,14 +2366,14 @@ private fun SpiderWebQuickPicksSection(
                                 if (isCenter) {
                                     scaleX = centerPopScale
                                     scaleY = centerPopScale
-                                    alpha = cutAlpha
+                                    alpha = 1f
                                 } else {
                                     val rDrop = refreshDropT.value
                                     val stagger = ((idx - 1) * 0.055f).coerceAtMost(0.55f)
                                     val localT = if (rDrop > 0f) ((rDrop - stagger) / 0.45f).coerceIn(0f, 1f) else 0f
-                                    translationY = maxRefreshDropPx * localT * localT
-                                    alpha = cutAlpha * (1f - localT)
-                                    val pop = 1f - 0.15f * localT
+                                    translationY = maxRefreshDropPx * localT * localT + maxCutDropPx * cutT * cutT
+                                    alpha = (1f - localT) * (1f - cutT)
+                                    val pop = (1f - 0.15f * localT) * (1f - 0.55f * cutT)
                                     scaleX = pop
                                     scaleY = pop
                                 }
