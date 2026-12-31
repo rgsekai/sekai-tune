@@ -140,6 +140,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import moe.rgsekai.sekaitune.BuildConfig
@@ -1701,6 +1702,12 @@ private fun HomeShortcutPill(
 
 private val SpiderWebSessionSeed: Long = System.currentTimeMillis()
 
+private data class SpiderWebSlot(
+    val ring: Int,
+    val angleDegrees: Float,
+    val base: Offset,
+)
+
 private data class SpiderWebNode(
     val item: HeroCardItem,
     val ring: Int,
@@ -1785,7 +1792,7 @@ private fun SpiderWebQuickPicksSection(
             val captureRadiusPx = with(density) { 48.dp.toPx() }
             val maxFreePullPx = with(density) { 140.dp.toPx() }
 
-            // Random organic spider-web geometry generated once per app launch
+            // Random organic spider-web geometry + slot positions generated once per app launch
             val webLayout = remember(widthPx, heightPx, orderedItems.size) {
                 val rng = kotlin.random.Random(SpiderWebSessionSeed)
                 val spokeCount = 9
@@ -1802,15 +1809,14 @@ private fun SpiderWebQuickPicksSection(
                 val innerRotation = rng.nextFloat() * 360f
                 val outerRotation = rng.nextFloat() * 360f
 
-                val nodes = buildList {
-                    add(SpiderWebNode(orderedItems[0], ring = 0, angleDegrees = 0f, base = center))
+                val slots = buildList {
+                    add(SpiderWebSlot(ring = 0, angleDegrees = 0f, base = center))
                     for (i in 0 until innerCount) {
                         val angle = innerRotation + i * (360f / innerCount.coerceAtLeast(1)) + (rng.nextFloat() * 22f - 11f)
                         val rad = angle * PI.toFloat() / 180f
                         val r = half * (0.46f + rng.nextFloat() * 0.10f)
                         add(
-                            SpiderWebNode(
-                                item = orderedItems[1 + i],
+                            SpiderWebSlot(
                                 ring = 1,
                                 angleDegrees = angle,
                                 base = center + Offset(cos(rad), sin(rad)) * r,
@@ -1822,8 +1828,7 @@ private fun SpiderWebQuickPicksSection(
                         val rad = angle * PI.toFloat() / 180f
                         val r = half * (0.80f + rng.nextFloat() * 0.10f)
                         add(
-                            SpiderWebNode(
-                                item = orderedItems[1 + innerCount + i],
+                            SpiderWebSlot(
                                 ring = 2,
                                 angleDegrees = angle,
                                 base = center + Offset(cos(rad), sin(rad)) * r,
@@ -1854,17 +1859,24 @@ private fun SpiderWebQuickPicksSection(
                         }
                     }
                 }
-                Triple(spokeUnitVecs, ringBasePoints, nodes)
+                Triple(spokeUnitVecs, ringBasePoints, slots)
             }
 
             val spokeUnitVecs = webLayout.first
             val ringBasePoints = webLayout.second
-            val nodes = webLayout.third
+            val slots = webLayout.third
+            val nodes = remember(slots, orderedItems) {
+                slots.mapIndexedNotNull { idx, slot ->
+                    orderedItems.getOrNull(idx)?.let { item ->
+                        SpiderWebNode(item = item, ring = slot.ring, angleDegrees = slot.angleDegrees, base = slot.base)
+                    }
+                }
+            }
 
-            val connectionIndices = remember(nodes) {
+            val connectionIndices = remember(slots) {
                 buildList {
-                    val innerIndices = nodes.indices.filter { nodes[it].ring == 1 }
-                    val outerIndices = nodes.indices.filter { nodes[it].ring == 2 }
+                    val innerIndices = slots.indices.filter { slots[it].ring == 1 }
+                    val outerIndices = slots.indices.filter { slots[it].ring == 2 }
                     innerIndices.indices.forEach { i ->
                         add(innerIndices[i] to innerIndices[(i + 1) % innerIndices.size])
                     }
@@ -1873,7 +1885,7 @@ private fun SpiderWebQuickPicksSection(
                     }
                     innerIndices.forEach { iIdx ->
                         outerIndices.forEach { oIdx ->
-                            var diff = abs(nodes[iIdx].angleDegrees - nodes[oIdx].angleDegrees) % 360f
+                            var diff = abs(slots[iIdx].angleDegrees - slots[oIdx].angleDegrees) % 360f
                             if (diff > 180f) diff = 360f - diff
                             if (diff <= 65f) add(iIdx to oIdx)
                         }
@@ -2021,10 +2033,14 @@ private fun SpiderWebQuickPicksSection(
                     displaced(node.base)
                 }
 
+            val latestNodes by rememberUpdatedState(nodes)
+            val latestOrderedItems by rememberUpdatedState(orderedItems)
+            val latestMediaMetadata by rememberUpdatedState(mediaMetadata)
+
             fun nearestNodeIndex(pos: Offset, maxDistPx: Float): Int {
                 var bestIdx = -1
                 var bestDist = Float.MAX_VALUE
-                nodes.forEachIndexed { idx, node ->
+                latestNodes.forEachIndexed { idx, node ->
                     val d = (nodePosition(node, idx) - pos).getDistance()
                     if (d < bestDist) {
                         bestDist = d
@@ -2037,7 +2053,7 @@ private fun SpiderWebQuickPicksSection(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(nodes, widthPx, heightPx) {
+                    .pointerInput(slots, widthPx, heightPx) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             springJob?.cancel()
@@ -2083,8 +2099,8 @@ private fun SpiderWebQuickPicksSection(
                                     } else {
                                         total
                                     }
-                                    if (hitIdx > 0) {
-                                        val movedNodePos = nodes[hitIdx].base + pull
+                                    if (hitIdx > 0 && hitIdx < latestNodes.size) {
+                                        val movedNodePos = latestNodes[hitIdx].base + pull
                                         val nowOverCenter = (movedNodePos - center).getDistance() <= captureRadiusPx
                                         if (nowOverCenter && !isOverCenterTarget) {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -2096,24 +2112,24 @@ private fun SpiderWebQuickPicksSection(
 
                             if (!dragging) {
                                 val tappedIdx = nearestNodeIndex(upPos, 46.dp.toPx())
-                                if (tappedIdx == 0) {
+                                if (tappedIdx == 0 && latestNodes.isNotEmpty()) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    if (mediaMetadata != null) {
+                                    if (latestMediaMetadata != null) {
                                         playerConnection.player.togglePlayPause()
                                     } else {
-                                        val centerItem = nodes[0].item
+                                        val centerItem = latestNodes[0].item
                                         handleHeroItemClick(centerItem, false, playerConnection)
                                     }
                                 }
-                            } else if (hitIdx > 0 && isOverCenterTarget) {
+                            } else if (hitIdx > 0 && isOverCenterTarget && hitIdx < latestOrderedItems.size) {
                                 // Dropped an outer/inner song into the center hub:
                                 // 1. Dismiss old center song
                                 // 2. Move dragged song to center & start playing
                                 // 3. Fill the vacated outer/inner slot with a new recommended song
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val chosenItem = orderedItems[hitIdx]
+                                val chosenItem = latestOrderedItems[hitIdx]
                                 val replacement = pickReplacementItem(hitIdx)
-                                val mutable = orderedItems.toMutableList()
+                                val mutable = latestOrderedItems.toMutableList()
                                 mutable[0] = chosenItem
                                 if (replacement != null) {
                                     mutable[hitIdx] = replacement
