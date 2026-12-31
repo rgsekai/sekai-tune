@@ -1729,14 +1729,19 @@ private fun SpiderWebQuickPicksSection(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
-    // Keep the currently playing song in the center hub if it's part of the web
+    // If the currently playing queue song is already in the outer/inner ring,
+    // replace that outer/inner slot so it only appears in the center hub.
     LaunchedEffect(mediaMetadata?.id) {
         mediaMetadata?.id ?: return@LaunchedEffect
         val idx = orderedItems.indexOfFirst { isHeroItemActive(it, mediaMetadata) }
         if (idx > 0) {
+            val replacement = pickReplacementItem(idx)
             val mutable = orderedItems.toMutableList()
-            val chosen = mutable.removeAt(idx)
-            mutable.add(0, chosen)
+            if (replacement != null) {
+                mutable[idx] = replacement
+            } else {
+                mutable.removeAt(idx)
+            }
             orderedItems = mutable
         }
     }
@@ -2043,8 +2048,12 @@ private fun SpiderWebQuickPicksSection(
                                 val tappedIdx = nearestNodeIndex(upPos, 46.dp.toPx())
                                 if (tappedIdx == 0) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val centerItem = nodes[0].item
-                                    handleHeroItemClick(centerItem, isHeroItemActive(centerItem, mediaMetadata), playerConnection)
+                                    if (mediaMetadata != null) {
+                                        playerConnection.player.togglePlayPause()
+                                    } else {
+                                        val centerItem = nodes[0].item
+                                        handleHeroItemClick(centerItem, false, playerConnection)
+                                    }
                                 }
                             } else if (hitIdx > 0 && isOverCenterTarget) {
                                 // Dropped an outer/inner song into the center hub:
@@ -2224,7 +2233,13 @@ private fun SpiderWebQuickPicksSection(
                     val nodeSize = baseNodeSize * nodeScale
                     val nodeSizePx = with(density) { nodeSize.toPx() }
                     val isCenter = node.ring == 0
-                    val isItemActive = isHeroItemActive(node.item, mediaMetadata)
+                    val centerTitle = if (isCenter && mediaMetadata != null) mediaMetadata.title else node.item.title
+                    val centerThumb = if (isCenter && mediaMetadata != null) mediaMetadata.thumbnailUrl else node.item.thumbnailUrl
+                    val isItemActive = if (isCenter) {
+                        mediaMetadata != null
+                    } else {
+                        isHeroItemActive(node.item, mediaMetadata)
+                    }
                     val isGrabbed = idx == grabbedIndex
 
                     Box(
@@ -2255,8 +2270,8 @@ private fun SpiderWebQuickPicksSection(
                                 ),
                         ) {
                             AsyncImage(
-                                model = node.item.thumbnailUrl,
-                                contentDescription = node.item.title,
+                                model = centerThumb,
+                                contentDescription = centerTitle,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -2303,7 +2318,7 @@ private fun SpiderWebQuickPicksSection(
                         }
 
                         Text(
-                            text = node.item.title,
+                            text = centerTitle,
                             color = Color.White.copy(alpha = if (isCenter) 0.95f else 0.78f),
                             fontSize = if (isCenter) 10.sp else 9.sp,
                             fontWeight = if (isCenter) FontWeight.SemiBold else FontWeight.Normal,
