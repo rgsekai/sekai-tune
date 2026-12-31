@@ -171,6 +171,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.CachePolicy
@@ -1915,6 +1916,11 @@ private fun SpiderWebQuickPicksSection(
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
+            val currentBackStackEntry by navController.currentBackStackEntryAsState()
+            val isHomeRoute = currentBackStackEntry?.destination?.route == Screens.Home.route
+            val isWindowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+            val isSpiderActive = isWebResumed && isHomeRoute && isWindowFocused
+
             var pull by remember { mutableStateOf(Offset.Zero) }
             var grabPoint by remember(widthPx, heightPx) { mutableStateOf(center) }
             var grabbedIndex by remember { mutableIntStateOf(-1) }
@@ -1946,8 +1952,8 @@ private fun SpiderWebQuickPicksSection(
                 }
             }
 
-            LaunchedEffect(slots.size, isWebResumed) {
-                if (!isWebResumed || slots.size <= 1) return@LaunchedEffect
+            LaunchedEffect(slots.size, isSpiderActive) {
+                if (!isSpiderActive || slots.size <= 1) return@LaunchedEffect
                 val rng = kotlin.random.Random(System.currentTimeMillis())
                 var nextWeaveIdx = (1 until slots.size).randomOrNull(rng) ?: 1
 
