@@ -92,7 +92,7 @@ fun EqualizerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .padding(top = insets.calculateTopPadding())
     ) {
         // Header

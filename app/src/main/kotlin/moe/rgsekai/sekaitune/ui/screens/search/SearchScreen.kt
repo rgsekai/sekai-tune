@@ -139,7 +139,7 @@ fun SearchScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(MaterialTheme.colorScheme.background)
                 .then(
                     // Step 2b: attach the shell's floating-header connection here so Search's
                     // scroll/fling writes Search's own header state and can't leak elsewhere.

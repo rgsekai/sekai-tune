@@ -165,7 +165,7 @@ fun LibraryScreen(navController: NavController) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
