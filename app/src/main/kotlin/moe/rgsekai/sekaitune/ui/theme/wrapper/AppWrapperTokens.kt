@@ -8,8 +8,14 @@
 package moe.rgsekai.sekaitune.ui.theme.wrapper
 
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
@@ -92,4 +98,37 @@ data class AppWrapperSkinSpec(
 
 val LocalAppWrapperTokens = staticCompositionLocalOf {
     ModernWrapperSkin.tokens
+}
+
+/**
+ * Draws a crisp Neobrutalist / Retro hard offset shadow behind any card or group
+ * when the active wrapper defines a non-zero [AppWrapperSurfaceTokens.hardShadowOffset].
+ */
+fun Modifier.wrapperHardShadow(
+    tokens: AppWrapperThemeTokens,
+    cornerRadius: Dp = tokens.surfaces.cardCornerRadius,
+    shadowColor: Color = Color.Black,
+): Modifier {
+    val offsetDp = tokens.surfaces.hardShadowOffset
+    if (offsetDp <= 0.dp) return this
+    return this.drawBehind {
+        val px = offsetDp.toPx()
+        val rPx = cornerRadius.toPx()
+        drawRoundRect(
+            color = shadowColor,
+            topLeft = Offset(px, px),
+            size = size,
+            cornerRadius = CornerRadius(rPx, rPx),
+        )
+    }
+}
+
+@Composable
+fun wrapperBorderColor(tokens: AppWrapperThemeTokens): Color {
+    val base = MaterialTheme.colorScheme.onSurface
+    return if (tokens.surfaces.hardShadowOffset > 0.dp) {
+        base.copy(alpha = tokens.surfaces.borderAlpha)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = tokens.surfaces.borderAlpha)
+    }
 }

@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import moe.rgsekai.sekaitune.constants.AppWrapperPreset
+import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
+import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperBorderColor
+import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperHardShadow
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -211,13 +215,26 @@ private fun NewMiniPlayer(
             glassTextColor = if (useGlass && glassConfig.textColor != Color.Unspecified) glassConfig.textColor else Color.Unspecified,
         )
 
-    val shape = RoundedCornerShape(percent = 50)
+    val wrapperTokens = LocalAppWrapperTokens.current
+    val shape = if (wrapperTokens.preset == AppWrapperPreset.MODERN || wrapperTokens.preset == AppWrapperPreset.PIXEL) {
+        RoundedCornerShape(percent = 50)
+    } else {
+        RoundedCornerShape(wrapperTokens.navbar.cornerRadius)
+    }
     val outlineColor = if (useGlass) {
         if (glassConfig.textColor != Color.Unspecified) glassConfig.textColor.copy(alpha = 0.3f)
         else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+    } else if (wrapperTokens.preset != AppWrapperPreset.MODERN) {
+        wrapperBorderColor(wrapperTokens)
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
     }
+    val borderWidth = if (wrapperTokens.preset != AppWrapperPreset.MODERN) {
+        wrapperTokens.navbar.borderWidth
+    } else {
+        1.dp
+    }
+    val shadowColor = MaterialTheme.colorScheme.onSurface
     val bgTint = if (useGlass) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
 
     var slideDistance by remember { mutableFloatStateOf(0f) }
@@ -238,12 +255,17 @@ private fun NewMiniPlayer(
                 Modifier
                     .fillMaxWidth()
                     .height(64.dp)
+                    .wrapperHardShadow(
+                        tokens = wrapperTokens,
+                        cornerRadius = wrapperTokens.navbar.cornerRadius,
+                        shadowColor = shadowColor,
+                    )
                     .let { base ->
                         if (useGlass) {
                             base.clip(shape).liquidGlass(config = glassConfig, shape = shape)
                         } else {
                             base.clip(shape).background(bgTint)
-                        }.border(1.dp, outlineColor, shape)
+                        }.border(borderWidth, outlineColor, shape)
                     },
         ) {
             if (!useGlass) {

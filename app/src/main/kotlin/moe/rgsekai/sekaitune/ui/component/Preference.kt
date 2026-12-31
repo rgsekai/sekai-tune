@@ -21,6 +21,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import moe.rgsekai.sekaitune.constants.AppWrapperPreset
+import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
+import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperBorderColor
+import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperHardShadow
 import androidx.compose.ui.composed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -1675,6 +1681,12 @@ fun PreferenceGroup(
 
     if (itemCount == 0) return
 
+    val wrapperTokens = LocalAppWrapperTokens.current
+    val isCustomWrapper = wrapperTokens.preset != AppWrapperPreset.MODERN
+    val groupShape = RoundedCornerShape(wrapperTokens.surfaces.cardCornerRadius)
+    val groupBorderColor = wrapperBorderColor(wrapperTokens)
+    val groupShadowColor = MaterialTheme.colorScheme.onSurface
+
     Column(modifier = modifier) {
         if (title != null) {
             PreferenceGroupTitle(
@@ -1687,7 +1699,25 @@ fun PreferenceGroup(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = PreferenceGroupHorizontalPadding),
+                    .padding(horizontal = PreferenceGroupHorizontalPadding)
+                    .let { base ->
+                        if (isCustomWrapper) {
+                            base
+                                .wrapperHardShadow(
+                                    tokens = wrapperTokens,
+                                    cornerRadius = wrapperTokens.surfaces.cardCornerRadius,
+                                    shadowColor = groupShadowColor,
+                                )
+                                .clip(groupShape)
+                                .border(
+                                    width = wrapperTokens.surfaces.borderWidth,
+                                    color = groupBorderColor,
+                                    shape = groupShape,
+                                )
+                        } else {
+                            base
+                        }
+                    },
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             scope.items.forEachIndexed { index, itemContent ->

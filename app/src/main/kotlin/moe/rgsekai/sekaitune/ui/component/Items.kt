@@ -21,7 +21,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import moe.rgsekai.sekaitune.constants.AppWrapperPreset
+import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
+import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperBorderColor
+import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperHardShadow
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -268,15 +273,42 @@ fun GridItem(
     thumbnailRatio: Float = 1f,
     fillMaxWidth: Boolean = false,
 ) {
+    val wrapperTokens = LocalAppWrapperTokens.current
+    val isCustomWrapper = wrapperTokens.preset != AppWrapperPreset.MODERN
+    val tileShape = RoundedCornerShape(wrapperTokens.surfaces.tileCornerRadius)
+    val tileBorderColor = wrapperBorderColor(wrapperTokens)
+    val tileShadowColor = MaterialTheme.colorScheme.onSurface
+    val cardModifier =
+        if (isCustomWrapper) {
+            Modifier
+                .padding(4.dp)
+                .wrapperHardShadow(
+                    tokens = wrapperTokens,
+                    cornerRadius = wrapperTokens.surfaces.tileCornerRadius,
+                    shadowColor = tileShadowColor,
+                )
+                .clip(tileShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(
+                    width = wrapperTokens.surfaces.borderWidth,
+                    color = tileBorderColor,
+                    shape = tileShape,
+                )
+        } else {
+            Modifier
+        }
+
     Column(
         modifier =
             if (fillMaxWidth) {
                 modifier
+                    .then(cardModifier)
                     .focusable()
                     .padding(12.dp)
                     .fillMaxWidth()
             } else {
                 modifier
+                    .then(cardModifier)
                     .focusable()
                     .padding(12.dp)
                     .width(GridThumbnailHeight * thumbnailRatio)
