@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
+import moe.rgsekai.sekaitune.constants.HomeLayoutStyle
 import moe.rgsekai.sekaitune.ui.component.Bone
 
 /**
@@ -39,6 +42,7 @@ import moe.rgsekai.sekaitune.ui.component.Bone
 @Composable
 fun HomeSkeleton(
     lazyListState: LazyListState,
+    homeLayoutStyle: HomeLayoutStyle = HomeLayoutStyle.HERO_CARD,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -49,12 +53,16 @@ fun HomeSkeleton(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val maxW = maxWidth
             val insetsPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
-            val listContentPadding = PaddingValues(
-                start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                top = 0.dp,
-                end = insetsPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                bottom = insetsPadding.calculateBottomPadding(),
-            )
+            val listContentPadding = if (homeLayoutStyle == HomeLayoutStyle.HERO_CARD) {
+                PaddingValues(
+                    start = insetsPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                    top = 0.dp,
+                    end = insetsPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                    bottom = insetsPadding.calculateBottomPadding(),
+                )
+            } else {
+                insetsPadding
+            }
 
             LazyColumn(
                 state = lazyListState,
@@ -63,20 +71,95 @@ fun HomeSkeleton(
                     .fillMaxWidth()
                     .align(Alignment.TopCenter),
             ) {
-                // 1. Hero Carousel Placeholder
+                // 1. Top Layout Placeholder matching selected HomeLayoutStyle
                 item(key = "skeleton_hero") {
-                    val heroHeight = (maxW * 0.72f).coerceIn(240.dp, 360.dp)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Bone(
-                            width = maxW - 32.dp,
-                            height = heroHeight,
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    when (homeLayoutStyle) {
+                        HomeLayoutStyle.HERO_CARD -> {
+                            val heroHeight = (maxW * 0.72f).coerceIn(240.dp, 360.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Bone(
+                                    width = maxW - 32.dp,
+                                    height = heroHeight,
+                                    shape = RoundedCornerShape(24.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        HomeLayoutStyle.BENTO_GRID -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Bone(width = 96.dp, height = 28.dp, shape = RoundedCornerShape(8.dp))
+                                    Bone(width = 44.dp, height = 44.dp, shape = CircleShape)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(228.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Bone(
+                                        width = (maxW - 42.dp) / 2,
+                                        height = 228.dp,
+                                        shape = RoundedCornerShape(22.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Bone(
+                                            width = (maxW - 42.dp) / 2,
+                                            height = 109.dp,
+                                            shape = RoundedCornerShape(18.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        Bone(
+                                            width = (maxW - 42.dp) / 2,
+                                            height = 109.dp,
+                                            shape = RoundedCornerShape(18.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        HomeLayoutStyle.LIST_GRID,
+                        HomeLayoutStyle.SHORTCUTS_GRID -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Bone(width = 112.dp, height = 28.dp, shape = RoundedCornerShape(8.dp))
+                                    Bone(width = 44.dp, height = 44.dp, shape = CircleShape)
+                                }
+                                Bone(
+                                    width = maxW - 32.dp,
+                                    height = 240.dp,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                     }
                 }
 

@@ -152,10 +152,15 @@ fun HomeScreen(
                     },
                 ),
     ) {
+        val (homeLayoutStyle) = rememberEnumPreference(
+            key = HomeLayoutStyleKey,
+            defaultValue = HomeLayoutStyle.HERO_CARD,
+        )
         when (val state = screenState) {
             HomeScreenState.Loading -> {
                 HomeSkeleton(
                     lazyListState = lazyListState,
+                    homeLayoutStyle = homeLayoutStyle,
                 )
             }
 

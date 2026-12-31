@@ -921,6 +921,7 @@ private fun HeroCardQuickPicksSection(
                 latestVersionName = latestVersionName,
                 onOpenUpdatePrompt = onOpenUpdatePrompt,
                 onUpdateBadgePositioned = onUpdateBadgePositioned,
+                useLiquidGlass = true,
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
@@ -1005,10 +1006,11 @@ private fun HomeTopActionMenu(
     latestVersionName: () -> String,
     onOpenUpdatePrompt: () -> Unit,
     onUpdateBadgePositioned: (Offset) -> Unit,
+    useLiquidGlass: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val glassEffectConfig = LocalGlassEffectConfig.current
-    val isGlass = isGlassSupported()
+    val isGlass = useLiquidGlass && isGlassSupported()
     var isMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val pillShape = RoundedCornerShape(24.dp)
     val pillRimColor = Color.White.copy(alpha = 0.18f)
@@ -1203,6 +1205,7 @@ private fun CompactHomeHeader(
             latestVersionName = latestVersionName,
             onOpenUpdatePrompt = onOpenUpdatePrompt,
             onUpdateBadgePositioned = onUpdateBadgePositioned,
+            useLiquidGlass = false,
         )
     }
 }
