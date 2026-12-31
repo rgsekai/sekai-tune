@@ -16,6 +16,7 @@ import moe.rgsekai.sekaitune.constants.AppWrapperPreset
 object AppWrapperRegistry {
     val all: List<AppWrapperSkinSpec> = listOf(
         ModernWrapperSkin.spec,
+        BentoWrapperSkin.spec,
     )
 
     fun specFor(preset: AppWrapperPreset): AppWrapperSkinSpec =

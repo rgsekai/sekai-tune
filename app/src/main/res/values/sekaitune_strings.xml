@@ -1251,6 +1251,8 @@
     <string name="wrappers_style_section">Skins</string>
     <string name="wrapper_modern">Modern</string>
     <string name="wrapper_modern_desc">Current Sekai Tune visual style — clean cards, rounded pills, and adaptive surfaces</string>
+    <string name="wrapper_bento">Bento (Neobrutalism)</string>
+    <string name="wrapper_bento_desc">Bold ink outlines, hard offset shadows, and vibrant pop-pastel cards</string>
 </resources>
 
 
