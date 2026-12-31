@@ -152,7 +152,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.input.pointer.changedToUpOrCanceled
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -233,7 +232,6 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.random.Random
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -1782,7 +1780,7 @@ private fun SpiderWebQuickPicksSection(
 
             // Random organic spider-web geometry generated once per app launch
             val webLayout = remember(widthPx, heightPx, orderedItems.size) {
-                val rng = Random(SpiderWebSessionSeed)
+                val rng = kotlin.random.Random(SpiderWebSessionSeed)
                 val spokeCount = 9
                 val spokeBaseAngles = List(spokeCount) { i ->
                     (i * (360f / spokeCount)) + (rng.nextFloat() * 14f - 7f)
@@ -1867,7 +1865,7 @@ private fun SpiderWebQuickPicksSection(
 
             LaunchedEffect(nodes.size, spiderStartleNonce) {
                 if (nodes.size <= 1) return@LaunchedEffect
-                val rng = Random(System.currentTimeMillis() + spiderStartleNonce)
+                val rng = kotlin.random.Random(System.currentTimeMillis() + spiderStartleNonce)
                 while (true) {
                     val candidates = (1 until nodes.size).filter { it != spiderTargetIndex && it != grabbedIndex }
                     val nextIdx = candidates.randomOrNull(rng) ?: 1
@@ -1985,7 +1983,7 @@ private fun SpiderWebQuickPicksSection(
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 upPos = change.position
-                                if (change.changedToUpOrCanceled()) {
+                                if (!change.pressed) {
                                     change.consume()
                                     break
                                 }
