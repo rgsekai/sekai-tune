@@ -279,7 +279,7 @@ private fun HomeContent(
     onOpenUpdatePrompt: () -> Unit = {},
     onUpdateBadgePositioned: (androidx.compose.ui.geometry.Offset) -> Unit = {},
 ) {
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ExpressivePullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onAction(HomeAction.Refresh) },

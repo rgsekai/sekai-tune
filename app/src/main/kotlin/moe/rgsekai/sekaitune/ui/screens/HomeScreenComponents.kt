@@ -106,6 +106,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
@@ -503,11 +504,13 @@ private fun Modifier.heroPressBounce(
 }
 
 private const val HeroDim = 0.36f
-private fun heroScrimBlack(gradient: Float): Color =
-    Color.Black.copy(alpha = 1f - (1f - HeroDim) * (1f - gradient))
+private fun heroScrimColor(baseColor: Color, gradient: Float): Color =
+    baseColor.copy(alpha = 1f - (1f - HeroDim) * (1f - gradient))
 
 @Composable
 private fun HeroScrims(modifier: Modifier = Modifier) {
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val scrimBase = if (isDarkTheme) Color.Black else Color.White
     Box(
         modifier =
             modifier
@@ -519,9 +522,9 @@ private fun HeroScrims(modifier: Modifier = Modifier) {
                         Brush.verticalGradient(
                             0f to Color.Transparent,
                             bottomStart to Color.Transparent,
-                            bottomStart + 0.457f * (bottomEnd - bottomStart) to heroScrimBlack(0.50f),
-                            bottomEnd to heroScrimBlack(1f),
-                            1f to heroScrimBlack(1f),
+                            bottomStart + 0.457f * (bottomEnd - bottomStart) to heroScrimColor(scrimBase, 0.50f),
+                            bottomEnd to heroScrimColor(scrimBase, 1f),
+                            1f to heroScrimColor(scrimBase, 1f),
                             startY = 0f,
                             endY = size.height,
                         )
@@ -926,7 +929,7 @@ private fun HeroCardQuickPicksSection(
                                         letterSpacing = (-0.04).sp,
                                         lineHeight = 30.sp,
                                     ),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -941,7 +944,7 @@ private fun HeroCardQuickPicksSection(
                                             fontWeight = FontWeight.Medium,
                                             letterSpacing = (-0.02).sp,
                                         ),
-                                        color = Color.White.copy(alpha = 0.70f),
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.70f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -1057,9 +1060,12 @@ private fun HomeTopActionMenu(
 ) {
     val glassEffectConfig = LocalGlassEffectConfig.current
     val isGlass = useLiquidGlass && isGlassSupported()
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     var isMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val pillShape = RoundedCornerShape(24.dp)
-    val pillRimColor = Color.White.copy(alpha = 0.18f)
+    val pillBgColor = if (isDarkTheme) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.78f)
+    val pillRimColor = if (isDarkTheme) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f)
+    val pillIconTint = if (isDarkTheme) Color.White else Color.Black
 
     Row(
         modifier = modifier,
@@ -1082,7 +1088,7 @@ private fun HomeTopActionMenu(
                                     .liquidGlass(
                                         config = glassEffectConfig.copy(
                                             surfaceOpacity = 28f,
-                                            surfaceTintColor = Color.Black,
+                                            surfaceTintColor = if (isDarkTheme) Color.Black else Color.White,
                                         ),
                                         shape = CircleShape,
                                         applyEdgeEffects = true,
@@ -1090,7 +1096,7 @@ private fun HomeTopActionMenu(
                                     .border(BorderStroke(1.dp, pillRimColor), CircleShape)
                             } else {
                                 Modifier
-                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                    .background(pillBgColor, CircleShape)
                                     .border(BorderStroke(1.dp, pillRimColor), CircleShape)
                             },
                         )
@@ -1130,7 +1136,7 @@ private fun HomeTopActionMenu(
                                 .liquidGlass(
                                     config = glassEffectConfig.copy(
                                         surfaceOpacity = 28f,
-                                        surfaceTintColor = Color.Black,
+                                        surfaceTintColor = if (isDarkTheme) Color.Black else Color.White,
                                     ),
                                     shape = pillShape,
                                     applyEdgeEffects = true,
@@ -1138,7 +1144,7 @@ private fun HomeTopActionMenu(
                                 .border(BorderStroke(1.dp, pillRimColor), pillShape)
                         } else {
                             Modifier
-                                .background(Color.Black.copy(alpha = 0.45f), pillShape)
+                                .background(pillBgColor, pillShape)
                                 .border(BorderStroke(1.dp, pillRimColor), pillShape)
                         },
                     )
@@ -1153,7 +1159,7 @@ private fun HomeTopActionMenu(
                 Icon(
                     painter = painterResource(R.drawable.more_horiz),
                     contentDescription = "More options",
-                    tint = Color.White,
+                    tint = pillIconTint,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -1197,7 +1203,7 @@ private fun HomeTopActionMenu(
                             Icon(
                                 painter = painterResource(R.drawable.settings),
                                 contentDescription = stringResource(R.string.settings),
-                                tint = Color.White,
+                                tint = pillIconTint,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -1210,7 +1216,7 @@ private fun HomeTopActionMenu(
                         Icon(
                             painter = painterResource(R.drawable.shuffle),
                             contentDescription = stringResource(R.string.shuffle),
-                            tint = Color.White,
+                            tint = pillIconTint,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -1246,7 +1252,7 @@ private fun CompactHomeSectionContainer(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.5).sp,
                     ),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1509,8 +1515,8 @@ private fun BentoGridQuickPicksSection(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .clip(tileShape)
-                                .background(Color(0xFF1A1A1E))
-                                .border(1.dp, Color.White.copy(alpha = 0.10f), tileShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), tileShape)
                                 .combinedClickable(
                                     onClick = { handleHeroItemClick(item, itemActive, playerConnection) },
                                     onLongClick = { showHeroItemMenu(item, haptic, menuState, navController) },
@@ -1531,7 +1537,7 @@ private fun BentoGridQuickPicksSection(
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -1540,7 +1546,7 @@ private fun BentoGridQuickPicksSection(
                                     Text(
                                         text = item.artistNames,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.65f),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -1561,8 +1567,8 @@ private fun BentoGridQuickPicksSection(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(wideShape)
-                    .background(Color(0xFF1A1A1E))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), wideShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), wideShape)
                     .combinedClickable(
                         onClick = { handleHeroItemClick(wideItem, wideActive, playerConnection) },
                         onLongClick = { showHeroItemMenu(wideItem, haptic, menuState, navController) },
@@ -1583,7 +1589,7 @@ private fun BentoGridQuickPicksSection(
                     Text(
                         text = wideItem.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1592,7 +1598,7 @@ private fun BentoGridQuickPicksSection(
                         Text(
                             text = wideItem.artistNames,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.65f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1602,13 +1608,13 @@ private fun BentoGridQuickPicksSection(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f)),
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.play),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1746,8 +1752,8 @@ private fun HomeShortcutPill(
     Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(Color(0xFF1C1C20))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f), CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1756,13 +1762,13 @@ private fun HomeShortcutPill(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(16.dp),
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
     }
@@ -2242,6 +2248,10 @@ private fun SpiderWebQuickPicksSection(
                         }
                     },
             ) {
+                val isDarkWebTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val webInk = if (isDarkWebTheme) Color.White else Color.Black
+                val nodeBgColor = MaterialTheme.colorScheme.surfaceContainer
+
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val isPulled = pull != Offset.Zero
                     fun strandPath(from: Offset, to: Offset, segments: Int = 12): Path =
@@ -2260,7 +2270,7 @@ private fun SpiderWebQuickPicksSection(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = if (isOverCenterTarget) 0.20f else 0.09f),
+                                webInk.copy(alpha = if (isOverCenterTarget) 0.20f else 0.08f),
                                 Color.Transparent,
                             ),
                             center = displacedCenter,
@@ -2281,7 +2291,7 @@ private fun SpiderWebQuickPicksSection(
                         }
                         drawPath(
                             path = path,
-                            color = Color.White.copy(alpha = if (rIdx % 2 == 0) 0.20f else 0.12f),
+                            color = webInk.copy(alpha = if (rIdx % 2 == 0) 0.20f else 0.12f),
                             style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round),
                         )
                     }
@@ -2289,7 +2299,7 @@ private fun SpiderWebQuickPicksSection(
                     // Radial anchor spokes of the spider web
                     val spokeLen = half * 0.94f
                     val spokeStroke = 0.9.dp.toPx()
-                    val spokeColor = Color.White.copy(alpha = 0.14f)
+                    val spokeColor = webInk.copy(alpha = 0.14f)
                     spokeUnitVecs.forEach { vec ->
                         val outerEnd = center + vec * spokeLen
                         if (isPulled) {
@@ -2306,7 +2316,7 @@ private fun SpiderWebQuickPicksSection(
                     // Cross-strands between neighboring song nodes
                     connectionIndices.forEach { (aIdx, bIdx) ->
                         val highlighted = aIdx == grabbedIndex || bIdx == grabbedIndex || aIdx == 0 || bIdx == 0
-                        val color = Color.White.copy(alpha = if (highlighted) 0.34f else 0.14f)
+                        val color = webInk.copy(alpha = if (highlighted) 0.34f else 0.14f)
                         val width = (if (highlighted) 1.2f else 0.8f).dp.toPx()
                         val aBase = nodes[aIdx].base
                         val bBase = nodes[bIdx].base
@@ -2338,7 +2348,7 @@ private fun SpiderWebQuickPicksSection(
                             weavingIndex -> {
                                 val tip = start + (end - start) * weaveProgress.value
                                 drawLine(
-                                    color = Color.White.copy(alpha = 0.24f * refreshFade),
+                                    color = webInk.copy(alpha = 0.24f * refreshFade),
                                     start = start,
                                     end = tip,
                                     strokeWidth = 1.dp.toPx(),
@@ -2373,7 +2383,7 @@ private fun SpiderWebQuickPicksSection(
                                 val alpha = (1f - t).coerceIn(0f, 1f) * 0.24f * refreshFade
                                 drawPath(
                                     path = ropePath,
-                                    color = Color.White.copy(alpha = alpha),
+                                    color = webInk.copy(alpha = alpha),
                                     style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round),
                                 )
                             }
@@ -2386,7 +2396,7 @@ private fun SpiderWebQuickPicksSection(
                                 }
                                 drawPath(
                                     path = path,
-                                    color = Color.White.copy(alpha = (if (isGrabbed) 0.78f else 0.24f) * refreshFade),
+                                    color = webInk.copy(alpha = (if (isGrabbed) 0.78f else 0.24f) * refreshFade),
                                     style = Stroke(
                                         width = if (isGrabbed) 1.6.dp.toPx() else 1.dp.toPx(),
                                         cap = StrokeCap.Round,
@@ -2456,10 +2466,10 @@ private fun SpiderWebQuickPicksSection(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
-                                .background(Color(0xFF161618))
+                                .background(nodeBgColor)
                                 .border(
                                     width = if (isGrabbed || (isCenter && isOverCenterTarget)) 2.dp else 1.dp,
-                                    color = Color.White.copy(
+                                    color = webInk.copy(
                                         alpha = when {
                                             isGrabbed || (isCenter && isOverCenterTarget) -> 0.95f
                                             else -> 0.36f
@@ -2478,7 +2488,7 @@ private fun SpiderWebQuickPicksSection(
 
                         Text(
                             text = centerTitle,
-                            color = Color.White.copy(alpha = if (isCenter) 0.95f else 0.78f),
+                            color = webInk.copy(alpha = if (isCenter) 0.95f else 0.78f),
                             fontSize = if (isCenter) 10.sp else 9.sp,
                             fontWeight = if (isCenter) FontWeight.SemiBold else FontWeight.Normal,
                             textAlign = TextAlign.Center,

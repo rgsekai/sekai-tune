@@ -445,6 +445,28 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
+                id = "sub_dark_theme",
+                title = "Dark theme",
+                subtitle = "Switch between Light, Dark, or Follow system",
+                category = appearanceCategory,
+                iconRes = R.drawable.dark_mode,
+                route = "settings/appearance",
+                keywords = listOf("dark", "light", "theme", "system", "appearance"),
+            ),
+        )
+        add(
+            SettingsSearchEntry(
+                id = "sub_pure_black",
+                title = "Pure black",
+                subtitle = "Use pure AMOLED black background in dark theme",
+                category = appearanceCategory,
+                iconRes = R.drawable.contrast,
+                route = "settings/appearance",
+                keywords = listOf("pure black", "amoled", "oled", "dark"),
+            ),
+        )
+        add(
+            SettingsSearchEntry(
                 id = "sub_navbar_style",
                 title = "Navbar style",
                 subtitle = "Choose default, edge-to-edge, or translucent gradient navigation bar",

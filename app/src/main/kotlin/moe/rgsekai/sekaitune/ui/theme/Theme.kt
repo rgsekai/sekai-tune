@@ -95,8 +95,8 @@ data class ThemeSeedPalette(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SekaiTuneTheme(
-    darkTheme: Boolean = true,
-    pureBlack: Boolean = true,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
     seedPalette: ThemeSeedPalette? = null,
     disableAnimations: Boolean = false,

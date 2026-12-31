@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,6 +82,7 @@ import moe.rgsekai.sekaitune.constants.BouncyOverscrollKey
 import moe.rgsekai.sekaitune.constants.CropThumbnailToSquareKey
 import moe.rgsekai.sekaitune.constants.CustomFontNameKey
 import moe.rgsekai.sekaitune.constants.CustomFontUriKey
+import moe.rgsekai.sekaitune.constants.DarkModeKey
 import moe.rgsekai.sekaitune.constants.FontPreferenceKey
 import moe.rgsekai.sekaitune.constants.GridItemSize
 import moe.rgsekai.sekaitune.constants.GridItemsSizeKey
@@ -90,6 +92,7 @@ import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyle
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyleKey
 import moe.rgsekai.sekaitune.constants.NavbarStyle
 import moe.rgsekai.sekaitune.constants.NavbarStyleKey
+import moe.rgsekai.sekaitune.constants.PureBlackKey
 import moe.rgsekai.sekaitune.constants.ThemeBackdropMode
 import moe.rgsekai.sekaitune.constants.ThemeBackdropModeKey
 import moe.rgsekai.sekaitune.constants.ThemeBackdropBlurEnabledKey
@@ -117,6 +120,20 @@ import moe.rgsekai.sekaitune.utils.rememberPreference
 @Composable
 fun AppearanceSettings(navController: NavController) {
     val context = LocalContext.current
+    val (darkMode, onDarkModeChange) =
+        rememberEnumPreference(
+            DarkModeKey,
+            defaultValue = DarkMode.AUTO,
+        )
+    val (pureBlack, onPureBlackChange) =
+        rememberPreference(
+            PureBlackKey,
+            defaultValue = true,
+        )
+    val isSystemInDark = isSystemInDarkTheme()
+    val useDarkTheme = remember(darkMode, isSystemInDark) {
+        if (darkMode == DarkMode.AUTO) isSystemInDark else darkMode == DarkMode.ON
+    }
     val (showOneLineLyrics, onShowOneLineLyricsChange) =
         rememberPreference(
             ShowOneLineLyricsKey,
@@ -276,6 +293,31 @@ fun AppearanceSettings(navController: NavController) {
                 .verticalScroll(rememberScrollState()),
         ) {
             PreferenceGroup(title = stringResource(R.string.theme)) {
+                item {
+                    EnumListPreference(
+                        title = { Text(stringResource(R.string.dark_theme)) },
+                        icon = { Icon(painterResource(R.drawable.dark_mode), null) },
+                        selectedValue = darkMode,
+                        onValueSelected = onDarkModeChange,
+                        valueText = {
+                            when (it) {
+                                DarkMode.ON -> stringResource(R.string.dark_theme_on)
+                                DarkMode.OFF -> stringResource(R.string.dark_theme_off)
+                                DarkMode.AUTO -> stringResource(R.string.dark_theme_follow_system)
+                            }
+                        },
+                    )
+                }
+
+                item(visible = useDarkTheme) {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.pure_black)) },
+                        icon = { Icon(painterResource(R.drawable.contrast), null) },
+                        checked = pureBlack,
+                        onCheckedChange = onPureBlackChange,
+                    )
+                }
+
                 item {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.liquid_glass)) },

@@ -225,6 +225,7 @@ import moe.rgsekai.sekaitune.constants.AmbientArtScaleKey
 import moe.rgsekai.sekaitune.constants.AppLanguageKey
 import moe.rgsekai.sekaitune.constants.CustomFontUriKey
 import moe.rgsekai.sekaitune.constants.DarkModeKey
+import moe.rgsekai.sekaitune.constants.DarkModeKey
 import moe.rgsekai.sekaitune.constants.DefaultOpenTabKey
 import moe.rgsekai.sekaitune.constants.DisableScreenshotKey
 import moe.rgsekai.sekaitune.constants.EnableHapticFeedbackKey
@@ -259,6 +260,7 @@ import moe.rgsekai.sekaitune.constants.OnboardingCompletedKey
 import moe.rgsekai.sekaitune.constants.PauseSearchHistoryKey
 import moe.rgsekai.sekaitune.constants.PlayerBackgroundStyle
 import moe.rgsekai.sekaitune.constants.PlayerBackgroundStyleKey
+import moe.rgsekai.sekaitune.constants.PureBlackKey
 import moe.rgsekai.sekaitune.constants.RemindAfterKey
 import moe.rgsekai.sekaitune.constants.SYSTEM_DEFAULT
 import moe.rgsekai.sekaitune.constants.SearchSource
@@ -338,6 +340,7 @@ import moe.rgsekai.sekaitune.ui.screens.search.OnlineSearchResultRoutePrefix
 import moe.rgsekai.sekaitune.ui.screens.search.OnlineSearchScreen
 import moe.rgsekai.sekaitune.ui.screens.search.decodeOnlineSearchQuery
 import moe.rgsekai.sekaitune.ui.screens.search.onlineSearchResultRoute
+import moe.rgsekai.sekaitune.ui.screens.settings.DarkMode
 import moe.rgsekai.sekaitune.ui.screens.settings.DarkMode
 import moe.rgsekai.sekaitune.ui.screens.settings.NavigationTab
 import moe.rgsekai.sekaitune.ui.theme.SekaiTuneTheme
@@ -772,8 +775,13 @@ class MainActivity : ComponentActivity() {
             val fontPreference by rememberEnumPreference(FontPreferenceKey, defaultValue = AppFontPreference.DEFAULT)
             val customFontUri by rememberPreference(CustomFontUriKey, defaultValue = "")
             val legacyUseSystemFont by rememberPreference(UseSystemFontKey, defaultValue = false)
-            val useDarkTheme = true
-            val pureBlack = true
+            val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+            val isSystemInDarkTheme = isSystemInDarkTheme()
+            val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
+                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+            }
+            val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = true)
+            val pureBlack = pureBlackEnabled && useDarkTheme
 
 
 
