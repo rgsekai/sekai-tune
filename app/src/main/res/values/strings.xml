@@ -32,6 +32,12 @@
     <string name="sort_old_to_new">Old to new</string>
     <string name="reset_filters">Reset filters</string>
     <string name="every_artist">Every artist</string>
+    <string name="filter_and_sort">Filter &amp; Sort</string>
+    <string name="notify_followed_releases">Notify on new releases</string>
+    <string name="notify_followed_releases_desc">Send a notification when followed artists drop a new song or album</string>
+    <string name="followed_release_channel_name">Followed artist releases</string>
+    <string name="followed_release_channel_desc">Notifications when followed artists release new music</string>
+    <string name="followed_release_notification_title">New release from %1$s</string>
     <string name="integration">Integration</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>

@@ -2820,6 +2820,17 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
+        if (intent.action == ACTION_OPEN_ALBUM) {
+            val albumId =
+                intent.getStringExtra(EXTRA_ALBUM_ID)?.takeIf { it.isNotBlank() }
+                    ?: intent.data?.takeIf { it.scheme == "sekaitune" && it.host == "album" }?.lastPathSegment
+            if (!albumId.isNullOrBlank()) {
+                navController.navigate("album/$albumId") {
+                    launchSingleTop = true
+                }
+            }
+            return
+        }
         if (intent.action == "android.media.action.MEDIA_PLAY_FROM_SEARCH") {
             val query =
                 (
@@ -3214,6 +3225,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SEARCH = "moe.rgsekai.sekaitune.action.SEARCH"
         const val ACTION_LIBRARY = "moe.rgsekai.sekaitune.action.LIBRARY"
         const val ACTION_NEW_RELEASES = "moe.rgsekai.sekaitune.action.NEW_RELEASES"
+        const val ACTION_OPEN_ALBUM = "moe.rgsekai.sekaitune.action.OPEN_ALBUM"
+        const val EXTRA_ALBUM_ID = "extra_album_id"
     }
 }
 

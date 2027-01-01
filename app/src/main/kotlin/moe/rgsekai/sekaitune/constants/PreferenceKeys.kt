@@ -1048,5 +1048,9 @@ val AutoBackupIntervalDaysKey = intPreferencesKey("auto_backup_interval_days")
 val AutoBackupOverwriteKey = booleanPreferencesKey("auto_backup_overwrite")
 val AutoBackupLastTimestampKey = longPreferencesKey("auto_backup_last_timestamp")
 
+// Followed Artist Release Notifications
+val NotifyFollowedReleasesKey = booleanPreferencesKey("notify_followed_releases")
+val KnownFollowedReleaseIdsKey = stringSetPreferencesKey("known_followed_release_ids")
+
 
 

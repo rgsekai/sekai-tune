@@ -134,6 +134,7 @@ class App :
         moe.rgsekai.sekaitune.canvas.AndroidPersistentTokenStore.initialize(this)
         moe.rgsekai.sekaitune.playback.stream.PersistentVideoClientCache.initialize(this)
         moe.rgsekai.sekaitune.buddy.BuddyNotificationManager.createNotificationChannel(this)
+        moe.rgsekai.sekaitune.utils.FollowedReleaseNotificationManager.createNotificationChannel(this)
         runCatching { moe.rgsekai.sekaitune.playback.sources.webdav.WebDavCredentialStore(this).refreshAuth() }
 
         PaxsenixLyrics.setUserAgent("SekaiTune", BuildConfig.VERSION_NAME)
@@ -173,6 +174,14 @@ class App :
             launch {
                 runCatching {
                     moe.rgsekai.sekaitune.backup.AutoBackupScheduler.syncFromPreferences(this@App)
+                }
+            }
+            launch {
+                runCatching {
+                    val notifyEnabled = dataStore.data.first()[moe.rgsekai.sekaitune.constants.NotifyFollowedReleasesKey] ?: false
+                    if (notifyEnabled) {
+                        moe.rgsekai.sekaitune.utils.FollowedReleaseNotificationManager.schedulePeriodicCheck(this@App)
+                    }
                 }
             }
             launch {
