@@ -26,6 +26,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -526,7 +527,7 @@ fun PhonographPlayerContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Dual Glowing Vacuum Tubes
+                // 5 Beat-Synced Glowing Vacuum Tubes
                 Box(
                     modifier = Modifier
                         .weight(1.25f)
@@ -537,36 +538,39 @@ fun PhonographPlayerContent(
                         .padding(6.dp),
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val glowAlpha = activeLevel * (0.65f + 0.25f * sin(tubePulse * 1.5f))
-                        val tubeCenters = listOf(size.width * 0.34f, size.width * 0.66f)
-                        tubeCenters.forEach { tx ->
+                        val tubeFractions = listOf(0.14f, 0.32f, 0.50f, 0.68f, 0.86f)
+                        tubeFractions.forEachIndexed { idx, xFrac ->
+                            val tx = size.width * xFrac
                             val ty = size.height * 0.5f
+                            val beatWave = 0.32f + 0.68f * kotlin.math.abs(sin(tubePulse * 2.5f + idx * 0.9f))
+                            val tubeGlow = (activeLevel * beatWave).coerceIn(0f, 1f)
                             // Warm filament aura
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        TubeAmber.copy(alpha = glowAlpha),
+                                        TubeAmber.copy(alpha = tubeGlow * 0.9f),
                                         Color.Transparent,
                                     ),
                                     center = Offset(tx, ty),
-                                    radius = 28.dp.toPx(),
+                                    radius = 20.dp.toPx(),
                                 ),
-                                radius = 28.dp.toPx(),
+                                radius = 20.dp.toPx(),
                                 center = Offset(tx, ty),
                             )
                             // Glass tube envelope
                             drawRoundRect(
-                                color = Color.White.copy(alpha = 0.14f),
-                                topLeft = Offset(tx - 10.dp.toPx(), 4.dp.toPx()),
-                                size = Size(20.dp.toPx(), size.height - 8.dp.toPx()),
-                                cornerRadius = CornerRadius(8.dp.toPx()),
-                                style = Stroke(width = 1.2.dp.toPx()),
+                                color = Color.White.copy(alpha = 0.16f),
+                                topLeft = Offset(tx - 8.dp.toPx(), 4.dp.toPx()),
+                                size = Size(16.dp.toPx(), size.height - 8.dp.toPx()),
+                                cornerRadius = CornerRadius(7.dp.toPx()),
+                                style = Stroke(width = 1.1.dp.toPx()),
                             )
-                            // Glowing filament core
+                            // Glowing filament core scaled with beat
+                            val filamentHalf = (size.height * (0.14f + 0.18f * tubeGlow))
                             drawLine(
-                                color = TubeAmber.copy(alpha = (0.35f + glowAlpha).coerceIn(0f, 1f)),
-                                start = Offset(tx, size.height * 0.28f),
-                                end = Offset(tx, size.height * 0.75f),
+                                color = TubeAmber.copy(alpha = (0.28f + tubeGlow * 0.72f).coerceIn(0f, 1f)),
+                                start = Offset(tx, ty - filamentHalf),
+                                end = Offset(tx, ty + filamentHalf),
                                 strokeWidth = 3.dp.toPx(),
                                 cap = StrokeCap.Round,
                             )
@@ -661,95 +665,138 @@ fun PhonographPlayerContent(
                 BrassTimePlate(text = formatPhonographTime(rem))
             }
 
-            // 6. Tactile Brass Transport + Rotary Volume Knob + Bottom Actions
+            // 6. Tactile Brass Transport + Bottom Action Strip (shifted left) + Right Vertical Brass Volume Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Left: Replay + Mono/Stereo
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    BrassSmallSwitch(
-                        label = "REPLAY",
-                        active = false,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onReplayClick()
-                        },
-                    )
-                    BrassSmallSwitch(
-                        label = if (monoMode) "MONO" else "STEREO",
-                        active = monoMode,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            monoMode = !monoMode
-                        },
-                    )
-                }
-
-                // Center: PREV | PLAY/STOP | NEXT
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    BrassTransportButton(
-                        iconRes = R.drawable.skip_previous,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPreviousClick()
-                        },
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .shadow(8.dp, CircleShape, clip = false)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(Color(0xFF4D3423), Color(0xFF23150D)),
-                                ),
-                            )
-                            .border(3.dp, BrassMid, CircleShape)
-                            .clickable {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onPlayPauseClick()
-                            },
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                painter = painterResource(
-                                    if (data.isPlaying) R.drawable.pause else R.drawable.play,
-                                ),
-                                contentDescription = if (data.isPlaying) "Pause" else "Play",
-                                tint = BrassBright,
-                                modifier = Modifier.size(22.dp),
+                        // Left: Replay + Mono/Stereo
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            BrassSmallSwitch(
+                                label = "REPLAY",
+                                active = false,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onReplayClick()
+                                },
                             )
-                            Text(
-                                text = if (data.isPlaying) "PAUSE" else "PLAY",
-                                color = BrassBright,
-                                fontSize = 7.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Serif,
+                            BrassSmallSwitch(
+                                label = if (monoMode) "MONO" else "STEREO",
+                                active = monoMode,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    monoMode = !monoMode
+                                },
+                            )
+                        }
+
+                        // Center: PREV | PLAY/STOP | NEXT
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            BrassTransportButton(
+                                iconRes = R.drawable.skip_previous,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onPreviousClick()
+                                },
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .size(62.dp)
+                                    .shadow(8.dp, CircleShape, clip = false)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            colors = listOf(Color(0xFF4D3423), Color(0xFF23150D)),
+                                        ),
+                                    )
+                                    .border(3.dp, BrassMid, CircleShape)
+                                    .clickable {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onPlayPauseClick()
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (data.isPlaying) R.drawable.pause else R.drawable.play,
+                                        ),
+                                        contentDescription = if (data.isPlaying) "Pause" else "Play",
+                                        tint = BrassBright,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                    Text(
+                                        text = if (data.isPlaying) "PAUSE" else "PLAY",
+                                        color = BrassBright,
+                                        fontSize = 7.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Serif,
+                                    )
+                                }
+                            }
+
+                            BrassTransportButton(
+                                iconRes = R.drawable.skip_next,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onNextClick()
+                                },
                             )
                         }
                     }
 
-                    BrassTransportButton(
-                        iconRes = R.drawable.skip_next,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onNextClick()
-                        },
-                    )
+                    // Bottom Brass Quick Action Strip shifted slightly left alongside vertical volume bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BrassFooterAction(
+                            iconRes = R.drawable.queue_music,
+                            label = "QUEUE",
+                            active = false,
+                            onClick = onOpenQueue,
+                        )
+                        BrassFooterAction(
+                            iconRes = R.drawable.favorite,
+                            label = "FAVORITES",
+                            active = data.isLiked,
+                            onClick = onLikeClick,
+                        )
+                        BrassFooterAction(
+                            iconRes = R.drawable.equalizer,
+                            label = "EQUALIZER",
+                            active = hornFilterOn,
+                            onClick = onOpenEqualizer,
+                        )
+                        BrassFooterAction(
+                            iconRes = R.drawable.lyrics,
+                            label = "LYRICS",
+                            active = lyricsOpen,
+                            onClick = onToggleLyrics,
+                        )
+                    }
                 }
 
-                // Right: Rotary Volume Dial
-                BrassRotaryKnob(
+                // Right: Vertical Brass Volume Bar
+                BrassVerticalVolumeBar(
                     value = volumeFraction,
                     onValueChange = { frac ->
                         volumeFraction = frac
@@ -758,38 +805,6 @@ fun PhonographPlayerContent(
                             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                         }
                     },
-                )
-            }
-
-            // 7. Bottom Brass Quick Action Strip
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BrassFooterAction(
-                    iconRes = R.drawable.queue_music,
-                    label = "QUEUE",
-                    active = false,
-                    onClick = onOpenQueue,
-                )
-                BrassFooterAction(
-                    iconRes = R.drawable.favorite,
-                    label = "FAVORITES",
-                    active = data.isLiked,
-                    onClick = onLikeClick,
-                )
-                BrassFooterAction(
-                    iconRes = R.drawable.equalizer,
-                    label = "EQUALIZER",
-                    active = hornFilterOn,
-                    onClick = onOpenEqualizer,
-                )
-                BrassFooterAction(
-                    iconRes = R.drawable.lyrics,
-                    label = "LYRICS",
-                    active = lyricsOpen,
-                    onClick = onToggleLyrics,
                 )
             }
         }
@@ -879,55 +894,75 @@ private fun BrassSmallSwitch(label: String, active: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun BrassRotaryKnob(
+private fun BrassVerticalVolumeBar(
     value: Float,
     onValueChange: (Float) -> Unit,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
+    val clamped = value.coerceIn(0f, 1f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        BoxWithConstraints(
             modifier = Modifier
-                .size(46.dp)
+                .width(34.dp)
+                .height(112.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF1A110B))
+                .border(1.5.dp, BrassMid, RoundedCornerShape(8.dp))
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
-                        val dx = offset.x - size.width / 2f
-                        val dy = offset.y - size.height / 2f
-                        val angle = atan2(dy, dx) * 180f / PI.toFloat()
-                        val norm = ((angle + 225f) % 360f / 270f).coerceIn(0f, 1f)
-                        onValueChange(norm)
+                        val frac = (1f - offset.y / size.height.toFloat()).coerceIn(0f, 1f)
+                        onValueChange(frac)
                     }
                 }
                 .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, dragAmount ->
+                    detectVerticalDragGestures { change, _ ->
                         change.consume()
-                        onValueChange((value + dragAmount / 140f).coerceIn(0f, 1f))
+                        val frac = (1f - change.position.y / size.height.toFloat()).coerceIn(0f, 1f)
+                        onValueChange(frac)
                     }
                 },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.BottomCenter,
         ) {
+            // Brass fill + tick marks
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val c = Offset(size.width / 2f, size.height / 2f)
-                val r = size.minDimension / 2f
-                drawCircle(
-                    brush = Brush.radialGradient(listOf(BrassBright, BrassDark)),
-                    radius = r * 0.86f,
-                    center = c,
-                )
-                drawCircle(
-                    color = WalnutDark,
-                    radius = r * 0.86f,
-                    center = c,
-                    style = Stroke(width = 1.5.dp.toPx()),
-                )
-                val deg = -225f + value * 270f
-                val rad = deg * PI.toFloat() / 180f
-                drawLine(
-                    color = WalnutDark,
-                    start = c,
-                    end = c + Offset(cos(rad), sin(rad)) * (r * 0.65f),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
+                val fillH = size.height * clamped
+                if (fillH > 0f) {
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            0f to BrassBright,
+                            1f to BrassDark,
+                        ),
+                        topLeft = Offset(3.dp.toPx(), size.height - fillH),
+                        size = Size(size.width - 6.dp.toPx(), fillH),
+                        cornerRadius = CornerRadius(4.dp.toPx()),
+                    )
+                }
+                for (t in 1..4) {
+                    val ty = size.height * (t / 5f)
+                    drawLine(
+                        color = BrassBright.copy(alpha = 0.35f),
+                        start = Offset(4.dp.toPx(), ty),
+                        end = Offset(size.width - 4.dp.toPx(), ty),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
             }
+            // Brass thumb bar
+            val thumbH = 12.dp
+            val travel = (maxHeight - thumbH - 4.dp).coerceAtLeast(0.dp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = -(travel * clamped) - 2.dp)
+                    .width(26.dp)
+                    .height(thumbH)
+                    .shadow(3.dp, RoundedCornerShape(3.dp), clip = false)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Brush.verticalGradient(0f to ParchmentTop, 1f to BrassMid))
+                    .border(1.dp, WalnutDark, RoundedCornerShape(3.dp)),
+            )
         }
         Text(
             text = "VOL",
