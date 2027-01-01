@@ -24,7 +24,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -521,151 +521,25 @@ fun PhonographPlayerContent(
                 }
             }
 
-            // 4. Vacuum Tube Bay + Brass Analog VU Meter
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // 5 Beat-Synced Glowing Vacuum Tubes
-                Box(
-                    modifier = Modifier
-                        .weight(1.25f)
-                        .height(64.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF1A110B))
-                        .border(2.dp, BrassMid, RoundedCornerShape(10.dp))
-                        .padding(6.dp),
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val tubeFractions = listOf(0.14f, 0.32f, 0.50f, 0.68f, 0.86f)
-                        tubeFractions.forEachIndexed { idx, xFrac ->
-                            val tx = size.width * xFrac
-                            val ty = size.height * 0.5f
-                            val beatWave = 0.32f + 0.68f * kotlin.math.abs(sin(tubePulse * 2.5f + idx * 0.9f))
-                            val tubeGlow = (activeLevel * beatWave).coerceIn(0f, 1f)
-                            // Warm filament aura
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        TubeAmber.copy(alpha = tubeGlow * 0.9f),
-                                        Color.Transparent,
-                                    ),
-                                    center = Offset(tx, ty),
-                                    radius = 20.dp.toPx(),
-                                ),
-                                radius = 20.dp.toPx(),
-                                center = Offset(tx, ty),
-                            )
-                            // Glass tube envelope
-                            drawRoundRect(
-                                color = Color.White.copy(alpha = 0.16f),
-                                topLeft = Offset(tx - 8.dp.toPx(), 4.dp.toPx()),
-                                size = Size(16.dp.toPx(), size.height - 8.dp.toPx()),
-                                cornerRadius = CornerRadius(7.dp.toPx()),
-                                style = Stroke(width = 1.1.dp.toPx()),
-                            )
-                            // Glowing filament core scaled with beat
-                            val filamentHalf = (size.height * (0.14f + 0.18f * tubeGlow))
-                            drawLine(
-                                color = TubeAmber.copy(alpha = (0.28f + tubeGlow * 0.72f).coerceIn(0f, 1f)),
-                                start = Offset(tx, ty - filamentHalf),
-                                end = Offset(tx, ty + filamentHalf),
-                                strokeWidth = 3.dp.toPx(),
-                                cap = StrokeCap.Round,
-                            )
-                        }
+            // 4. Large Vintage Brass Chronometer / Speedometer Progress Gauge (interactive drag-to-seek + haptics)
+            PhonographProgressDial(
+                progressFraction = progressFraction,
+                progressMs = data.progressMs,
+                durationMs = data.durationMs,
+                activeLevel = activeLevel,
+                pulsePhase = tubePulse,
+                onSeekFraction = { frac ->
+                    if (data.durationMs > 0L) {
+                        onSliderValueChange((frac * data.durationMs).toLong())
                     }
-                }
+                },
+                onSeekFinished = onSliderValueChangeFinished,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(148.dp),
+            )
 
-                // Brass Circular VU Meter
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(ParchmentTop)
-                        .border(3.dp, BrassMid, CircleShape),
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val pivot = Offset(size.width / 2f, size.height * 0.78f)
-                        val r = size.minDimension * 0.42f
-                        val deflect = activeLevel * (0.46f + 0.34f * sin(tubePulse * 2.4f)).coerceIn(0f, 1f)
-                        val deg = -132f + 84f * deflect.coerceIn(0.05f, 0.96f)
-                        val rad = deg * PI.toFloat() / 180f
-                        drawLine(
-                            color = Color(0xFFA6261E),
-                            start = pivot,
-                            end = pivot + Offset(cos(rad), sin(rad)) * r,
-                            strokeWidth = 1.8.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                        drawCircle(color = WalnutDark, radius = 3.dp.toPx(), center = pivot)
-                    }
-                }
-            }
-
-            // 5. Brass Scrubber Rail + Elapsed / Remaining
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                BrassTimePlate(text = formatPhonographTime(data.progressMs))
-
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(26.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures { offset ->
-                                val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
-                                if (data.durationMs > 0L) {
-                                    onSliderValueChange((frac * data.durationMs).toLong())
-                                    onSliderValueChangeFinished()
-                                }
-                            }
-                        }
-                        .pointerInput(Unit) {
-                            detectHorizontalDragGestures(
-                                onHorizontalDrag = { change, _ ->
-                                    change.consume()
-                                    val frac = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
-                                    if (data.durationMs > 0L) {
-                                        onSliderValueChange((frac * data.durationMs).toLong())
-                                    }
-                                },
-                                onDragEnd = onSliderValueChangeFinished,
-                                onDragCancel = onSliderValueChangeFinished,
-                            )
-                        },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(Color(0xFF1E1109))
-                            .border(1.dp, BrassDark, RoundedCornerShape(3.dp)),
-                    )
-                    val thumbW = 14.dp
-                    val travel = (maxWidth - thumbW).coerceAtLeast(0.dp)
-                    Box(
-                        modifier = Modifier
-                            .offset(x = travel * progressFraction)
-                            .width(thumbW)
-                            .height(20.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Brush.verticalGradient(0f to BrassBright, 1f to BrassDark))
-                            .border(1.dp, WalnutDark, RoundedCornerShape(4.dp)),
-                    )
-                }
-
-                val rem = (data.durationMs - data.progressMs).coerceAtLeast(0L)
-                BrassTimePlate(text = formatPhonographTime(rem))
-            }
-
-            // 6. Tactile Brass Transport + Bottom Action Strip (shifted left) + Right Vertical Brass Volume Bar
+            // 5. Tactile Brass Transport (centered) + Bottom Action Strip + Right Vertical Brass Volume Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -675,13 +549,12 @@ fun PhonographPlayerContent(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // Left: Replay + Mono/Stereo
                         Column(
+                            modifier = Modifier.align(Alignment.CenterStart),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -703,8 +576,11 @@ fun PhonographPlayerContent(
                             )
                         }
 
-                        // Center: PREV | PLAY/STOP | NEXT
+                        // Aligned Center: PREV | PLAY/PAUSE | NEXT
                         Row(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(start = 42.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -807,6 +683,189 @@ fun PhonographPlayerContent(
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PhonographProgressDial(
+    progressFraction: Float,
+    progressMs: Long,
+    durationMs: Long,
+    activeLevel: Float,
+    pulsePhase: Float,
+    onSeekFraction: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    var lastTickStep by remember { mutableIntStateOf(-1) }
+    val clamped = progressFraction.coerceIn(0f, 1f)
+    val remainingMs = (durationMs - progressMs).coerceAtLeast(0L)
+
+    fun angleToFraction(touch: Offset, width: Float, height: Float): Float {
+        val center = Offset(width / 2f, height * 0.54f)
+        val deg = atan2(touch.y - center.y, touch.x - center.x) * 180f / PI.toFloat()
+        // Sweep starts at 135 deg (bottom-left) clockwise 270 deg to 45 deg (bottom-right)
+        var rel = (deg - 135f) % 360f
+        if (rel < 0f) rel += 360f
+        return when {
+            rel <= 270f -> (rel / 270f).coerceIn(0f, 1f)
+            rel < 315f -> 1f
+            else -> 0f
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF1A100A).copy(alpha = 0.72f))
+            .border(1.5.dp, BrassDark, RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        // Large Brass Chronometer Gauge
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .align(Alignment.Center)
+                .pointerInput(durationMs) {
+                    detectTapGestures { offset ->
+                        val frac = angleToFraction(offset, size.width.toFloat(), size.height.toFloat())
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSeekFraction(frac)
+                        onSeekFinished()
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectDragGestures(
+                        onDragStart = {
+                            lastTickStep = (clamped * 20f).toInt()
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            val frac = angleToFraction(change.position, size.width.toFloat(), size.height.toFloat())
+                            val step = (frac * 20f).toInt()
+                            if (step != lastTickStep) {
+                                lastTickStep = step
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onSeekFraction(frac)
+                        },
+                        onDragEnd = {
+                            lastTickStep = -1
+                            onSeekFinished()
+                        },
+                        onDragCancel = {
+                            lastTickStep = -1
+                            onSeekFinished()
+                        },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = Offset(size.width / 2f, size.height * 0.54f)
+                val r = size.minDimension * 0.45f
+                val glowAlpha = activeLevel * (0.14f + 0.08f * sin(pulsePhase * 2.2f))
+
+                // Outer brass bezel & parchment dial
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(BrassBright, BrassDark)),
+                    radius = r + 5.dp.toPx(),
+                    center = center,
+                )
+                drawCircle(
+                    brush = Brush.verticalGradient(listOf(ParchmentTop, ParchmentBottom)),
+                    radius = r,
+                    center = center,
+                )
+                if (glowAlpha > 0f) {
+                    drawCircle(
+                        color = TubeAmber.copy(alpha = glowAlpha),
+                        radius = r * 0.86f,
+                        center = center,
+                    )
+                }
+
+                // Track arc (135 deg -> +270 deg)
+                val arcRadius = r * 0.78f
+                val arcTopLeft = center - Offset(arcRadius, arcRadius)
+                val arcSize = Size(arcRadius * 2f, arcRadius * 2f)
+                drawArc(
+                    color = WalnutDark.copy(alpha = 0.20f),
+                    startAngle = 135f,
+                    sweepAngle = 270f,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = Color(0xFFB33A1E),
+                    startAngle = 135f,
+                    sweepAngle = 270f * clamped,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                )
+
+                // Clock/speedometer ticks (24 ticks)
+                for (i in 0..24) {
+                    val deg = 135f + (270f * i / 24f)
+                    val rad = deg * PI.toFloat() / 180f
+                    val isMajor = i % 4 == 0
+                    val inner = r * (if (isMajor) 0.56f else 0.64f)
+                    val outer = r * 0.71f
+                    drawLine(
+                        color = WalnutDark.copy(alpha = if (isMajor) 0.88f else 0.45f),
+                        start = center + Offset(cos(rad), sin(rad)) * inner,
+                        end = center + Offset(cos(rad), sin(rad)) * outer,
+                        strokeWidth = if (isMajor) 1.6.dp.toPx() else 0.9.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+
+                // Sweeping needle + drag bead
+                val needleDeg = 135f + 270f * clamped
+                val needleRad = needleDeg * PI.toFloat() / 180f
+                val tip = center + Offset(cos(needleRad), sin(needleRad)) * (r * 0.68f)
+                val beadPos = center + Offset(cos(needleRad), sin(needleRad)) * arcRadius
+
+                drawLine(
+                    color = Color(0xFF9E2A1C),
+                    start = center,
+                    end = tip,
+                    strokeWidth = 2.2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(color = BrassDark, radius = 5.dp.toPx(), center = center)
+                drawCircle(color = BrassBright, radius = 2.5.dp.toPx(), center = center)
+
+                // Brass drag bead on arc
+                drawCircle(color = WalnutDark, radius = 4.5.dp.toPx(), center = beadPos)
+                drawCircle(color = BrassBright, radius = 3.dp.toPx(), center = beadPos)
+            }
+
+            Text(
+                text = "TIME",
+                color = WalnutMid,
+                fontSize = 7.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp),
+            )
+        }
+
+        // Elapsed & Remaining Brass Plates flanking the bottom corners
+        Box(modifier = Modifier.align(Alignment.BottomStart)) {
+            BrassTimePlate(text = formatPhonographTime(progressMs))
+        }
+        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+            BrassTimePlate(text = "-${formatPhonographTime(remainingMs)}")
         }
     }
 }
