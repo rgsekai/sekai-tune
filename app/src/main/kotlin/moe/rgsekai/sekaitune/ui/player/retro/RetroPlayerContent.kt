@@ -27,13 +27,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -95,7 +97,11 @@ fun RetroPlayerContent(
     onMenuClick: () -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
-    val systemInsets = WindowInsets.systemBars.asPaddingValues()
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val safeTopPadding = if (isPreview) 8.dp else maxOf(statusTop, cutoutTop, 28.dp) + 8.dp
+    val safeBottomPadding = if (isPreview) 8.dp else navBottom + 8.dp
 
     val infiniteTransition = rememberInfiniteTransition(label = "retroOsEq")
     val eqPhase by infiniteTransition.animateFloat(
@@ -124,8 +130,8 @@ fun RetroPlayerContent(
             .fillMaxSize()
             .background(OsTeal)
             .padding(
-                top = if (isPreview) 8.dp else systemInsets.calculateTopPadding() + 8.dp,
-                bottom = if (isPreview) 8.dp else systemInsets.calculateBottomPadding() + 8.dp,
+                top = safeTopPadding,
+                bottom = safeBottomPadding,
                 start = 12.dp,
                 end = 12.dp,
             ),

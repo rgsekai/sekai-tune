@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -88,7 +90,11 @@ fun BentoPlayerContent(
 ) {
     val isDark = isSystemInDarkTheme()
     val haptics = LocalHapticFeedback.current
-    val systemInsets = WindowInsets.systemBars.asPaddingValues()
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val safeTopPadding = if (isPreview) 10.dp else maxOf(statusTop, cutoutTop, 28.dp) + 8.dp
+    val safeBottomPadding = if (isPreview) 10.dp else navBottom + 10.dp
 
     val bg = if (isDark) BentoDarkBg else BentoLightBg
     val cardSurface = if (isDark) Color(0xFF211E2D) else Color.White
@@ -118,8 +124,8 @@ fun BentoPlayerContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    top = if (isPreview) 10.dp else systemInsets.calculateTopPadding() + 8.dp,
-                    bottom = if (isPreview) 10.dp else systemInsets.calculateBottomPadding() + 10.dp,
+                    top = safeTopPadding,
+                    bottom = safeBottomPadding,
                     start = 18.dp,
                     end = 18.dp,
                 ),
