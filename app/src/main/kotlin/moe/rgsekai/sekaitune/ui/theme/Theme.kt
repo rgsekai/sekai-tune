@@ -46,9 +46,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.rgsekai.sekaitune.constants.AppFontPreference
-import moe.rgsekai.sekaitune.constants.AppWrapperPreset
-import moe.rgsekai.sekaitune.ui.theme.wrapper.AppWrapperRegistry
-import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -105,7 +102,6 @@ fun SekaiTuneTheme(
     disableAnimations: Boolean = false,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
-    wrapperPreset: AppWrapperPreset = AppWrapperPreset.MODERN,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -213,50 +209,15 @@ fun SekaiTuneTheme(
             )
         }
 
-    val wrapperTokens = remember(wrapperPreset) {
-        AppWrapperRegistry.tokensFor(wrapperPreset)
-    }
-    val effectiveFontFamily = wrapperTokens.typography.fontFamilyOverride ?: resolvedFontFamily
-    val effectiveTypography =
-        remember(effectiveFontFamily, typography) {
-            if (effectiveFontFamily == resolvedFontFamily) typography
-            else typographyFor(effectiveFontFamily)
-        }
-    val effectiveShapes =
-        remember(wrapperTokens.surfaces.cardCornerRadius, wrapperTokens.surfaces.tileCornerRadius) {
-            val cardR = wrapperTokens.surfaces.cardCornerRadius
-            val tileR = wrapperTokens.surfaces.tileCornerRadius
-            Shapes(
-                extraSmall = androidx.compose.foundation.shape.RoundedCornerShape((tileR / 2).coerceAtLeast(2.dp)),
-                small = androidx.compose.foundation.shape.RoundedCornerShape((tileR * 0.75f).coerceAtLeast(4.dp)),
-                medium = androidx.compose.foundation.shape.RoundedCornerShape(tileR),
-                large = androidx.compose.foundation.shape.RoundedCornerShape(cardR),
-                extraLarge = androidx.compose.foundation.shape.RoundedCornerShape((cardR + 8.dp)),
-            )
-        }
-    val wrapperAccent = wrapperTokens.icons.accentOverride
-    val wrapperColorScheme =
-        remember(animatedColorScheme, wrapperAccent) {
-            if (wrapperAccent != null) {
-                animatedColorScheme.copy(
-                    primary = wrapperAccent,
-                    primaryContainer = wrapperAccent.copy(alpha = 0.22f),
-                )
-            } else {
-                animatedColorScheme
-            }
-        }
-
     CompositionLocalProvider(
         LocalSekaiTuneFontPreference provides fontPreference,
-        LocalSekaiTuneFontFamily provides effectiveFontFamily,
-        LocalAppWrapperTokens provides wrapperTokens,
+        LocalSekaiTuneFontFamily provides resolvedFontFamily,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = wrapperColorScheme,
+            colorScheme = animatedColorScheme,
             motionScheme = motionScheme,
-            typography = effectiveTypography,
-            shapes = effectiveShapes,
+            typography = typography,
+            shapes = expressiveShapes,
             content = content,
         )
     }

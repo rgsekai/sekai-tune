@@ -12,10 +12,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import moe.rgsekai.sekaitune.constants.AppWrapperPreset
-import moe.rgsekai.sekaitune.ui.theme.wrapper.LocalAppWrapperTokens
-import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperBorderColor
-import moe.rgsekai.sekaitune.ui.theme.wrapper.wrapperHardShadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -493,18 +489,14 @@ private fun LibraryBentoSection(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val wrapperTokens = LocalAppWrapperTokens.current
     val numberFormat = remember { NumberFormat.getNumberInstance() }
-    val cardCorner = wrapperTokens.surfaces.cardCornerRadius
-    val cardShape = remember(cardCorner) { RoundedCornerShape(cardCorner) }
+    val cardShape = remember { RoundedCornerShape(24.dp) }
     val hasLikedArt = !firstLikedArtworkUrl.isNullOrBlank()
     val likedPrimaryInk = if (hasLikedArt) Color.White else MaterialTheme.colorScheme.onSurface
     val likedMutedInk = if (hasLikedArt) Color.White.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
     val likedBadgeBg = if (hasLikedArt) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val likedCircleBg = if (hasLikedArt) Color.White else MaterialTheme.colorScheme.onSurface
     val likedCircleIcon = if (hasLikedArt) Color(0xFF111315) else MaterialTheme.colorScheme.surface
-    val cardBorderColor = wrapperBorderColor(wrapperTokens)
-    val hardShadowColor = MaterialTheme.colorScheme.onSurface
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -515,18 +507,7 @@ private fun LibraryBentoSection(
             onClick = { onNavigate("auto_playlist/liked") },
             shape = cardShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = if (wrapperTokens.preset != AppWrapperPreset.MODERN) {
-                BorderStroke(wrapperTokens.surfaces.borderWidth, cardBorderColor)
-            } else {
-                null
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapperHardShadow(
-                    tokens = wrapperTokens,
-                    cornerRadius = cardCorner,
-                    shadowColor = hardShadowColor,
-                ),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 if (hasLikedArt) {
@@ -789,26 +770,12 @@ private fun BentoFeatureTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val wrapperTokens = LocalAppWrapperTokens.current
-    val tileCorner = wrapperTokens.surfaces.tileCornerRadius
-    val tileShape = RoundedCornerShape(tileCorner)
-    val tileBorderColor = wrapperBorderColor(wrapperTokens)
-    val tileShadowColor = MaterialTheme.colorScheme.onSurface
-    val tileContainerColor = when (wrapperTokens.preset) {
-        AppWrapperPreset.BENTO -> iconTint.copy(alpha = 0.14f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
-
     Surface(
         onClick = onClick,
-        shape = tileShape,
-        color = tileContainerColor,
-        border = BorderStroke(wrapperTokens.surfaces.borderWidth, tileBorderColor),
-        modifier = modifier.wrapperHardShadow(
-            tokens = wrapperTokens,
-            cornerRadius = tileCorner,
-            shadowColor = tileShadowColor,
-        ),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        modifier = modifier,
     ) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,
@@ -823,12 +790,8 @@ private fun BentoFeatureTile(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(wrapperTokens.icons.containerCornerRadius),
-                    color = if (wrapperTokens.preset == AppWrapperPreset.BENTO) {
-                        iconTint.copy(alpha = 0.24f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.size(34.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {

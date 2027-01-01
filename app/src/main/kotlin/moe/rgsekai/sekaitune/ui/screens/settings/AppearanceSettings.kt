@@ -87,10 +87,7 @@ import moe.rgsekai.sekaitune.constants.FontPreferenceKey
 import moe.rgsekai.sekaitune.constants.GridItemSize
 import moe.rgsekai.sekaitune.constants.GridItemsSizeKey
 import moe.rgsekai.sekaitune.constants.HomeLayoutStyle
-import moe.rgsekai.sekaitune.constants.AppWrapperPreset
-import moe.rgsekai.sekaitune.constants.AppWrapperPresetKey
 import moe.rgsekai.sekaitune.constants.HomeLayoutStyleKey
-import moe.rgsekai.sekaitune.ui.theme.wrapper.AppWrapperRegistry
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyle
 import moe.rgsekai.sekaitune.constants.MiniPlayerBackgroundStyleKey
 import moe.rgsekai.sekaitune.constants.NavbarStyle
@@ -342,20 +339,6 @@ fun AppearanceSettings(navController: NavController) {
                             )
                         },
                         onClick = { navController.navigate(route = "settings/appearance/icon") },
-                    )
-                }
-
-                item {
-                    val (selectedWrapper) = rememberEnumPreference(
-                        key = AppWrapperPresetKey,
-                        defaultValue = AppWrapperPreset.MODERN,
-                    )
-                    val wrapperLabel = stringResource(AppWrapperRegistry.specFor(selectedWrapper).titleRes)
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.wrappers_title)) },
-                        description = wrapperLabel,
-                        icon = { Icon(painterResource(R.drawable.layers), null) },
-                        onClick = { navController.navigate("settings/appearance/wrappers") },
                     )
                 }
 
