@@ -1327,19 +1327,23 @@ private fun filterAndSortFollowedReleases(
             FollowedTimeFilter.All -> releases
             FollowedTimeFilter.Today ->
                 releases.filter { album ->
-                    album.id in recentNewReleaseIds || (album.year != null && album.year >= currentYear)
+                    val releaseYear = album.year
+                    album.id in recentNewReleaseIds || (releaseYear != null && releaseYear >= currentYear)
                 }
             FollowedTimeFilter.Week ->
                 releases.filter { album ->
-                    album.id in recentNewReleaseIds || (album.year != null && album.year >= weekCutoffYear)
+                    val releaseYear = album.year
+                    album.id in recentNewReleaseIds || (releaseYear != null && releaseYear >= weekCutoffYear)
                 }
             FollowedTimeFilter.Month ->
                 releases.filter { album ->
-                    album.id in recentNewReleaseIds || (album.year != null && album.year >= monthCutoffYear)
+                    val releaseYear = album.year
+                    album.id in recentNewReleaseIds || (releaseYear != null && releaseYear >= monthCutoffYear)
                 }
             FollowedTimeFilter.ThreeMonths ->
                 releases.filter { album ->
-                    album.id in recentNewReleaseIds || (album.year != null && album.year >= threeMonthsCutoffYear)
+                    val releaseYear = album.year
+                    album.id in recentNewReleaseIds || (releaseYear != null && releaseYear >= threeMonthsCutoffYear)
                 }
         }
 
