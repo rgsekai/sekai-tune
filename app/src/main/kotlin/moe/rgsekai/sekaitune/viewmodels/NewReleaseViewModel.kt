@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -27,12 +28,13 @@ data class NewReleaseContent(
     val albums: List<AlbumItem>,
     val singles: List<AlbumItem>,
     val eps: List<AlbumItem>,
+    val followedArtistReleases: List<AlbumItem> = emptyList(),
 ) {
     val totalReleases: Int
         get() = albums.size + singles.size + eps.size
 
     val isEmpty: Boolean
-        get() = totalReleases == 0
+        get() = totalReleases == 0 && followedArtistReleases.isEmpty()
 }
 
 sealed interface NewReleaseUiState {
@@ -70,22 +72,57 @@ class NewReleaseViewModel
                 if (_uiState.value !is NewReleaseUiState.Success) {
                     _uiState.value = NewReleaseUiState.Loading
                 }
-                newReleaseRepository
-                    .getNewReleases(forceRefresh = forceRefresh)
+                val followedDeferred = async {
+                    newReleaseRepository.getFollowedArtistReleases(forceRefresh = forceRefresh)
+                }
+                val releasesResult = newReleaseRepository.getNewReleases(forceRefresh = forceRefresh)
+
+                releasesResult
                     .onSuccess { content ->
+                        val followed = followedDeferred.getCompletedOrNull() ?: emptyList()
+                        val merged = content.copy(followedArtistReleases = followed)
                         _uiState.value =
-                            if (content.isEmpty) {
+                            if (merged.isEmpty) {
                                 NewReleaseUiState.Empty
                             } else {
-                                NewReleaseUiState.Success(content)
+                                NewReleaseUiState.Success(merged)
                             }
                     }
                     .onFailure { t ->
                         reportException(t)
-                        if (_uiState.value !is NewReleaseUiState.Success) {
+                        val followed = followedDeferred.await().getOrNull().orEmpty()
+                        if (followed.isNotEmpty()) {
+                            _uiState.value =
+                                NewReleaseUiState.Success(
+                                    NewReleaseContent(
+                                        albums = emptyList(),
+                                        singles = emptyList(),
+                                        eps = emptyList(),
+                                        followedArtistReleases = followed,
+                                    ),
+                                )
+                        } else if (_uiState.value !is NewReleaseUiState.Success) {
                             _uiState.value = NewReleaseUiState.Error
                         }
                     }
+
+                // If followedDeferred wasn't finished when releasesResult succeeded, update once it completes
+                followedDeferred.await().onSuccess { followed ->
+                    val current = (_uiState.value as? NewReleaseUiState.Success)?.content ?: return@onSuccess
+                    if (current.followedArtistReleases != followed) {
+                        val updated = current.copy(followedArtistReleases = followed)
+                        _uiState.value =
+                            if (updated.isEmpty) {
+                                NewReleaseUiState.Empty
+                            } else {
+                                NewReleaseUiState.Success(updated)
+                            }
+                    }
+                }
             }
         }
+
+        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+        private fun <T> kotlinx.coroutines.Deferred<Result<T>>.getCompletedOrNull(): T? =
+            if (isCompleted && !isCancelled) runCatching { getCompleted().getOrNull() }.getOrNull() else null
     }

@@ -86,6 +86,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -1518,46 +1519,56 @@ private fun BentoGridQuickPicksSection(
                     sideItems.forEach { item ->
                         val itemActive = isHeroItemActive(item, mediaMetadata)
                         val tileShape = RoundedCornerShape(18.dp)
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .clip(tileShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), tileShape)
+                                .background(Color(0xFF1A1A1E))
+                                .border(1.dp, Color.White.copy(alpha = 0.12f), tileShape)
                                 .combinedClickable(
                                     onClick = { handleHeroItemClick(item, itemActive, playerConnection) },
                                     onLongClick = { showHeroItemMenu(item, haptic, menuState, navController) },
-                                )
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ),
                         ) {
-                            AsyncImage(
-                                model = item.thumbnailUrl,
+                            BentoBlurredArtBackdrop(
+                                thumbnailUrl = item.thumbnailUrl,
                                 contentDescription = item.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
+                                modifier = Modifier.matchParentSize(),
                             )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                AsyncImage(
+                                    model = item.thumbnailUrl,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(12.dp)),
                                 )
-                                if (item.artistNames.isNotEmpty()) {
-                                    Spacer(Modifier.height(2.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = item.artistNames,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
+                                        text = item.title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = Color.White,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                    if (item.artistNames.isNotEmpty()) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = item.artistNames,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.74f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1570,64 +1581,103 @@ private fun BentoGridQuickPicksSection(
             Spacer(Modifier.height(10.dp))
             val wideActive = isHeroItemActive(wideItem, mediaMetadata)
             val wideShape = RoundedCornerShape(18.dp)
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(wideShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), wideShape)
+                    .background(Color(0xFF1A1A1E))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), wideShape)
                     .combinedClickable(
                         onClick = { handleHeroItemClick(wideItem, wideActive, playerConnection) },
                         onLongClick = { showHeroItemMenu(wideItem, haptic, menuState, navController) },
-                    )
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ),
             ) {
-                AsyncImage(
-                    model = wideItem.thumbnailUrl,
+                BentoBlurredArtBackdrop(
+                    thumbnailUrl = wideItem.thumbnailUrl,
                     contentDescription = wideItem.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.matchParentSize(),
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = wideItem.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AsyncImage(
+                        model = wideItem.thumbnailUrl,
+                        contentDescription = wideItem.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(12.dp)),
                     )
-                    if (wideItem.artistNames.isNotEmpty()) {
-                        Spacer(Modifier.height(2.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = wideItem.artistNames,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = wideItem.title,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (wideItem.artistNames.isNotEmpty()) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = wideItem.artistNames,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.74f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.play),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.play),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BentoBlurredArtBackdrop(
+    thumbnailUrl: String?,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        AsyncImage(
+            model = thumbnailUrl,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(24.dp, BlurredEdgeTreatment.Rectangle),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0.0f to Color.Black.copy(alpha = 0.45f),
+                        0.5f to Color.Black.copy(alpha = 0.58f),
+                        1.0f to Color.Black.copy(alpha = 0.66f),
+                    ),
+                ),
+        )
     }
 }
 

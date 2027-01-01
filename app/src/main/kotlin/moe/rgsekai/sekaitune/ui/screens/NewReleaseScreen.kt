@@ -96,6 +96,7 @@ import moe.rgsekai.sekaitune.constants.GridThumbnailHeight
 import moe.rgsekai.sekaitune.innertube.models.AlbumItem
 import moe.rgsekai.sekaitune.ui.component.IconButton
 import moe.rgsekai.sekaitune.ui.component.LocalMenuState
+import moe.rgsekai.sekaitune.ui.component.NavigationTitle
 import moe.rgsekai.sekaitune.ui.component.YouTubeGridItem
 import moe.rgsekai.sekaitune.ui.component.shimmer.GridItemPlaceHolder
 import moe.rgsekai.sekaitune.ui.component.shimmer.ShimmerHost
@@ -195,6 +196,7 @@ fun NewReleaseScreen(
                                 )
                             }
                         },
+                        onFollowedArtistsClick = { navController.navigate("new_release/followed") },
                         onRefresh = viewModel::retry,
                     )
                 }
@@ -317,6 +319,7 @@ private fun NewReleaseGridContent(
     coroutineScope: CoroutineScope,
     onReleaseClick: (AlbumItem) -> Unit,
     onReleaseLongClick: (AlbumItem) -> Unit,
+    onFollowedArtistsClick: () -> Unit,
     onRefresh: () -> Unit,
 ) {
     val allSections =
@@ -346,6 +349,35 @@ private fun NewReleaseGridContent(
         }
 
         if (selectedTab == NewReleaseTab.All) {
+            if (content.followedArtistReleases.isNotEmpty()) {
+                item(
+                    key = "new_release_section_header_followed_artists",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "new_release_section_header",
+                ) {
+                    NavigationTitle(
+                        title = stringResource(R.string.followed_artists_new_releases),
+                        onClick = onFollowedArtistsClick,
+                    )
+                }
+
+                item(
+                    key = "new_release_section_followed_artists",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "new_release_horizontal_section",
+                ) {
+                    NewReleaseHorizontalSection(
+                        releases = content.followedArtistReleases,
+                        contentType = "new_release_followed_artist_item",
+                        activeAlbumId = activeAlbumId,
+                        isPlaying = isPlaying,
+                        coroutineScope = coroutineScope,
+                        onReleaseClick = onReleaseClick,
+                        onReleaseLongClick = onReleaseLongClick,
+                    )
+                }
+            }
+
             allSections.forEach { section ->
                 item(
                     key = "new_release_section_header_${section.tab.name}",
@@ -836,6 +868,143 @@ private fun NewReleaseContent.releaseSections(): List<NewReleaseSection> =
             add(NewReleaseSection(NewReleaseTab.Ep, eps))
         }
     }
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun FollowedArtistsNewReleaseScreen(
+    navController: NavController,
+    viewModel: NewReleaseViewModel = hiltViewModel(),
+) {
+    val scrollBehavior = appBarScrollBehavior()
+    val menuState = LocalMenuState.current
+    val haptic = LocalHapticFeedback.current
+    val playerConnection = LocalPlayerConnection.current ?: return
+    val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
+    val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val coroutineScope = rememberCoroutineScope()
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.followed_artists_new_releases),
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = navController::navigateUp,
+                        onLongClick = navController::backToMain,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.arrow_back),
+                            contentDescription = null,
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+            )
+        },
+        contentWindowInsets = LocalPlayerAwareWindowInsets.current,
+    ) { paddingValues ->
+        when (val state = uiState) {
+            NewReleaseUiState.Loading -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
+                    contentPadding = paddingValues,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(12) {
+                        ShimmerHost {
+                            GridItemPlaceHolder(fillMaxWidth = true)
+                        }
+                    }
+                }
+            }
+
+            is NewReleaseUiState.Success -> {
+                val releases = state.content.followedArtistReleases
+                if (releases.isEmpty()) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
+                    ) {
+                        NewReleaseCategoryEmptyState(onRefresh = viewModel::retry)
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
+                        contentPadding = paddingValues,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(
+                            items = releases,
+                            key = { it.id },
+                            contentType = { "new_release_followed_artist_grid_item" },
+                        ) { album ->
+                            YouTubeGridItem(
+                                item = album,
+                                isActive = mediaMetadata?.album?.id == album.id,
+                                isPlaying = isPlaying,
+                                fillMaxWidth = true,
+                                coroutineScope = coroutineScope,
+                                modifier =
+                                    Modifier.combinedClickable(
+                                        onClick = { navController.navigate("album/${album.id}") },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            menuState.show {
+                                                YouTubeAlbumMenu(
+                                                    albumItem = album,
+                                                    navController = navController,
+                                                    onDismiss = menuState::dismiss,
+                                                )
+                                            }
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            NewReleaseUiState.Empty -> {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                ) {
+                    NewReleaseCategoryEmptyState(onRefresh = viewModel::retry)
+                }
+            }
+
+            NewReleaseUiState.Error -> {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                ) {
+                    NewReleaseCategoryEmptyState(onRefresh = viewModel::retry)
+                }
+            }
+        }
+    }
+}
 
 
 

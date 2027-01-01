@@ -156,6 +156,9 @@ fun NavGraphBuilder.navigationBuilder(
     composable("new_release") {
         NewReleaseScreen(navController)
     }
+    composable("new_release/followed") {
+        FollowedArtistsNewReleaseScreen(navController)
+    }
     composable("charts_screen") {
         ChartsScreen(navController)
     }
