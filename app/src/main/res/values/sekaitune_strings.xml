@@ -864,6 +864,8 @@
     <string name="player_style_glass">Glass</string>
     <string name="player_style_retro_cassette">Retro Deck</string>
     <string name="player_style_phonograph">Phonograph</string>
+    <string name="player_style_bento">Bento</string>
+    <string name="player_style_retro">Retro 90s</string>
     <string name="wave_now_playing">Now Playing</string>
     <string name="wave_more_from_artist">More from the artist</string>
     <string name="wave_no_artist_songs">No other songs found for this artist</string>
@@ -1248,19 +1250,6 @@
     <string name="home_layout_spider_web">Spider Web</string>
     <string name="home_layout_spider_web_desc">Organic silk web — drag any song into the center to play</string>
     <string name="home_spider_web_hint">Drag any song to center to play</string>
-    <string name="wrappers_title">Wrappers</string>
-    <string name="wrappers_preview">Live Preview</string>
-    <string name="wrappers_style_section">Skins</string>
-    <string name="wrapper_modern">Modern</string>
-    <string name="wrapper_modern_desc">Current Sekai Tune visual style — clean cards, rounded pills, and adaptive surfaces</string>
-    <string name="wrapper_bento">Bento (Neobrutalism)</string>
-    <string name="wrapper_bento_desc">Bold ink outlines, hard offset shadows, and vibrant pop-pastel cards</string>
-    <string name="wrapper_pixel">Pixel</string>
-    <string name="wrapper_pixel_desc">Material You tonal pill badges, soft rounded cards, and Google blue accents</string>
-    <string name="wrapper_retro">Retro</string>
-    <string name="wrapper_retro_desc">Classic 90s OS sharp corners, beveled borders, and monospace typography</string>
-    <string name="wrapper_nothing">Nothing</string>
-    <string name="wrapper_nothing_desc">Monochrome minimalism, hairline borders, monospace labels, and Nothing Red #D71921</string>
 </resources>
 
 

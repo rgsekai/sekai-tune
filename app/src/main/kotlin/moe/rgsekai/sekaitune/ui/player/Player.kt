@@ -222,11 +222,13 @@ import moe.rgsekai.sekaitune.ui.theme.PlayerColorExtractor
 import moe.rgsekai.sekaitune.constants.PlayerDesignStyleKey
 import moe.rgsekai.sekaitune.db.entities.codecLabel
 import moe.rgsekai.sekaitune.db.entities.formattedBitrate
+import moe.rgsekai.sekaitune.ui.player.bento.BentoPlayerContent
 import moe.rgsekai.sekaitune.ui.player.flagship.FlagshipPlayerContent
 import moe.rgsekai.sekaitune.ui.player.glass.GlassPlayerContent
 import moe.rgsekai.sekaitune.ui.player.phonograph.PhonographPlayerContent
 import moe.rgsekai.sekaitune.ui.player.poster.PosterPlayerContent
 import moe.rgsekai.sekaitune.ui.player.retro.RetroCassettePlayerContent
+import moe.rgsekai.sekaitune.ui.player.retro.RetroPlayerContent
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerStyle
 import moe.rgsekai.sekaitune.ui.player.wave.WavePlayerContent
@@ -1693,6 +1695,150 @@ fun BottomSheetPlayer(
                                         state.collapseSoft()
                                         navController.navigate("settings")
                                     },
+                                    onOpenEqualizer = {
+                                        state.collapseSoft()
+                                        navController.navigate("equalizer")
+                                    },
+                                    onMenuClick = {
+                                        activeMeta?.let { meta ->
+                                            menuState.show {
+                                                PlayerMenu(
+                                                    mediaMetadata = meta,
+                                                    navController = navController,
+                                                    playerBottomSheetState = state,
+                                                    hasVideo = (videoLookup.video != null),
+                                                    useYtVideoCanvas = useYtVideoCanvas,
+                                                    inlineVideoActive = inlineVideoActive,
+                                                    onToggleInlineVideo = { inlineVideoActive = !inlineVideoActive },
+                                                    onViewFullScreen = { isFullScreenVideo = true },
+                                                    onShowDetailsDialog = {
+                                                        bottomSheetPageState.show {
+                                                            ShowMediaInfo(meta.id)
+                                                        }
+                                                    },
+                                                    onShowComments = {},
+                                                    onDismiss = menuState::dismiss,
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            PlayerStyle.BENTO -> {
+                                val activeMeta = enrichedMetadata ?: mediaMetadata
+                                val effectiveThumbnailUrl = currentArtworkUrl ?: v7CanvasArtwork?.static ?: v7CanvasArtwork?.preferredVerticalAnimationUrl
+                                val formatTag = currentFormat?.let { "${it.codecLabel()} ${it.formattedBitrate()}".trim() } ?: "OPUS"
+                                val previewData = PlayerPreviewData(
+                                    title = activeMeta?.title ?: "",
+                                    artist = activeMeta?.artists?.joinToString { it.name } ?: "",
+                                    artworkModel = effectiveThumbnailUrl ?: R.drawable.ic_player_placeholder_art,
+                                    durationMs = duration,
+                                    progressMs = sliderPosition ?: position,
+                                    lyricLine = "",
+                                    formatTag = formatTag,
+                                    isLiked = currentSongLiked,
+                                    isPlaying = isPlaying,
+                                )
+
+                                BentoPlayerContent(
+                                    data = previewData,
+                                    lyricsOpen = isLyricsScreenVisible,
+                                    shuffleEnabled = shuffleModeEnabled,
+                                    repeatEnabled = repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF,
+                                    onCollapseClick = { state.collapseSoft() },
+                                    onLikeClick = { playerConnection.toggleLike() },
+                                    onPreviousClick = { playerConnection.player.seekToPrevious() },
+                                    onPlayPauseClick = { playerConnection.player.togglePlayPause() },
+                                    onNextClick = { playerConnection.player.seekToNext() },
+                                    onShuffleClick = {
+                                        playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
+                                    },
+                                    onRepeatClick = {
+                                        playerConnection.player.repeatMode =
+                                            if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF) {
+                                                androidx.media3.common.Player.REPEAT_MODE_ALL
+                                            } else {
+                                                androidx.media3.common.Player.REPEAT_MODE_OFF
+                                            }
+                                    },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    onToggleLyrics = { if (!isRadio) isLyricsScreenVisible = true },
+                                    onOpenQueue = { queueSheetState.expandSoft() },
+                                    onOpenEqualizer = {
+                                        state.collapseSoft()
+                                        navController.navigate("equalizer")
+                                    },
+                                    onMenuClick = {
+                                        activeMeta?.let { meta ->
+                                            menuState.show {
+                                                PlayerMenu(
+                                                    mediaMetadata = meta,
+                                                    navController = navController,
+                                                    playerBottomSheetState = state,
+                                                    hasVideo = (videoLookup.video != null),
+                                                    useYtVideoCanvas = useYtVideoCanvas,
+                                                    inlineVideoActive = inlineVideoActive,
+                                                    onToggleInlineVideo = { inlineVideoActive = !inlineVideoActive },
+                                                    onViewFullScreen = { isFullScreenVideo = true },
+                                                    onShowDetailsDialog = {
+                                                        bottomSheetPageState.show {
+                                                            ShowMediaInfo(meta.id)
+                                                        }
+                                                    },
+                                                    onShowComments = {},
+                                                    onDismiss = menuState::dismiss,
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            PlayerStyle.RETRO -> {
+                                val activeMeta = enrichedMetadata ?: mediaMetadata
+                                val effectiveThumbnailUrl = currentArtworkUrl ?: v7CanvasArtwork?.static ?: v7CanvasArtwork?.preferredVerticalAnimationUrl
+                                val formatTag = currentFormat?.let { "${it.codecLabel()} ${it.formattedBitrate()}".trim() } ?: "OPUS"
+                                val previewData = PlayerPreviewData(
+                                    title = activeMeta?.title ?: "",
+                                    artist = activeMeta?.artists?.joinToString { it.name } ?: "",
+                                    artworkModel = effectiveThumbnailUrl ?: R.drawable.ic_player_placeholder_art,
+                                    durationMs = duration,
+                                    progressMs = sliderPosition ?: position,
+                                    lyricLine = "",
+                                    formatTag = formatTag,
+                                    isLiked = currentSongLiked,
+                                    isPlaying = isPlaying,
+                                )
+
+                                RetroPlayerContent(
+                                    data = previewData,
+                                    lyricsOpen = isLyricsScreenVisible,
+                                    shuffleEnabled = shuffleModeEnabled,
+                                    repeatEnabled = repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF,
+                                    onCollapseClick = { state.collapseSoft() },
+                                    onLikeClick = { playerConnection.toggleLike() },
+                                    onPreviousClick = { playerConnection.player.seekToPrevious() },
+                                    onPlayPauseClick = { playerConnection.player.togglePlayPause() },
+                                    onNextClick = { playerConnection.player.seekToNext() },
+                                    onShuffleClick = {
+                                        playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
+                                    },
+                                    onRepeatClick = {
+                                        playerConnection.player.repeatMode =
+                                            if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF) {
+                                                androidx.media3.common.Player.REPEAT_MODE_ALL
+                                            } else {
+                                                androidx.media3.common.Player.REPEAT_MODE_OFF
+                                            }
+                                    },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    onToggleLyrics = { if (!isRadio) isLyricsScreenVisible = true },
+                                    onOpenQueue = { queueSheetState.expandSoft() },
                                     onOpenEqualizer = {
                                         state.collapseSoft()
                                         navController.navigate("equalizer")
