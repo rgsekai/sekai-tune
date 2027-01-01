@@ -536,7 +536,7 @@ fun PhonographPlayerContent(
                 onSeekFinished = onSliderValueChangeFinished,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(148.dp),
+                    .height(176.dp),
             )
 
             // 5. Tactile Brass Transport (centered) + Bottom Action Strip + Right Vertical Brass Volume Bar
@@ -717,16 +717,13 @@ private fun PhonographProgressDial(
     }
 
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF1A100A).copy(alpha = 0.72f))
-            .border(1.5.dp, BrassDark, RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
     ) {
-        // Large Brass Chronometer Gauge
+        // Large Brass Chronometer Gauge directly on walnut background
         Box(
             modifier = Modifier
-                .size(132.dp)
+                .size(172.dp)
                 .align(Alignment.Center)
                 .pointerInput(durationMs) {
                     detectTapGestures { offset ->
@@ -827,45 +824,53 @@ private fun PhonographProgressDial(
                     )
                 }
 
-                // Sweeping needle + drag bead
+                // Sweeping red needle (clean pointer, no tip bead)
                 val needleDeg = 135f + 270f * clamped
                 val needleRad = needleDeg * PI.toFloat() / 180f
                 val tip = center + Offset(cos(needleRad), sin(needleRad)) * (r * 0.68f)
-                val beadPos = center + Offset(cos(needleRad), sin(needleRad)) * arcRadius
 
                 drawLine(
                     color = Color(0xFF9E2A1C),
                     start = center,
                     end = tip,
-                    strokeWidth = 2.2.dp.toPx(),
+                    strokeWidth = 2.4.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
-                drawCircle(color = BrassDark, radius = 5.dp.toPx(), center = center)
+                drawCircle(color = BrassDark, radius = 5.5.dp.toPx(), center = center)
                 drawCircle(color = BrassBright, radius = 2.5.dp.toPx(), center = center)
-
-                // Brass drag bead on arc
-                drawCircle(color = WalnutDark, radius = 4.5.dp.toPx(), center = beadPos)
-                drawCircle(color = BrassBright, radius = 3.dp.toPx(), center = beadPos)
             }
 
-            Text(
-                text = "TIME",
-                color = WalnutMid,
-                fontSize = 7.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Serif,
+            // Start time & ending time inside the speedometer right at the edges of the arc lines
+            Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp),
-            )
-        }
-
-        // Elapsed & Remaining Brass Plates flanking the bottom corners
-        Box(modifier = Modifier.align(Alignment.BottomStart)) {
-            BrassTimePlate(text = formatPhonographTime(progressMs))
-        }
-        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-            BrassTimePlate(text = "-${formatPhonographTime(remainingMs)}")
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = formatPhonographTime(progressMs),
+                    color = WalnutDark,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif,
+                )
+                Text(
+                    text = "TIME",
+                    color = WalnutMid.copy(alpha = 0.75f),
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif,
+                )
+                Text(
+                    text = "-${formatPhonographTime(remainingMs)}",
+                    color = WalnutDark,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Serif,
+                )
+            }
         }
     }
 }
@@ -885,25 +890,6 @@ private fun BrassPlateButton(label: String, onClick: () -> Unit) {
             text = label,
             color = WalnutDark,
             fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Serif,
-        )
-    }
-}
-
-@Composable
-private fun BrassTimePlate(text: String) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
-            .background(ParchmentBottom)
-            .border(1.dp, BrassDark, RoundedCornerShape(5.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = text,
-            color = WalnutDark,
-            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Serif,
         )
