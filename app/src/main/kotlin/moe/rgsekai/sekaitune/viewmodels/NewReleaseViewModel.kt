@@ -14,9 +14,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.innertube.models.AlbumItem
 import moe.rgsekai.sekaitune.repository.NewReleaseRepository
@@ -29,12 +29,13 @@ data class NewReleaseContent(
     val singles: List<AlbumItem>,
     val eps: List<AlbumItem>,
     val followedArtistReleases: List<AlbumItem> = emptyList(),
+    val isFollowedLoading: Boolean = false,
 ) {
     val totalReleases: Int
         get() = albums.size + singles.size + eps.size
 
     val isEmpty: Boolean
-        get() = totalReleases == 0 && followedArtistReleases.isEmpty()
+        get() = totalReleases == 0 && followedArtistReleases.isEmpty() && !isFollowedLoading
 }
 
 sealed interface NewReleaseUiState {
@@ -59,7 +60,10 @@ class NewReleaseViewModel
         private val _uiState = MutableStateFlow<NewReleaseUiState>(NewReleaseUiState.Loading)
         val uiState = _uiState.asStateFlow()
 
+        private val baseContent = MutableStateFlow<NewReleaseContent?>(null)
+
         init {
+            observeFollowedReleases()
             load(forceRefresh = false)
         }
 
@@ -67,62 +71,70 @@ class NewReleaseViewModel
             load(forceRefresh = true)
         }
 
-        private fun load(forceRefresh: Boolean) {
-            viewModelScope.launch(Dispatchers.IO) {
-                if (_uiState.value !is NewReleaseUiState.Success) {
-                    _uiState.value = NewReleaseUiState.Loading
-                }
-                val followedDeferred = async {
-                    newReleaseRepository.getFollowedArtistReleases(forceRefresh = forceRefresh)
-                }
-                val releasesResult = newReleaseRepository.getNewReleases(forceRefresh = forceRefresh)
-
-                releasesResult
-                    .onSuccess { content ->
-                        val followed = followedDeferred.getCompletedOrNull() ?: emptyList()
-                        val merged = content.copy(followedArtistReleases = followed)
+        private fun observeFollowedReleases() {
+            viewModelScope.launch {
+                combine(
+                    baseContent,
+                    newReleaseRepository.followedArtistReleases,
+                    newReleaseRepository.isFollowedReleasesLoading,
+                ) { base, followed, isFollowedLoading ->
+                    Triple(base, followed, isFollowedLoading)
+                }.collect { (base, followed, isFollowedLoading) ->
+                    if (base != null) {
+                        val merged =
+                            base.copy(
+                                followedArtistReleases = followed,
+                                isFollowedLoading = isFollowedLoading,
+                            )
                         _uiState.value =
                             if (merged.isEmpty) {
                                 NewReleaseUiState.Empty
                             } else {
                                 NewReleaseUiState.Success(merged)
                             }
-                    }
-                    .onFailure { t ->
-                        reportException(t)
-                        val followed = followedDeferred.await().getOrNull().orEmpty()
-                        if (followed.isNotEmpty()) {
-                            _uiState.value =
-                                NewReleaseUiState.Success(
-                                    NewReleaseContent(
-                                        albums = emptyList(),
-                                        singles = emptyList(),
-                                        eps = emptyList(),
-                                        followedArtistReleases = followed,
-                                    ),
-                                )
-                        } else if (_uiState.value !is NewReleaseUiState.Success) {
-                            _uiState.value = NewReleaseUiState.Error
-                        }
-                    }
-
-                // If followedDeferred wasn't finished when releasesResult succeeded, update once it completes
-                followedDeferred.await().onSuccess { followed ->
-                    val current = (_uiState.value as? NewReleaseUiState.Success)?.content ?: return@onSuccess
-                    if (current.followedArtistReleases != followed) {
-                        val updated = current.copy(followedArtistReleases = followed)
+                    } else if (followed.isNotEmpty()) {
                         _uiState.value =
-                            if (updated.isEmpty) {
-                                NewReleaseUiState.Empty
-                            } else {
-                                NewReleaseUiState.Success(updated)
-                            }
+                            NewReleaseUiState.Success(
+                                NewReleaseContent(
+                                    albums = emptyList(),
+                                    singles = emptyList(),
+                                    eps = emptyList(),
+                                    followedArtistReleases = followed,
+                                    isFollowedLoading = isFollowedLoading,
+                                ),
+                            )
                     }
                 }
             }
         }
 
-        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-        private fun <T> kotlinx.coroutines.Deferred<Result<T>>.getCompletedOrNull(): T? =
-            if (isCompleted && !isCancelled) runCatching { getCompleted().getOrNull() }.getOrNull() else null
+        private fun load(forceRefresh: Boolean) {
+            if (_uiState.value !is NewReleaseUiState.Success) {
+                _uiState.value = NewReleaseUiState.Loading
+            }
+
+            // Launch progressive followed-artist loading independently so batches stream immediately
+            viewModelScope.launch(Dispatchers.IO) {
+                newReleaseRepository
+                    .getFollowedArtistReleases(forceRefresh = forceRefresh)
+                    .onFailure(::reportException)
+            }
+
+            viewModelScope.launch(Dispatchers.IO) {
+                newReleaseRepository
+                    .getNewReleases(forceRefresh = forceRefresh)
+                    .onSuccess { content ->
+                        baseContent.value = content
+                    }.onFailure { t ->
+                        reportException(t)
+                        if (baseContent.value == null &&
+                            newReleaseRepository.followedArtistReleases.value.isEmpty() &&
+                            !newReleaseRepository.isFollowedReleasesLoading.value &&
+                            _uiState.value !is NewReleaseUiState.Success
+                        ) {
+                            _uiState.value = NewReleaseUiState.Error
+                        }
+                    }
+            }
+        }
     }

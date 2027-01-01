@@ -23,6 +23,15 @@
     <string name="similar_to">Similar to</string>
     <string name="new_release_albums">New release albums</string>
     <string name="followed_artists_new_releases">Followed artists</string>
+    <string name="filter_time">Time</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_this_month">This month</string>
+    <string name="filter_three_months">3 months</string>
+    <string name="sort_by_label">Sort</string>
+    <string name="sort_new_to_old">New to old</string>
+    <string name="sort_old_to_new">Old to new</string>
+    <string name="reset_filters">Reset filters</string>
+    <string name="every_artist">Every artist</string>
     <string name="integration">Integration</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>

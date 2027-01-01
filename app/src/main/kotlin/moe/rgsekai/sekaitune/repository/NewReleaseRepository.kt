@@ -3,9 +3,13 @@ package moe.rgsekai.sekaitune.repository
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -49,9 +53,19 @@ class NewReleaseRepository
         private var cachedFollowedReleases: List<AlbumItem>? = null
         private var lastFollowedFetchedTimestamp: Long = 0L
 
+        private val _followedArtistReleases = MutableStateFlow<List<AlbumItem>>(emptyList())
+        val followedArtistReleases: StateFlow<List<AlbumItem>> = _followedArtistReleases.asStateFlow()
+
+        private val _isFollowedReleasesLoading = MutableStateFlow(false)
+        val isFollowedReleasesLoading: StateFlow<Boolean> = _isFollowedReleasesLoading.asStateFlow()
+
+        private var activeFollowedJob: Job? = null
+
         companion object {
             private const val CACHE_TTL_MILLIS = 60 * 60 * 1000L // 1 hour TTL
             private const val ARTIST_FETCH_CONCURRENCY = 4
+            private const val INITIAL_ARTIST_BATCH_SIZE = 4
+            private const val SUBSEQUENT_ARTIST_BATCH_SIZE = 6
         }
 
         suspend fun getNewReleases(forceRefresh: Boolean = false): Result<NewReleaseContent> =
@@ -121,57 +135,139 @@ class NewReleaseRepository
         }
 
         /**
-         * Fetches new releases exclusively from artists followed by the user
+         * Progressively fetches new releases exclusively from artists followed by the user
          * across YouTube, local library, and Spotify (when authenticated).
+         * Emits the first few artists' releases quickly, then streams remaining batches
+         * into [followedArtistReleases].
          */
         suspend fun getFollowedArtistReleases(forceRefresh: Boolean = false): Result<List<AlbumItem>> =
             withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                val existing = cachedFollowedReleases
+                if (!forceRefresh && existing != null && (now - lastFollowedFetchedTimestamp < CACHE_TTL_MILLIS)) {
+                    _followedArtistReleases.value = existing
+                    _isFollowedReleasesLoading.value = false
+                    return@withContext Result.success(existing)
+                }
+
+                // If another caller is already loading and not forcing a refresh, wait for it
+                val runningJob = activeFollowedJob
+                if (!forceRefresh && runningJob != null && runningJob.isActive) {
+                    runningJob.join()
+                    return@withContext Result.success(_followedArtistReleases.value)
+                }
+
                 followedMutex.withLock {
-                    val now = System.currentTimeMillis()
-                    val existing = cachedFollowedReleases
-                    if (!forceRefresh && existing != null && (now - lastFollowedFetchedTimestamp < CACHE_TTL_MILLIS)) {
-                        return@withContext Result.success(existing)
+                    val recheckNow = System.currentTimeMillis()
+                    val recheckExisting = cachedFollowedReleases
+                    if (!forceRefresh && recheckExisting != null && (recheckNow - lastFollowedFetchedTimestamp < CACHE_TTL_MILLIS)) {
+                        _followedArtistReleases.value = recheckExisting
+                        _isFollowedReleasesLoading.value = false
+                        return@withContext Result.success(recheckExisting)
+                    }
+
+                    activeFollowedJob = coroutineContext[Job]
+                    _isFollowedReleasesLoading.value = true
+                    if (forceRefresh) {
+                        _followedArtistReleases.value = emptyList()
                     }
 
                     try {
                         val blockedArtistIds = database.getBlockedArtistIds().toSet()
+                        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+                        val hideVideo = context.dataStore.get(HideVideoKey, false)
+
                         val bookmarkedArtists =
                             database
                                 .artistsBookmarkedByCreateDateAsc()
                                 .first()
                                 .filter { it.artist.blockedAt == null }
 
-                        val channelIds = LinkedHashSet<String>()
+                        val seenChannelIds = LinkedHashSet<String>()
+                        val ytChannelIds = mutableListOf<String>()
                         val localArtistsToResolve = mutableListOf<String>()
 
                         for (artist in bookmarkedArtists) {
                             if (artist.artist.isYouTubeArtist) {
-                                channelIds.add(artist.id)
+                                if (artist.id !in blockedArtistIds && seenChannelIds.add(artist.id)) {
+                                    ytChannelIds.add(artist.id)
+                                }
                             } else if (artist.artist.isLocal && artist.artist.name.isNotBlank()) {
                                 localArtistsToResolve.add(artist.artist.name)
                             }
                         }
 
+                        val accumulated = LinkedHashMap<String, AlbumItem>()
                         val semaphore = Semaphore(ARTIST_FETCH_CONCURRENCY)
 
-                        // Resolve local followed artists to YouTube Music channel IDs by exact normalized name
-                        if (localArtistsToResolve.isNotEmpty()) {
-                            coroutineScope {
-                                localArtistsToResolve
-                                    .distinct()
-                                    .map { name ->
-                                        async {
-                                            semaphore.withPermit {
-                                                resolveLocalArtistToYtm(name)
-                                            }
-                                        }
-                                    }.awaitAll()
-                                    .filterNotNull()
-                                    .forEach { channelIds.add(it) }
+                        fun publishBatch(newItems: List<AlbumItem>) {
+                            if (newItems.isEmpty()) return
+                            val filtered =
+                                newItems
+                                    .filterExplicit(hideExplicit)
+                                    .filterVideo(hideVideo)
+                                    .filterBlockedArtists(blockedArtistIds)
+                            var changed = false
+                            for (item in filtered) {
+                                if (!accumulated.containsKey(item.id)) {
+                                    accumulated[item.id] = item
+                                    changed = true
+                                }
+                            }
+                            if (changed) {
+                                val sorted = accumulated.values.sortedByDescending { it.year ?: 0 }
+                                _followedArtistReleases.value = sorted
+                                cachedFollowedReleases = sorted
                             }
                         }
 
-                        // Include Spotify followed artists if user is logged in to Spotify
+                        suspend fun fetchInBatches(ids: List<String>) {
+                            if (ids.isEmpty()) return
+                            // Load a small initial batch first so UI populates immediately
+                            val firstBatch = ids.take(INITIAL_ARTIST_BATCH_SIZE)
+                            val rest = ids.drop(INITIAL_ARTIST_BATCH_SIZE)
+                            val batches = listOf(firstBatch) + rest.chunked(SUBSEQUENT_ARTIST_BATCH_SIZE)
+
+                            for (batch in batches) {
+                                val batchItems =
+                                    coroutineScope {
+                                        batch
+                                            .map { channelId ->
+                                                async {
+                                                    semaphore.withPermit {
+                                                        fetchArtistReleases(channelId)
+                                                    }
+                                                }
+                                            }.awaitAll()
+                                            .flatten()
+                                    }
+                                publishBatch(batchItems)
+                            }
+                        }
+
+                        // 1. Stream YouTube bookmarked artists immediately (fastest, no resolution needed)
+                        fetchInBatches(ytChannelIds)
+
+                        // 2. Resolve & stream local followed artists
+                        if (localArtistsToResolve.isNotEmpty()) {
+                            val resolvedLocalIds =
+                                coroutineScope {
+                                    localArtistsToResolve
+                                        .distinct()
+                                        .map { name ->
+                                            async {
+                                                semaphore.withPermit {
+                                                    resolveLocalArtistToYtm(name)
+                                                }
+                                            }
+                                        }.awaitAll()
+                                        .filterNotNull()
+                                        .filter { it !in blockedArtistIds && seenChannelIds.add(it) }
+                                }
+                            fetchInBatches(resolvedLocalIds)
+                        }
+
+                        // 3. Resolve & stream Spotify followed artists in batches when logged in
                         val spotifySession = runCatching { spotifyLibraryRepository.restoreSession() }.getOrNull()
                         if (spotifySession?.isAuthenticated == true) {
                             val spotifyFollowed =
@@ -180,69 +276,50 @@ class NewReleaseRepository
                                         .getOrDefault(emptyList())
                                 }
                             if (spotifyFollowed.isNotEmpty()) {
-                                coroutineScope {
-                                    spotifyFollowed
-                                        .map { spArtist ->
-                                            async {
-                                                semaphore.withPermit {
-                                                    when (
-                                                        val res =
-                                                            SpotifyArtistResolver.resolveSpotifyToYtmArtist(
-                                                                spArtist.id,
-                                                                spArtist.name,
-                                                            )
-                                                    ) {
-                                                        is YtmArtistResolution.Matched -> res.channelId
-                                                        YtmArtistResolution.NoMatch -> null
+                                for (spBatch in spotifyFollowed.chunked(SUBSEQUENT_ARTIST_BATCH_SIZE)) {
+                                    val resolvedBatchIds =
+                                        coroutineScope {
+                                            spBatch
+                                                .map { spArtist ->
+                                                    async {
+                                                        semaphore.withPermit {
+                                                            when (
+                                                                val res =
+                                                                    SpotifyArtistResolver.resolveSpotifyToYtmArtist(
+                                                                        spArtist.id,
+                                                                        spArtist.name,
+                                                                    )
+                                                            ) {
+                                                                is YtmArtistResolution.Matched -> res.channelId
+                                                                YtmArtistResolution.NoMatch -> null
+                                                            }
+                                                        }
                                                     }
-                                                }
-                                            }
-                                        }.awaitAll()
-                                        .filterNotNull()
-                                        .forEach { channelIds.add(it) }
+                                                }.awaitAll()
+                                                .filterNotNull()
+                                                .filter { it !in blockedArtistIds && seenChannelIds.add(it) }
+                                        }
+                                    fetchInBatches(resolvedBatchIds)
                                 }
                             }
                         }
 
-                        val filteredChannelIds = channelIds.filterNot { it in blockedArtistIds }
-                        if (filteredChannelIds.isEmpty()) {
-                            cachedFollowedReleases = emptyList()
-                            lastFollowedFetchedTimestamp = now
-                            return@withContext Result.success(emptyList())
-                        }
-
-                        val releases =
-                            coroutineScope {
-                                filteredChannelIds
-                                    .map { channelId ->
-                                        async {
-                                            semaphore.withPermit {
-                                                fetchArtistReleases(channelId)
-                                            }
-                                        }
-                                    }.awaitAll()
-                                    .flatten()
-                            }
-
-                        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-                        val hideVideo = context.dataStore.get(HideVideoKey, false)
-
-                        val filtered =
-                            releases
-                                .filterExplicit(hideExplicit)
-                                .filterVideo(hideVideo)
-                                .filterBlockedArtists(blockedArtistIds)
-                                .distinctBy { it.id }
-                                .sortedByDescending { it.year ?: 0 }
-
-                        cachedFollowedReleases = filtered
-                        lastFollowedFetchedTimestamp = now
-                        Result.success(filtered)
+                        val finalResult = accumulated.values.sortedByDescending { it.year ?: 0 }
+                        _followedArtistReleases.value = finalResult
+                        cachedFollowedReleases = finalResult
+                        lastFollowedFetchedTimestamp = System.currentTimeMillis()
+                        Result.success(finalResult)
                     } catch (t: Throwable) {
-                        if (existing != null) {
-                            Result.success(existing)
+                        val fallback = _followedArtistReleases.value.ifEmpty { existing.orEmpty() }
+                        if (fallback.isNotEmpty()) {
+                            Result.success(fallback)
                         } else {
                             Result.failure(t)
+                        }
+                    } finally {
+                        _isFollowedReleasesLoading.value = false
+                        if (activeFollowedJob == coroutineContext[Job]) {
+                            activeFollowedJob = null
                         }
                     }
                 }
@@ -253,14 +330,22 @@ class NewReleaseRepository
             val fallbackArtist = Artist(name = page.artist.title, id = page.artist.id)
             return page.sections
                 .asSequence()
-                .flatMap { it.items.asSequence() }
-                .filterIsInstance<AlbumItem>()
-                .map { album ->
-                    if (album.artists.isNullOrEmpty()) {
-                        album.copy(artists = listOf(fallbackArtist))
-                    } else {
-                        album
-                    }
+                .flatMap { section ->
+                    val inferredType =
+                        when {
+                            section.title.contains("single", ignoreCase = true) -> AlbumReleaseType.SINGLE
+                            section.title.contains("ep", ignoreCase = true) -> AlbumReleaseType.EP
+                            else -> null
+                        }
+                    section.items
+                        .asSequence()
+                        .filterIsInstance<AlbumItem>()
+                        .map { album ->
+                            album.copy(
+                                artists = if (album.artists.isNullOrEmpty()) listOf(fallbackArtist) else album.artists,
+                                releaseType = inferredType ?: album.releaseType,
+                            )
+                        }
                 }.toList()
         }
 

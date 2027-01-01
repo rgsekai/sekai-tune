@@ -86,7 +86,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -111,6 +110,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import android.os.Build
@@ -174,12 +174,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Size
+import coil3.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import moe.rgsekai.sekaitune.ui.theme.PlayerColorExtractor
 import androidx.compose.material3.ripple
 import moe.rgsekai.sekaitune.ui.theme.SekaiMotion
 import moe.rgsekai.sekaitune.ui.theme.pressScale
@@ -1531,9 +1537,8 @@ private fun BentoGridQuickPicksSection(
                                     onLongClick = { showHeroItemMenu(item, haptic, menuState, navController) },
                                 ),
                         ) {
-                            BentoBlurredArtBackdrop(
+                            BentoExtractedColorBackdrop(
                                 thumbnailUrl = item.thumbnailUrl,
-                                contentDescription = item.title,
                                 modifier = Modifier.matchParentSize(),
                             )
                             Row(
@@ -1593,9 +1598,8 @@ private fun BentoGridQuickPicksSection(
                         onLongClick = { showHeroItemMenu(wideItem, haptic, menuState, navController) },
                     ),
             ) {
-                BentoBlurredArtBackdrop(
+                BentoExtractedColorBackdrop(
                     thumbnailUrl = wideItem.thumbnailUrl,
-                    contentDescription = wideItem.title,
                     modifier = Modifier.matchParentSize(),
                 )
                 Row(
@@ -1652,33 +1656,101 @@ private fun BentoGridQuickPicksSection(
     }
 }
 
+private val bentoCardColorCache =
+    object : LinkedHashMap<String, List<Color>>(24, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Color>>?): Boolean = size > 24
+    }
+
 @Composable
-private fun BentoBlurredArtBackdrop(
+private fun BentoExtractedColorBackdrop(
     thumbnailUrl: String?,
-    contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
-        AsyncImage(
-            model = thumbnailUrl,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(24.dp, BlurredEdgeTreatment.Rectangle),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.45f),
-                        0.5f to Color.Black.copy(alpha = 0.58f),
-                        1.0f to Color.Black.copy(alpha = 0.66f),
-                    ),
-                ),
+    val context = LocalContext.current
+    val fallbackBase = Color(0xFF1A1A1E)
+    val fallbackInt = remember(fallbackBase) { fallbackBase.toArgb() }
+
+    var extractedColors by remember(thumbnailUrl) {
+        mutableStateOf(
+            if (!thumbnailUrl.isNullOrBlank()) {
+                synchronized(bentoCardColorCache) { bentoCardColorCache[thumbnailUrl] }.orEmpty()
+            } else {
+                emptyList()
+            },
         )
     }
+
+    LaunchedEffect(thumbnailUrl) {
+        if (thumbnailUrl.isNullOrBlank()) {
+            extractedColors = emptyList()
+            return@LaunchedEffect
+        }
+        val cached = synchronized(bentoCardColorCache) { bentoCardColorCache[thumbnailUrl] }
+        if (cached != null) {
+            extractedColors = cached
+            return@LaunchedEffect
+        }
+
+        val request =
+            ImageRequest
+                .Builder(context)
+                .data(thumbnailUrl)
+                .size(PlayerColorExtractor.Config.IMAGE_SIZE, PlayerColorExtractor.Config.IMAGE_SIZE)
+                .allowHardware(false)
+                .build()
+
+        val colors =
+            runCatching {
+                val result = withContext(Dispatchers.IO) { context.imageLoader.execute(request) }
+                val bitmap = result.image?.toBitmap() ?: return@runCatching emptyList()
+                val palette =
+                    withContext(Dispatchers.Default) {
+                        Palette
+                            .from(bitmap)
+                            .maximumColorCount(PlayerColorExtractor.Config.MAX_COLOR_COUNT)
+                            .resizeBitmapArea(PlayerColorExtractor.Config.BITMAP_AREA)
+                            .generate()
+                    }
+                PlayerColorExtractor.extractGradientColors(
+                    palette = palette,
+                    fallbackColor = fallbackInt,
+                )
+            }.getOrDefault(emptyList())
+
+        if (colors.isNotEmpty()) {
+            synchronized(bentoCardColorCache) { bentoCardColorCache[thumbnailUrl] = colors }
+            extractedColors = colors
+        }
+    }
+
+    val startColor =
+        remember(extractedColors) {
+            val raw = extractedColors.firstOrNull() ?: fallbackBase
+            lerp(raw, Color(0xFF141418), 0.52f)
+        }
+    val midColor =
+        remember(extractedColors) {
+            val raw = extractedColors.getOrElse(1) { extractedColors.firstOrNull() ?: fallbackBase }
+            lerp(raw, Color(0xFF121216), 0.62f)
+        }
+    val endColor =
+        remember(extractedColors) {
+            val raw = extractedColors.getOrElse(2) { extractedColors.firstOrNull() ?: fallbackBase }
+            lerp(raw, Color(0xFF0E0E12), 0.72f)
+        }
+
+    val animatedStart by animateColorAsState(startColor, label = "bentoCardStartColor")
+    val animatedMid by animateColorAsState(midColor, label = "bentoCardMidColor")
+    val animatedEnd by animateColorAsState(endColor, label = "bentoCardEndColor")
+
+    Box(
+        modifier =
+            modifier.background(
+                Brush.linearGradient(
+                    colors = listOf(animatedStart, animatedMid, animatedEnd),
+                ),
+            ),
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -49,9 +49,12 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.QueueMusic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -82,6 +85,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -94,6 +98,8 @@ import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.constants.GridThumbnailHeight
 import moe.rgsekai.sekaitune.innertube.models.AlbumItem
+import moe.rgsekai.sekaitune.innertube.models.AlbumReleaseType
+import moe.rgsekai.sekaitune.ui.component.GlassDropdownMenu
 import moe.rgsekai.sekaitune.ui.component.IconButton
 import moe.rgsekai.sekaitune.ui.component.LocalMenuState
 import moe.rgsekai.sekaitune.ui.component.NavigationTitle
@@ -349,7 +355,7 @@ private fun NewReleaseGridContent(
         }
 
         if (selectedTab == NewReleaseTab.All) {
-            if (content.followedArtistReleases.isNotEmpty()) {
+            if (content.followedArtistReleases.isNotEmpty() || content.isFollowedLoading) {
                 item(
                     key = "new_release_section_header_followed_artists",
                     span = { GridItemSpan(maxLineSpan) },
@@ -366,15 +372,29 @@ private fun NewReleaseGridContent(
                     span = { GridItemSpan(maxLineSpan) },
                     contentType = "new_release_horizontal_section",
                 ) {
-                    NewReleaseHorizontalSection(
-                        releases = content.followedArtistReleases,
-                        contentType = "new_release_followed_artist_item",
-                        activeAlbumId = activeAlbumId,
-                        isPlaying = isPlaying,
-                        coroutineScope = coroutineScope,
-                        onReleaseClick = onReleaseClick,
-                        onReleaseLongClick = onReleaseLongClick,
-                    )
+                    if (content.followedArtistReleases.isEmpty()) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            items(4) {
+                                ShimmerHost {
+                                    GridItemPlaceHolder(fillMaxWidth = false)
+                                }
+                            }
+                        }
+                    } else {
+                        NewReleaseHorizontalSection(
+                            releases = content.followedArtistReleases,
+                            contentType = "new_release_followed_artist_item",
+                            activeAlbumId = activeAlbumId,
+                            isPlaying = isPlaying,
+                            coroutineScope = coroutineScope,
+                            onReleaseClick = onReleaseClick,
+                            onReleaseLongClick = onReleaseLongClick,
+                        )
+                    }
                 }
             }
 
@@ -869,6 +889,33 @@ private fun NewReleaseContent.releaseSections(): List<NewReleaseSection> =
         }
     }
 
+private enum class FollowedTimeFilter(
+    @StringRes val labelRes: Int,
+) {
+    All(R.string.filter_all),
+    Today(R.string.today),
+    Week(R.string.this_week),
+    Month(R.string.filter_this_month),
+    ThreeMonths(R.string.filter_three_months),
+}
+
+private enum class FollowedTypeFilter(
+    @StringRes val labelRes: Int,
+) {
+    All(R.string.filter_all),
+    Albums(R.string.albums),
+    Singles(R.string.singles),
+    Ep(R.string.ep),
+}
+
+private enum class FollowedSortOption(
+    @StringRes val labelRes: Int,
+) {
+    NewToOld(R.string.sort_new_to_old),
+    OldToNew(R.string.sort_old_to_new),
+    TitleAToZ(R.string.sort_a_to_z),
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun FollowedArtistsNewReleaseScreen(
@@ -883,6 +930,12 @@ fun FollowedArtistsNewReleaseScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
+
+    var showFilterMenu by remember { mutableStateOf(false) }
+    var timeFilter by rememberSaveable { mutableStateOf(FollowedTimeFilter.All) }
+    var typeFilter by rememberSaveable { mutableStateOf(FollowedTypeFilter.All) }
+    var sortOption by rememberSaveable { mutableStateOf(FollowedSortOption.NewToOld) }
+    var selectedArtistKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -903,6 +956,61 @@ fun FollowedArtistsNewReleaseScreen(
                             painterResource(R.drawable.arrow_back),
                             contentDescription = null,
                         )
+                    }
+                },
+                actions = {
+                    Box {
+                        IconButton(
+                            onClick = { showFilterMenu = true },
+                            onLongClick = {},
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.more_vert),
+                                contentDescription = null,
+                            )
+                        }
+                        GlassDropdownMenu(
+                            expanded = showFilterMenu,
+                            onDismissRequest = { showFilterMenu = false },
+                        ) {
+                            FollowedMenuSectionLabel(stringResource(R.string.filter_time))
+                            FollowedTimeFilter.entries.forEach { option ->
+                                FollowedFilterMenuItem(
+                                    label = stringResource(option.labelRes),
+                                    selected = timeFilter == option,
+                                    onClick = {
+                                        timeFilter = option
+                                        showFilterMenu = false
+                                    },
+                                )
+                            }
+
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            FollowedMenuSectionLabel(stringResource(R.string.filter_type))
+                            FollowedTypeFilter.entries.forEach { option ->
+                                FollowedFilterMenuItem(
+                                    label = stringResource(option.labelRes),
+                                    selected = typeFilter == option,
+                                    onClick = {
+                                        typeFilter = option
+                                        showFilterMenu = false
+                                    },
+                                )
+                            }
+
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            FollowedMenuSectionLabel(stringResource(R.string.sort_by_label))
+                            FollowedSortOption.entries.forEach { option ->
+                                FollowedFilterMenuItem(
+                                    label = stringResource(option.labelRes),
+                                    selected = sortOption == option,
+                                    onClick = {
+                                        sortOption = option
+                                        showFilterMenu = false
+                                    },
+                                )
+                            }
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -931,8 +1039,46 @@ fun FollowedArtistsNewReleaseScreen(
             }
 
             is NewReleaseUiState.Success -> {
-                val releases = state.content.followedArtistReleases
-                if (releases.isEmpty()) {
+                val allFollowed = state.content.followedArtistReleases
+                val availableArtists =
+                    remember(allFollowed) {
+                        allFollowed
+                            .flatMap { it.artists.orEmpty() }
+                            .filter { it.name.isNotBlank() }
+                            .distinctBy { it.id ?: it.name.lowercase() }
+                            .map { (it.id ?: it.name.lowercase()) to it.name }
+                            .sortedBy { it.second.lowercase() }
+                    }
+                val recentNewReleaseIds =
+                    remember(state.content) {
+                        (state.content.albums + state.content.singles + state.content.eps)
+                            .mapTo(HashSet()) { it.id }
+                    }
+                val filteredReleases =
+                    remember(allFollowed, recentNewReleaseIds, timeFilter, typeFilter, sortOption, selectedArtistKey) {
+                        filterAndSortFollowedReleases(
+                            releases = allFollowed,
+                            recentNewReleaseIds = recentNewReleaseIds,
+                            timeFilter = timeFilter,
+                            typeFilter = typeFilter,
+                            sortOption = sortOption,
+                            selectedArtistKey = selectedArtistKey,
+                        )
+                    }
+
+                if (allFollowed.isEmpty() && state.content.isFollowedLoading) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
+                        contentPadding = paddingValues,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(12) {
+                            ShimmerHost {
+                                GridItemPlaceHolder(fillMaxWidth = true)
+                            }
+                        }
+                    }
+                } else if (allFollowed.isEmpty()) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier =
@@ -943,37 +1089,109 @@ fun FollowedArtistsNewReleaseScreen(
                         NewReleaseCategoryEmptyState(onRefresh = viewModel::retry)
                     }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
-                        contentPadding = paddingValues,
-                        modifier = Modifier.fillMaxSize(),
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
                     ) {
-                        items(
-                            items = releases,
-                            key = { it.id },
-                            contentType = { "new_release_followed_artist_grid_item" },
-                        ) { album ->
-                            YouTubeGridItem(
-                                item = album,
-                                isActive = mediaMetadata?.album?.id == album.id,
-                                isPlaying = isPlaying,
-                                fillMaxWidth = true,
-                                coroutineScope = coroutineScope,
+                        if (state.content.isFollowedLoading) {
+                            LinearProgressIndicator(
                                 modifier =
-                                    Modifier.combinedClickable(
-                                        onClick = { navController.navigate("album/${album.id}") },
-                                        onLongClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            menuState.show {
-                                                YouTubeAlbumMenu(
-                                                    albumItem = album,
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            }
-                                        },
-                                    ),
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(2.dp),
                             )
+                        }
+                        if (availableArtists.isNotEmpty()) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                item(key = "followed_artist_chip_all") {
+                                    FollowedArtistFilterChip(
+                                        label = stringResource(R.string.every_artist),
+                                        selected = selectedArtistKey == null,
+                                        onClick = { selectedArtistKey = null },
+                                    )
+                                }
+                                items(
+                                    items = availableArtists,
+                                    key = { it.first },
+                                ) { (artistKey, artistName) ->
+                                    FollowedArtistFilterChip(
+                                        label = artistName,
+                                        selected = selectedArtistKey == artistKey,
+                                        onClick = {
+                                            selectedArtistKey = if (selectedArtistKey == artistKey) null else artistKey
+                                        },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (filteredReleases.isEmpty()) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(horizontal = 24.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.no_releases_found),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Spacer(Modifier.height(16.dp))
+                                    Button(
+                                        onClick = {
+                                            timeFilter = FollowedTimeFilter.All
+                                            typeFilter = FollowedTypeFilter.All
+                                            selectedArtistKey = null
+                                        },
+                                        shapes = ButtonDefaults.shapes(),
+                                    ) {
+                                        Text(stringResource(R.string.reset_filters))
+                                    }
+                                }
+                            }
+                        } else {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = GridThumbnailHeight + 24.dp),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(
+                                    items = filteredReleases,
+                                    key = { it.id },
+                                    contentType = { "new_release_followed_artist_grid_item" },
+                                ) { album ->
+                                    YouTubeGridItem(
+                                        item = album,
+                                        isActive = mediaMetadata?.album?.id == album.id,
+                                        isPlaying = isPlaying,
+                                        fillMaxWidth = true,
+                                        coroutineScope = coroutineScope,
+                                        modifier =
+                                            Modifier.combinedClickable(
+                                                onClick = { navController.navigate("album/${album.id}") },
+                                                onLongClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    menuState.show {
+                                                        YouTubeAlbumMenu(
+                                                            albumItem = album,
+                                                            navController = navController,
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                },
+                                            ),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1003,6 +1221,149 @@ fun FollowedArtistsNewReleaseScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FollowedMenuSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun FollowedFilterMenuItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = label,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        },
+        trailingIcon =
+            if (selected) {
+                {
+                    Icon(
+                        painter = painterResource(R.drawable.check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            } else {
+                null
+            },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun FollowedArtistFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color =
+            if (selected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+        contentColor =
+            if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        border =
+            BorderStroke(
+                width = if (selected) 1.5.dp else 1.dp,
+                color =
+                    if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    },
+            ),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+    }
+}
+
+private fun filterAndSortFollowedReleases(
+    releases: List<AlbumItem>,
+    recentNewReleaseIds: Set<String>,
+    timeFilter: FollowedTimeFilter,
+    typeFilter: FollowedTypeFilter,
+    sortOption: FollowedSortOption,
+    selectedArtistKey: String?,
+): List<AlbumItem> {
+    val today = LocalDate.now()
+    val currentYear = today.year
+    val weekCutoffYear = today.minusWeeks(1).year
+    val monthCutoffYear = today.minusMonths(1).year
+    val threeMonthsCutoffYear = today.minusMonths(3).year
+
+    val timeFiltered =
+        when (timeFilter) {
+            FollowedTimeFilter.All -> releases
+            FollowedTimeFilter.Today ->
+                releases.filter { album ->
+                    album.id in recentNewReleaseIds || (album.year != null && album.year >= currentYear)
+                }
+            FollowedTimeFilter.Week ->
+                releases.filter { album ->
+                    album.id in recentNewReleaseIds || (album.year != null && album.year >= weekCutoffYear)
+                }
+            FollowedTimeFilter.Month ->
+                releases.filter { album ->
+                    album.id in recentNewReleaseIds || (album.year != null && album.year >= monthCutoffYear)
+                }
+            FollowedTimeFilter.ThreeMonths ->
+                releases.filter { album ->
+                    album.id in recentNewReleaseIds || (album.year != null && album.year >= threeMonthsCutoffYear)
+                }
+        }
+
+    val typeFiltered =
+        when (typeFilter) {
+            FollowedTypeFilter.All -> timeFiltered
+            FollowedTypeFilter.Albums -> timeFiltered.filter { it.releaseType == AlbumReleaseType.ALBUM }
+            FollowedTypeFilter.Singles -> timeFiltered.filter { it.releaseType == AlbumReleaseType.SINGLE }
+            FollowedTypeFilter.Ep -> timeFiltered.filter { it.releaseType == AlbumReleaseType.EP }
+        }
+
+    val artistFiltered =
+        if (selectedArtistKey == null) {
+            typeFiltered
+        } else {
+            typeFiltered.filter { album ->
+                album.artists.orEmpty().any { (it.id ?: it.name.lowercase()) == selectedArtistKey }
+            }
+        }
+
+    return when (sortOption) {
+        FollowedSortOption.NewToOld -> artistFiltered.sortedByDescending { it.year ?: 0 }
+        FollowedSortOption.OldToNew -> artistFiltered.sortedBy { it.year ?: Int.MAX_VALUE }
+        FollowedSortOption.TitleAToZ -> artistFiltered.sortedBy { it.title.lowercase() }
     }
 }
 
