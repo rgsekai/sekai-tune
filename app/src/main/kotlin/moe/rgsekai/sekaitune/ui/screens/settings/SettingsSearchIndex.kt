@@ -636,17 +636,6 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
-                id = "sub_external_downloader",
-                title = "External downloader",
-                subtitle = "Use external app (e.g. Seal, YTDLnis) to download audio files",
-                category = playbackCategory,
-                iconRes = R.drawable.storage,
-                route = "settings/player",
-                keywords = listOf("external downloader", "seal", "ytdlnis", "download manager", "save songs"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
                 id = "sub_filter_ai_songs",
                 title = context.getString(R.string.filter_ai_songs_title),
                 subtitle = context.getString(R.string.filter_ai_songs_desc),

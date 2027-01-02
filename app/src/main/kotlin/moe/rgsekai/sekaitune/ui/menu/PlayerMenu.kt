@@ -137,8 +137,6 @@ import moe.rgsekai.sekaitune.constants.EqualizerOutputGainMbKey
 import moe.rgsekai.sekaitune.constants.EqualizerSelectedProfileIdKey
 import moe.rgsekai.sekaitune.constants.EqualizerVirtualizerEnabledKey
 import moe.rgsekai.sekaitune.constants.EqualizerVirtualizerStrengthKey
-import moe.rgsekai.sekaitune.constants.ExternalDownloaderEnabledKey
-import moe.rgsekai.sekaitune.constants.ExternalDownloaderPackageKey
 import moe.rgsekai.sekaitune.constants.ShowSpotifyPlaylistsKey
 import moe.rgsekai.sekaitune.constants.SpotifyAccessTokenKey
 import moe.rgsekai.sekaitune.constants.SpeedDialSongIdsKey
@@ -210,8 +208,6 @@ fun PlayerMenu(
 
     // Artist separators for splitting artist names
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
-    val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
-    val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
     val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
     val speedDialPins = remember(speedDialSongIds) { parseSpeedDialPins(speedDialSongIds) }
     val songPin = remember(mediaMetadata.id) { SpeedDialPin(type = SpeedDialPinType.SONG, id = mediaMetadata.id) }
@@ -727,39 +723,6 @@ fun PlayerMenu(
                                         },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                 )
-
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 56.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant,
-                                )
-
-                                ListItem(
-                                    headlineContent = { Text(text = stringResource(R.string.export_to_device)) },
-                                    leadingContent = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.download),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    modifier =
-                                        Modifier.clickable {
-                                            val songTitle = mediaMetadata.title
-                                            val safeArtistName = mediaMetadata.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
-                                            val catalogId = mediaMetadata.matchedCatalogId ?: librarySong?.song?.matchedCatalogId
-                                            onDismiss()
-                                            moe.rgsekai.sekaitune.download.DeviceAudioExporter.exportFromDownloadCacheWithToast(
-                                                context = context,
-                                                scope = downloadUtil.applicationScope,
-                                                downloadCache = downloadUtil.downloadCache,
-                                                songId = mediaMetadata.id,
-                                                alternateId = catalogId,
-                                                songTitle = songTitle,
-                                                songArtist = safeArtistName,
-                                                thumbnailUrl = mediaMetadata.thumbnailUrl,
-                                            )
-                                        },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                )
                             }
 
                             Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
@@ -860,53 +823,6 @@ fun PlayerMenu(
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                 )
                             }
-                        }
-
-                        if (externalDownloaderEnabled) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 56.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                            ListItem(
-                                headlineContent = { Text(text = stringResource(R.string.open_with_downloader)) },
-                                leadingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.download),
-                                        contentDescription = null,
-                                    )
-                                },
-                                modifier =
-                                    Modifier.clickable {
-                                        onDismiss()
-                                        val url = "https://music.youtube.com/watch?v=${mediaMetadata.id}"
-                                        if (externalDownloaderPackage.isBlank()) {
-                                            Toast
-                                                .makeText(
-                                                    context,
-                                                    context.applicationContext.getString(R.string.external_downloader_not_configured),
-                                                    Toast.LENGTH_LONG,
-                                                ).show()
-                                            return@clickable
-                                        }
-                                        val intent =
-                                            android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                                                setPackage(externalDownloaderPackage)
-                                                data = android.net.Uri.parse(url)
-                                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            }
-                                        try {
-                                            context.startActivity(intent)
-                                        } catch (e: android.content.ActivityNotFoundException) {
-                                            Toast
-                                                .makeText(
-                                                    context,
-                                                    context.applicationContext.getString(R.string.external_downloader_not_installed),
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
-                                        }
-                                    },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
                         }
                     }
                 }

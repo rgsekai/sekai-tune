@@ -711,6 +711,8 @@
     <string name="export_to_device">Export to device</string>
     <string name="export_to_device_success">Exported to Music/Sekai Tune</string>
     <string name="export_to_device_failed">Could not export offline track</string>
+    <string name="auto_export_downloads">Auto-export downloads to device</string>
+    <string name="auto_export_downloads_desc">Automatically export in-app downloads to Music/Sekai Tune</string>
     <string name="canvas_wifi_only">Use Wi-Fi only</string>
     <string name="canvas_wifi_only_desc">Turn off to allow mobile data. Downloaded canvases remain available offline.</string>
     <string name="canvas_provider_health">Provider health</string>

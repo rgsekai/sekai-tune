@@ -234,6 +234,7 @@ class DownloadUtil
                             if (download.state == Download.STATE_COMPLETED) {
                                 scheduleDownloadedArtwork(download.request.id)
                                 playbackCacheReuseIds.remove(download.request.id)
+                                scheduleAutoExportToDevice(download.request.id)
                             } else if (download.state == Download.STATE_FAILED) {
                                 playbackCacheReuseIds.remove(download.request.id)
                                 invalidateResolvedStream(download.request.id)
@@ -551,6 +552,28 @@ class DownloadUtil
                     }
                 }
                 .build()
+
+        private fun scheduleAutoExportToDevice(mediaId: String) {
+            downloadScope.launch(Dispatchers.IO) {
+                val autoExport = context.dataStore.get(
+                    moe.rgsekai.sekaitune.constants.AutoExportDownloadsKey,
+                    false,
+                )
+                if (!autoExport) return@launch
+                val songWithArtists = database.getSongByIdBlocking(mediaId)
+                val title = songWithArtists?.song?.title?.takeIf { it.isNotBlank() } ?: mediaId
+                val artist = songWithArtists?.artists?.joinToString(", ") { it.name }?.ifBlank { "Unknown Artist" } ?: "Unknown Artist"
+                moe.rgsekai.sekaitune.download.DeviceAudioExporter.exportFromDownloadCache(
+                    context = context,
+                    downloadCache = downloadCache,
+                    songId = mediaId,
+                    alternateId = songWithArtists?.song?.matchedCatalogId,
+                    songTitle = title,
+                    songArtist = artist,
+                    thumbnailUrl = songWithArtists?.song?.thumbnailUrl,
+                )
+            }
+        }
 
         private fun scheduleDownloadedArtwork(
             mediaId: String,

@@ -48,6 +48,7 @@ import moe.rgsekai.sekaitune.constants.AudioNormalizationKey
 import moe.rgsekai.sekaitune.constants.AudioQuality
 import moe.rgsekai.sekaitune.constants.AudioQualityKey
 import moe.rgsekai.sekaitune.constants.AutoDownloadOnLikeKey
+import moe.rgsekai.sekaitune.constants.AutoExportDownloadsKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
 import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
@@ -56,8 +57,6 @@ import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.constants.CrossfadeDurationKey
 import moe.rgsekai.sekaitune.constants.CrossfadeEnabledKey
 import moe.rgsekai.sekaitune.constants.DontRepeatSongsInSessionKey
-import moe.rgsekai.sekaitune.constants.ExternalDownloaderEnabledKey
-import moe.rgsekai.sekaitune.constants.ExternalDownloaderPackageKey
 import moe.rgsekai.sekaitune.constants.FilterAiSongsKey
 import moe.rgsekai.sekaitune.constants.LowDataModeKey
 import moe.rgsekai.sekaitune.constants.MaxQualityNetwork
@@ -174,15 +173,10 @@ fun PlayerSettings(navController: NavController) {
             defaultValue = 3f,
         )
 
-    val (externalDownloaderEnabled, onExternalDownloaderEnabledChange) =
+    val (autoExportDownloads, onAutoExportDownloadsChange) =
         rememberPreference(
-            ExternalDownloaderEnabledKey,
+            AutoExportDownloadsKey,
             defaultValue = false,
-        )
-    val (externalDownloaderPackage, onExternalDownloaderPackageChange) =
-        rememberPreference(
-            ExternalDownloaderPackageKey,
-            defaultValue = "",
         )
 
     val (wakelockEnabled, onWakelockChange) =
@@ -195,22 +189,6 @@ fun PlayerSettings(navController: NavController) {
             FilterAiSongsKey,
             defaultValue = false,
         )
-    var showExternalDownloaderPackageDialog by remember { mutableStateOf(false) }
-
-    if (showExternalDownloaderPackageDialog) {
-        TextFieldDialog(
-            initialTextFieldValue =
-                androidx.compose.ui.text.input
-                    .TextFieldValue(externalDownloaderPackage),
-            onDone = { pkg ->
-                onExternalDownloaderPackageChange(pkg)
-                showExternalDownloaderPackageDialog = false
-            },
-            onDismiss = { showExternalDownloaderPackageDialog = false },
-            singleLine = true,
-            maxLines = 1,
-        )
-    }
 
     Scaffold(
         topBar = {
@@ -481,21 +459,11 @@ fun PlayerSettings(navController: NavController) {
 
                 item {
                     SwitchPreference(
-                        title = { Text(stringResource(R.string.external_downloader)) },
-                        description = stringResource(R.string.external_downloader_desc),
+                        title = { Text(stringResource(R.string.auto_export_downloads)) },
+                        description = stringResource(R.string.auto_export_downloads_desc),
                         icon = { Icon(painterResource(R.drawable.download), null) },
-                        checked = externalDownloaderEnabled,
-                        onCheckedChange = onExternalDownloaderEnabledChange,
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.external_downloader_package)) },
-                        description = externalDownloaderPackage.ifEmpty { stringResource(R.string.external_downloader_package_desc) },
-                        icon = { Icon(painterResource(R.drawable.integration), null) },
-                        onClick = { showExternalDownloaderPackageDialog = true },
-                        isEnabled = externalDownloaderEnabled,
+                        checked = autoExportDownloads,
+                        onCheckedChange = onAutoExportDownloadsChange,
                     )
                 }
             }

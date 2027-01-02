@@ -74,8 +74,6 @@ import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.LocalSyncUtils
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.constants.ArtistSeparatorsKey
-import moe.rgsekai.sekaitune.constants.ExternalDownloaderEnabledKey
-import moe.rgsekai.sekaitune.constants.ExternalDownloaderPackageKey
 import moe.rgsekai.sekaitune.constants.ListItemHeight
 import moe.rgsekai.sekaitune.constants.ListThumbnailSize
 import moe.rgsekai.sekaitune.constants.ShowSpotifyPlaylistsKey
@@ -134,8 +132,6 @@ fun YouTubeSongMenu(
 
     // Artist separators for splitting artist names
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
-    val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
-    val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
     val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
     val speedDialPins = remember(speedDialSongIds) { parseSpeedDialPins(speedDialSongIds) }
     val songPin = remember(song.id) { SpeedDialPin(type = SpeedDialPinType.SONG, id = song.id) }
@@ -646,37 +642,6 @@ fun YouTubeSongMenu(
                                     },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
-
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 56.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-
-                            ListItem(
-                                headlineContent = { Text(text = stringResource(R.string.export_to_device)) },
-                                leadingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.download),
-                                        contentDescription = null,
-                                    )
-                                },
-                                modifier =
-                                    Modifier.clickable {
-                                        val safeArtistName = song.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
-                                        onDismiss()
-                                        moe.rgsekai.sekaitune.download.DeviceAudioExporter.exportFromDownloadCacheWithToast(
-                                            context = context,
-                                            scope = downloadUtil.applicationScope,
-                                            downloadCache = downloadUtil.downloadCache,
-                                            songId = song.id,
-                                            alternateId = null,
-                                            songTitle = song.title,
-                                            songArtist = safeArtistName,
-                                            thumbnailUrl = song.thumbnail,
-                                        )
-                                    },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
                         }
 
                         Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {
@@ -730,54 +695,6 @@ fun YouTubeSongMenu(
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
-                    }
-
-                    if (externalDownloaderEnabled) {
-                        HorizontalDivider(
-                            modifier = dividerModifier,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-
-                        ListItem(
-                            headlineContent = { Text(text = stringResource(R.string.open_with_downloader)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.download),
-                                    contentDescription = null,
-                                )
-                            },
-                            modifier =
-                                Modifier.clickable {
-                                    onDismiss()
-                                    val url = "<https://music.youtube.com/watch?v=${song.id}>"
-                                    if (externalDownloaderPackage.isBlank()) {
-                                        Toast
-                                            .makeText(
-                                                context.applicationContext,
-                                                context.applicationContext.getString(R.string.external_downloader_not_configured),
-                                                Toast.LENGTH_LONG,
-                                            ).show()
-                                        return@clickable
-                                    }
-                                    val intent =
-                                        Intent(Intent.ACTION_VIEW).apply {
-                                            setPackage(externalDownloaderPackage)
-                                            data = android.net.Uri.parse(url)
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                    try {
-                                        context.startActivity(intent)
-                                    } catch (e: android.content.ActivityNotFoundException) {
-                                        Toast
-                                            .makeText(
-                                                context.applicationContext,
-                                                context.applicationContext.getString(R.string.external_downloader_not_installed),
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                    }
-                                },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
                     }
                 }
             }
