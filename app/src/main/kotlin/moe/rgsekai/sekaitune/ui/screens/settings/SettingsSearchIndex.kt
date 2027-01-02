@@ -537,17 +537,6 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
-                id = "sub_audio_offload",
-                title = "Audio offload",
-                subtitle = "Use device hardware DSP decoding for energy efficiency and battery saving",
-                category = playbackCategory,
-                iconRes = R.drawable.bolt,
-                route = "settings/player",
-                keywords = listOf("audio offload", "hardware decoding", "dsp offload", "battery saver", "hardware acceleration"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
                 id = "sub_equalizer",
                 title = context.getString(R.string.equalizer),
                 subtitle = "Adjust audio frequencies, bass boost, and sound presets",
@@ -599,17 +588,6 @@ object SettingsSearchRepository {
                 iconRes = R.drawable.waves,
                 route = "settings/player",
                 keywords = listOf("crossfade", "audio crossfade", "gapless", "crossfade duration", "smooth transition", "fade between songs"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
-                id = "sub_skip_silence",
-                title = context.getString(R.string.skip_silence),
-                subtitle = "Automatically skip silent portions at beginning and end of audio tracks",
-                category = playbackCategory,
-                iconRes = R.drawable.fast_forward,
-                route = "settings/player",
-                keywords = listOf("skip silence", "remove silence", "trim silence", "skip silent parts"),
             ),
         )
         add(

@@ -1201,6 +1201,26 @@ fun PlayerMenu(
                         )
 
                         ListItem(
+                            headlineContent = { Text(text = stringResource(R.string.audio_effects_title)) },
+                            leadingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.waves),
+                                    contentDescription = null,
+                                )
+                            },
+                            modifier = Modifier.clickable {
+                                navController.navigate("settings/audio_effects")
+                                onDismiss()
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+
+                        ListItem(
                             headlineContent = { Text(text = stringResource(R.string.tempo_and_pitch)) },
                             leadingContent = {
                                 Icon(

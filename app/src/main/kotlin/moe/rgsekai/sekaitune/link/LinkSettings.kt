@@ -13,7 +13,6 @@ import moe.rgsekai.sekaitune.constants.AudioQualityKey
 import moe.rgsekai.sekaitune.constants.CrossfadeDurationKey
 import moe.rgsekai.sekaitune.constants.CrossfadeEnabledKey
 import moe.rgsekai.sekaitune.constants.PlayerDesignStyleKey
-import moe.rgsekai.sekaitune.constants.SkipSilenceKey
 import moe.rgsekai.sekaitune.constants.VideoQuality
 import moe.rgsekai.sekaitune.constants.VideoQualityKey
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerStyle
@@ -47,13 +46,6 @@ internal class LinkSettings(context: Context) {
     }
 
     private fun all(): List<LinkSetting> = listOf(
-        LinkSetting.Switch(
-            key = "skipSilence",
-            section = R.string.link_section_playback,
-            title = R.string.link_setting_skip_silence,
-            read = { prefs -> prefs[SkipSilenceKey] ?: false },
-            write = preference(SkipSilenceKey),
-        ),
         LinkSetting.Switch(
             key = "normalize",
             section = R.string.link_section_playback,

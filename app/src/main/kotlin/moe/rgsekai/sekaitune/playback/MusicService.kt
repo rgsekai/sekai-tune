@@ -156,7 +156,6 @@ import moe.rgsekai.sekaitune.cast.CastMediaItemResolver
 import moe.rgsekai.sekaitune.cast.CastPlaybackRepository
 import moe.rgsekai.sekaitune.cast.CastPlaybackRepositoryLocator
 import moe.rgsekai.sekaitune.constants.AudioNormalizationKey
-import moe.rgsekai.sekaitune.constants.AudioOffload
 import moe.rgsekai.sekaitune.constants.AudioQuality
 import moe.rgsekai.sekaitune.constants.AudioQualityKey
 import moe.rgsekai.sekaitune.constants.AutoDownloadOnLikeKey
@@ -164,13 +163,9 @@ import moe.rgsekai.sekaitune.constants.AutoLoadMoreKey
 import moe.rgsekai.sekaitune.constants.AutoSkipNextOnErrorKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
-import moe.rgsekai.sekaitune.constants.AutomixMixAlbumTracksKey
-import moe.rgsekai.sekaitune.constants.AutomixStyleKey
-import moe.rgsekai.sekaitune.constants.AutomixTempoMatchKey
 import moe.rgsekai.sekaitune.constants.CrossfadeDurationKey
 import moe.rgsekai.sekaitune.constants.CrossfadeEnabledKey
 import moe.rgsekai.sekaitune.constants.CrossfadeGaplessKey
-import moe.rgsekai.sekaitune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import moe.rgsekai.sekaitune.constants.DontRepeatSongsInSessionKey
 import moe.rgsekai.sekaitune.constants.EqualizerBandLevelsMbKey
 import moe.rgsekai.sekaitune.constants.EqualizerBassBoostEnabledKey
@@ -195,7 +190,6 @@ import moe.rgsekai.sekaitune.constants.MediaSessionConstants.CommandToggleShuffl
 import moe.rgsekai.sekaitune.constants.MediaSessionConstants.CommandToggleStartRadio
 import moe.rgsekai.sekaitune.constants.ActiveQueueTypeKey
 import moe.rgsekai.sekaitune.constants.PauseListenHistoryKey
-import moe.rgsekai.sekaitune.constants.PauseOnDeviceMuteKey
 import moe.rgsekai.sekaitune.constants.PermanentShuffleKey
 import moe.rgsekai.sekaitune.constants.PersistentQueueKey
 import moe.rgsekai.sekaitune.constants.PlayAlongsideOtherAppsKey
@@ -212,10 +206,8 @@ import moe.rgsekai.sekaitune.playback.sources.CandidateQualityRank
 import moe.rgsekai.sekaitune.playback.stream.ResolveAudioStreamUseCase
 import moe.rgsekai.sekaitune.playback.stream.AddonStreamResult
 import moe.rgsekai.sekaitune.constants.ShowLyricsKey
-import moe.rgsekai.sekaitune.constants.SkipSilenceKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
-import moe.rgsekai.sekaitune.constants.SmartTrackBufferingKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioDisableOnPhoneSpeakerKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.playback.audio.AudioOutputDetector
@@ -418,7 +410,7 @@ class MusicService :
     private var playAlongsideOtherApps = false
     private var wasPlayingBeforeCall = false
     private val callWatcher by lazy { CallWatcher(this, ::onCallChanged) }
-    private var pauseOnDeviceMuteEnabled = false
+    private var pauseOnDeviceMuteEnabled = true
     var syncLikesToSpotifyEnabled = false
         private set
     private var deviceMutePlaybackRecoveryVolumePercent = 0
@@ -1448,12 +1440,9 @@ class MusicService :
             val prefs = dataStore.data.first()
             val repeatMode = prefs[RepeatModeKey] ?: REPEAT_MODE_OFF
             val volume = (prefs[PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f)
-            val offload = prefs[AudioOffload] ?: false
-            val crossfadePrefEnabled = prefs[CrossfadeEnabledKey] ?: true
             withContext(Dispatchers.Main) {
                 player.repeatMode = repeatMode
                 playerVolume.value = volume
-                updateAudioOffload(offload && !crossfadePrefEnabled)
             }
         }
 
@@ -1529,14 +1518,6 @@ class MusicService :
         }
 
         dataStore.data
-            .map { it[SkipSilenceKey] ?: false }
-            .distinctUntilChanged()
-            .collectLatest(scope) {
-                localPlayer.skipSilenceEnabled = it
-                secondaryCrossfadePlayer?.skipSilenceEnabled = it
-            }
-
-        dataStore.data
             .map { it[PlayAlongsideOtherAppsKey] ?: false }
             .distinctUntilChanged()
             .collectLatest(scope) { playAlongside ->
@@ -1546,26 +1527,6 @@ class MusicService :
                 } else {
                     stopPlayingAlongsideOtherApps()
                 }
-            }
-
-        dataStore.data
-            .map { it[PauseOnDeviceMuteKey] ?: false }
-            .distinctUntilChanged()
-            .collectLatest(scope) { enabled ->
-                pauseOnDeviceMuteEnabled = enabled
-                if (!enabled) {
-                    wasAutoPausedByDeviceMute = false
-                    unregisterMuteRecoveryObserver()
-                } else {
-                    handleDeviceMuteStateChanged()
-                }
-            }
-
-        dataStore.data
-            .map { (it[DeviceMutePlaybackRecoveryVolumeKey] ?: 0).coerceIn(0, 100) }
-            .distinctUntilChanged()
-            .collectLatest(scope) { percent ->
-                deviceMutePlaybackRecoveryVolumePercent = percent
             }
 
         dataStore.data
@@ -1611,25 +1572,6 @@ class MusicService :
             }
 
         combine(
-            dataStore.data.map { it[AudioOffload] ?: false },
-            dataStore.data.map { it[CrossfadeEnabledKey] ?: true },
-            dataStore.data.map { it[SpatialAudioEnabledKey] ?: false },
-        ) { offloadEnabled, crossfadeEnabled, spatialAudioEnabled ->
-            Triple(offloadEnabled, crossfadeEnabled, spatialAudioEnabled)
-        }.distinctUntilChanged()
-            .collectLatest(scope) { (offloadEnabled, crossfadeEnabled, spatialAudioEnabled) ->
-                val effectiveOffload = offloadEnabled && !crossfadeEnabled && !spatialAudioEnabled
-                updateAudioOffload(effectiveOffload)
-                if (effectiveOffload) {
-                    val skipSilenceEnabled = dataStore.get(SkipSilenceKey, false)
-                    if (skipSilenceEnabled) {
-                        dataStore.edit { it[SkipSilenceKey] = false }
-                        localPlayer.skipSilenceEnabled = false
-                    }
-                }
-            }
-
-        combine(
             dataStore.data.map { it[SpatialAudioEnabledKey] ?: false },
             dataStore.data.map { it[SpatialAudioDisableOnPhoneSpeakerKey] ?: true },
         ) { enabled, disableOnSpeaker ->
@@ -1671,7 +1613,7 @@ class MusicService :
             val automix = prefs[AutomixEnabledKey] ?: false
             val style = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE
             val mixAlbumTracks = true
-            val tempoMatch = prefs[AutomixTempoMatchKey] ?: true
+            val tempoMatch = true
             CrossfadeConfig(
                 enabled = enabled && togetherState is moe.rgsekai.sekaitune.together.TogetherSessionState.Idle,
                 durationSeconds = durationSeconds,
@@ -2579,7 +2521,6 @@ class MusicService :
             .apply {
                 addListener(secondaryCrossfadeListener)
                 setOffloadEnabled(false)
-                skipSilenceEnabled = localPlayer.skipSilenceEnabled
             }
 
     private fun isAutomixSupported(target: CrossfadeTarget? = null): Boolean {
@@ -8517,7 +8458,7 @@ class MusicService :
                 context = this@MusicService,
                 cachedFactory = cachedFactory,
                 directFactory = directFactory,
-                isSmartBufferEnabled = { dataStore.get(SmartTrackBufferingKey, false) },
+                isSmartBufferEnabled = { true },
                 onStreamTimeout = { mediaId ->
                     invalidateStreamCachesForRetry(mediaId, playbackUrlCache[mediaId]?.url)
                 },
@@ -8887,15 +8828,13 @@ class MusicService :
                     expiresAtMs = trackingExpiryMs,
                     authFingerprint = nonNullPlayback.authFingerprint,
                 )
-            if (dataStore.get(SmartTrackBufferingKey, false)) {
-                SmartTrackBuffer.bufferTrack(
-                    context = this@MusicService,
-                    mediaId = mediaId,
-                    streamUrl = streamUrl,
-                    headers = specWithHeaders.httpRequestHeaders,
-                    callFactory = mediaOkHttpClient,
-                )
-            }
+            SmartTrackBuffer.bufferTrack(
+                context = this@MusicService,
+                mediaId = mediaId,
+                streamUrl = streamUrl,
+                headers = specWithHeaders.httpRequestHeaders,
+                callFactory = mediaOkHttpClient,
+            )
         }
 
         val resolvedDataSpec = dataSpec.withUri(streamUrl.toUri())
@@ -9350,32 +9289,6 @@ class MusicService :
                 transferListeners.forEach { it.onTransferEnd(this, DataSpec(Uri.EMPTY), false) }
             }
         }
-    }
-
-    private fun updateAudioOffload(enabled: Boolean) {
-        val effectiveEnabled = enabled && !crossfadeEnabled
-        runCatching {
-            val builder = localPlayer.trackSelectionParameters.buildUpon()
-            val audioOffloadPrefsClass = Class.forName("androidx.media3.common.AudioOffloadPreferences")
-            val audioOffloadPrefsBuilderClass = Class.forName("androidx.media3.common.AudioOffloadPreferences\$Builder")
-
-            val modeFieldName = if (effectiveEnabled) "AUDIO_OFFLOAD_MODE_ENABLED" else "AUDIO_OFFLOAD_MODE_DISABLED"
-            val mode = audioOffloadPrefsClass.getField(modeFieldName).getInt(null)
-
-            val prefsBuilder = audioOffloadPrefsBuilderClass.getDeclaredConstructor().newInstance()
-            audioOffloadPrefsBuilderClass.getMethod("setAudioOffloadMode", Int::class.javaPrimitiveType).invoke(prefsBuilder, mode)
-            val prefs = audioOffloadPrefsBuilderClass.getMethod("build").invoke(prefsBuilder)
-
-            val setMethod =
-                builder.javaClass.methods.firstOrNull { method ->
-                    method.name == "setAudioOffloadPreferences" && method.parameterTypes.size == 1
-                }
-            if (setMethod != null) {
-                setMethod.invoke(builder, prefs)
-                localPlayer.trackSelectionParameters = builder.build()
-            }
-        }
-        localPlayer.setOffloadEnabled(effectiveEnabled)
     }
 
     private fun updateWakeLock() {

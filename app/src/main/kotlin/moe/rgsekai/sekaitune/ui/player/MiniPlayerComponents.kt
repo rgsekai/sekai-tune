@@ -91,7 +91,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.constants.AutomixMiniPlayerArtTransitionKey
+import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.EnableHapticFeedbackKey
 import moe.rgsekai.sekaitune.constants.SyncLikesToSpotifyKey
 import moe.rgsekai.sekaitune.constants.MiniPlayerHeight
@@ -375,7 +375,7 @@ private fun MiniPlayerArtworkImage(
     modifier: Modifier = Modifier,
 ) {
     val playerConnection = LocalPlayerConnection.current
-    val miniPlayerArtTransition by rememberPreference(AutomixMiniPlayerArtTransitionKey, defaultValue = true)
+    val miniPlayerArtTransition by rememberPreference(AutomixArtTransitionKey, defaultValue = true)
     val automixArt by playerConnection?.automixArtState?.collectAsStateWithLifecycle()
         ?: remember { mutableStateOf(MusicService.AutomixArtState()) }
 

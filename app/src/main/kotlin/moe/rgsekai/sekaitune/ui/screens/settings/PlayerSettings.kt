@@ -47,7 +47,6 @@ import moe.rgsekai.sekaitune.utils.YTPlayerUtils
 import moe.rgsekai.sekaitune.constants.ArtistSeparatorsKey
 import moe.rgsekai.sekaitune.constants.ArtistSignaturesEnabledKey
 import moe.rgsekai.sekaitune.constants.AudioNormalizationKey
-import moe.rgsekai.sekaitune.constants.AudioOffload
 import moe.rgsekai.sekaitune.constants.AudioQuality
 import moe.rgsekai.sekaitune.constants.AudioQualityKey
 import moe.rgsekai.sekaitune.constants.AutoDownloadOnLikeKey
@@ -55,15 +54,10 @@ import moe.rgsekai.sekaitune.constants.AutoSkipNextOnErrorKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
 import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
-import moe.rgsekai.sekaitune.constants.AutomixMiniPlayerArtTransitionKey
-import moe.rgsekai.sekaitune.constants.AutomixMixAlbumTracksKey
-import moe.rgsekai.sekaitune.constants.AutomixStyleKey
-import moe.rgsekai.sekaitune.constants.AutomixTempoMatchKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioDisableOnPhoneSpeakerKey
 import moe.rgsekai.sekaitune.constants.SpatialAudioEnabledKey
 import moe.rgsekai.sekaitune.constants.CrossfadeDurationKey
 import moe.rgsekai.sekaitune.constants.CrossfadeEnabledKey
-import moe.rgsekai.sekaitune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import moe.rgsekai.sekaitune.constants.DontRepeatSongsInSessionKey
 import moe.rgsekai.sekaitune.constants.ExternalDownloaderEnabledKey
 import moe.rgsekai.sekaitune.constants.ExternalDownloaderPackageKey
@@ -72,17 +66,14 @@ import moe.rgsekai.sekaitune.constants.HISTORY_DURATION_DEFAULT
 import moe.rgsekai.sekaitune.constants.HistoryDuration
 import moe.rgsekai.sekaitune.constants.LowDataModeKey
 import moe.rgsekai.sekaitune.constants.MaxQualityNetwork
-import moe.rgsekai.sekaitune.constants.PauseOnDeviceMuteKey
 import moe.rgsekai.sekaitune.constants.PermanentShuffleKey
 import moe.rgsekai.sekaitune.constants.PersistentQueueKey
 import moe.rgsekai.sekaitune.constants.PlayAlongsideOtherAppsKey
 import moe.rgsekai.sekaitune.constants.PlayMaxQualityOnKey
 import moe.rgsekai.sekaitune.constants.PlayerStreamClient
 import moe.rgsekai.sekaitune.constants.PlayerStreamClientKey
-import moe.rgsekai.sekaitune.constants.SkipSilenceKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
-import moe.rgsekai.sekaitune.constants.SmartTrackBufferingKey
 import moe.rgsekai.sekaitune.constants.StopMusicOnTaskClearKey
 import moe.rgsekai.sekaitune.constants.WakelockKey
 import moe.rgsekai.sekaitune.ui.component.ArtistSeparatorsDialog
@@ -144,11 +135,6 @@ fun PlayerSettings(navController: NavController) {
             ArtistSignaturesEnabledKey,
             defaultValue = true,
         )
-    val (skipSilence, onSkipSilenceChange) =
-        rememberPreference(
-            SkipSilenceKey,
-            defaultValue = false,
-        )
     val (sleepTimerFadeOutEnabled, onSleepTimerFadeOutEnabledChange) =
         rememberPreference(
             SleepTimerFadeOutEnabledKey,
@@ -159,39 +145,19 @@ fun PlayerSettings(navController: NavController) {
             SleepTimerFadeOutDurationSecondsKey,
             defaultValue = 30,
         )
-    val (smartTrackBuffering, onSmartTrackBufferingChange) =
-        rememberPreference(
-            SmartTrackBufferingKey,
-            defaultValue = false,
-        )
     val (audioNormalization, onAudioNormalizationChange) =
         rememberPreference(
             AudioNormalizationKey,
             defaultValue = true,
-        )
-    val (audioOffload, onAudioOffloadChange) =
-        rememberPreference(
-            AudioOffload,
-            defaultValue = false,
         )
     val (automixEnabled, onAutomixEnabledChange) =
         rememberPreference(
             AutomixEnabledKey,
             defaultValue = false,
         )
-    val (automixTempoMatch, onAutomixTempoMatchChange) =
-        rememberPreference(
-            AutomixTempoMatchKey,
-            defaultValue = true,
-        )
     val (automixArtTransition, onAutomixArtTransitionChange) =
         rememberPreference(
             AutomixArtTransitionKey,
-            defaultValue = true,
-        )
-    val (automixMiniPlayerArtTransition, onAutomixMiniPlayerArtTransitionChange) =
-        rememberPreference(
-            AutomixMiniPlayerArtTransitionKey,
             defaultValue = true,
         )
     val (spatialAudioEnabled, onSpatialAudioEnabledChange) =
@@ -214,19 +180,6 @@ fun PlayerSettings(navController: NavController) {
         rememberPreference(
             AutoSkipNextOnErrorKey,
             defaultValue = false,
-        )
-    val (pauseOnDeviceMute, onPauseOnDeviceMuteChange) =
-        rememberPreference(
-            PauseOnDeviceMuteKey,
-            defaultValue = false,
-        )
-    val (
-        deviceMutePlaybackRecoveryVolume,
-        onDeviceMutePlaybackRecoveryVolumeChange,
-    ) =
-        rememberPreference(
-            DeviceMutePlaybackRecoveryVolumeKey,
-            defaultValue = 0,
         )
     val (autoStartOnBluetooth, onAutoStartOnBluetoothChange) =
         rememberPreference(
@@ -429,9 +382,6 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.animation), null) },
                         checked = crossfadeEnabled,
                         onCheckedChange = { enabled ->
-                            if (enabled) {
-                                onAudioOffloadChange(false)
-                            }
                             onCrossfadeEnabledChange(enabled)
                         },
                     )
@@ -459,41 +409,12 @@ fun PlayerSettings(navController: NavController) {
                 if (automixEnabled && crossfadeEnabled) {
                     item {
                         SwitchPreference(
-                            title = { Text(stringResource(R.string.automix_tempo_match_title)) },
-                            description = stringResource(R.string.automix_tempo_match_desc),
-                            icon = { Icon(painterResource(R.drawable.speed), null) },
-                            checked = automixTempoMatch,
-                            onCheckedChange = onAutomixTempoMatchChange,
-                        )
-                    }
-                    item {
-                        SwitchPreference(
                             title = { Text(stringResource(R.string.automix_art_transition_title)) },
-                            description = stringResource(R.string.automix_art_transition_desc),
                             icon = { Icon(painterResource(R.drawable.image), null) },
                             checked = automixArtTransition,
                             onCheckedChange = onAutomixArtTransitionChange,
                         )
                     }
-                    item {
-                        SwitchPreference(
-                            title = { Text(stringResource(R.string.automix_mini_player_art_transition_title)) },
-                            description = stringResource(R.string.automix_mini_player_art_transition_desc),
-                            icon = { Icon(painterResource(R.drawable.image), null) },
-                            checked = automixMiniPlayerArtTransition,
-                            onCheckedChange = onAutomixMiniPlayerArtTransitionChange,
-                        )
-                    }
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.skip_silence)) },
-                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
-                        checked = skipSilence,
-                        onCheckedChange = onSkipSilenceChange,
-                        isEnabled = !audioOffload,
-                    )
                 }
 
                 item {
@@ -521,16 +442,6 @@ fun PlayerSettings(navController: NavController) {
 
                 item {
                     SwitchPreference(
-                        title = { Text(stringResource(R.string.smart_track_buffering)) },
-                        description = stringResource(R.string.smart_track_buffering_desc),
-                        icon = { Icon(painterResource(R.drawable.download), null) },
-                        checked = smartTrackBuffering,
-                        onCheckedChange = onSmartTrackBufferingChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
                         title = { Text(stringResource(R.string.audio_normalization)) },
                         icon = { Icon(painterResource(R.drawable.volume_up), null) },
                         checked = audioNormalization,
@@ -546,23 +457,6 @@ fun PlayerSettings(navController: NavController) {
                         onClick = { navController.navigate("settings/audio_effects") },
                     )
                 }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.audio_offload)) },
-                        description = stringResource(R.string.audio_offload_desc),
-                        icon = { Icon(painterResource(R.drawable.speed), null) },
-                        checked = audioOffload,
-                        onCheckedChange = { enabled ->
-                            onAudioOffloadChange(enabled)
-                            if (enabled) {
-                                onSkipSilenceChange(false)
-                                onCrossfadeEnabledChange(false)
-                                onSpatialAudioEnabledChange(false)
-                            }
-                        },
-                    )
-                }
             }
 
             PreferenceGroup(title = stringResource(R.string.player_section_playback_controls)) {
@@ -573,41 +467,6 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.layers), null) },
                         checked = playAlongsideOtherApps,
                         onCheckedChange = onPlayAlongsideOtherAppsChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.pause_on_device_mute)) },
-                        description = stringResource(R.string.pause_on_device_mute_desc),
-                        icon = { Icon(painterResource(R.drawable.volume_off), null) },
-                        checked = pauseOnDeviceMute,
-                        onCheckedChange = onPauseOnDeviceMuteChange,
-                    )
-                }
-
-                item(visible = pauseOnDeviceMute) {
-                    val disabledLabel = stringResource(R.string.device_mute_recovery_volume_disabled)
-                    val percentageFormat = stringResource(R.string.percentage_format)
-                    val recoveryVolumeText =
-                        remember(percentageFormat, disabledLabel) {
-                            { value: Int ->
-                                if (value == 0) {
-                                    disabledLabel
-                                } else {
-                                    String.format(percentageFormat, value)
-                                }
-                            }
-                        }
-                    NumberPickerPreference(
-                        title = { Text(stringResource(R.string.device_mute_recovery_volume)) },
-                        icon = { Icon(painterResource(R.drawable.volume_up), null) },
-                        value = deviceMutePlaybackRecoveryVolume,
-                        onValueChange = onDeviceMutePlaybackRecoveryVolumeChange,
-                        minValue = 0,
-                        maxValue = 100,
-                        valueText = recoveryVolumeText,
-                        isEnabled = pauseOnDeviceMute,
                     )
                 }
 
