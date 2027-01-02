@@ -124,6 +124,7 @@ fun RetroCassettePlayerContent(
     onOpenLibrary: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
+    onArtistClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -342,6 +343,9 @@ fun RetroCassettePlayerContent(
                                 fontFamily = FontFamily.Monospace,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .clickable(enabled = !isPreview) { onArtistClick() }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
                     }

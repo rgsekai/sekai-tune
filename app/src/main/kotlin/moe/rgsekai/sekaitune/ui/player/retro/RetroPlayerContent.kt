@@ -94,6 +94,7 @@ fun RetroPlayerContent(
     onToggleLyrics: () -> Unit = {},
     onOpenQueue: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
+    onArtistClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
@@ -266,6 +267,9 @@ fun RetroPlayerContent(
                         fontFamily = FontFamily.Monospace,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clickable(enabled = !isPreview) { onArtistClick() }
+                            .padding(vertical = 2.dp),
                     )
 
                     // 12-band pixel EQ inside LCD

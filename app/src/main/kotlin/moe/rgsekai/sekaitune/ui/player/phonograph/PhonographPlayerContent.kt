@@ -121,6 +121,7 @@ fun PhonographPlayerContent(
     onOpenLibrary: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
+    onArtistClick: () -> Unit = {},
     onMenuClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -520,6 +521,9 @@ fun PhonographPlayerContent(
                         fontFamily = FontFamily.Serif,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clickable(enabled = !isPreview) { onArtistClick() }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
             }

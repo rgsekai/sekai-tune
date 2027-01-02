@@ -1630,6 +1630,13 @@ fun BottomSheetPlayer(
                                         state.collapseSoft()
                                         navController.navigate("equalizer")
                                     },
+                                    onArtistClick = {
+                                        val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
+                                        if (artistId != null) {
+                                            state.collapseSoft()
+                                            navController.navigate("artist/$artistId")
+                                        }
+                                    },
                                     onMenuClick = {
                                         activeMeta?.let { meta ->
                                             menuState.show {
@@ -1698,6 +1705,13 @@ fun BottomSheetPlayer(
                                     onOpenEqualizer = {
                                         state.collapseSoft()
                                         navController.navigate("equalizer")
+                                    },
+                                    onArtistClick = {
+                                        val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
+                                        if (artistId != null) {
+                                            state.collapseSoft()
+                                            navController.navigate("artist/$artistId")
+                                        }
                                     },
                                     onMenuClick = {
                                         activeMeta?.let { meta ->
@@ -1771,6 +1785,13 @@ fun BottomSheetPlayer(
                                         state.collapseSoft()
                                         navController.navigate("equalizer")
                                     },
+                                    onArtistClick = {
+                                        val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
+                                        if (artistId != null) {
+                                            state.collapseSoft()
+                                            navController.navigate("artist/$artistId")
+                                        }
+                                    },
                                     onMenuClick = {
                                         activeMeta?.let { meta ->
                                             menuState.show {
@@ -1842,6 +1863,13 @@ fun BottomSheetPlayer(
                                     onOpenEqualizer = {
                                         state.collapseSoft()
                                         navController.navigate("equalizer")
+                                    },
+                                    onArtistClick = {
+                                        val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
+                                        if (artistId != null) {
+                                            state.collapseSoft()
+                                            navController.navigate("artist/$artistId")
+                                        }
                                     },
                                     onMenuClick = {
                                         activeMeta?.let { meta ->
