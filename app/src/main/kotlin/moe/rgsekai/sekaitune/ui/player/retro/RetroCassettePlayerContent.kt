@@ -579,16 +579,16 @@ fun RetroCassettePlayerContent(
                         onClick = onToggleLyrics,
                     )
                     RetroMiniSquareKey(
-                        iconRes = R.drawable.equalizer,
-                        label = "EQ",
-                        active = bassBoostOn,
-                        onClick = onOpenEqualizer,
+                        iconRes = if (data.isLiked) R.drawable.favorite else R.drawable.favorite_border,
+                        label = if (data.isLiked) "LIKED" else "LIKE",
+                        active = data.isLiked,
+                        onClick = onLikeClick,
                     )
                     RetroMiniSquareKey(
-                        iconRes = if (data.isLiked) R.drawable.favorite else R.drawable.more_vert,
-                        label = if (data.isLiked) "LIKED" else "MORE",
-                        active = data.isLiked,
-                        onClick = if (data.isLiked) onLikeClick else onMenuClick,
+                        iconRes = R.drawable.more_vert,
+                        label = "MORE",
+                        active = false,
+                        onClick = onMenuClick,
                     )
                 }
             }
