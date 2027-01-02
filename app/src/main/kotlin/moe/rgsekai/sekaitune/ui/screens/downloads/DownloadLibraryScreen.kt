@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -86,6 +87,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -99,15 +101,22 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import moe.rgsekai.sekaitune.LocalDownloadUtil
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.download.DeviceAudioExporter
+import moe.rgsekai.sekaitune.download.DeviceExportResult
+import moe.rgsekai.sekaitune.download.DuplicateExportPolicy
 import moe.rgsekai.sekaitune.downloads.DownloadEntryUiModel
 import moe.rgsekai.sekaitune.downloads.DownloadMediaType
 import moe.rgsekai.sekaitune.downloads.DownloadSectionUiModel
 import moe.rgsekai.sekaitune.extensions.toMediaItem
+import moe.rgsekai.sekaitune.models.MediaMetadata
 import moe.rgsekai.sekaitune.playback.queues.ListQueue
 import moe.rgsekai.sekaitune.ui.component.EmptyPlaceholder
 import moe.rgsekai.sekaitune.ui.utils.backToMain
@@ -207,6 +216,9 @@ private fun DownloadLibraryScreenContent(
     onDismissRemoveConfirmation: () -> Unit,
 ) {
     var pendingRetrySection by remember { mutableStateOf<DownloadSectionUiModel?>(null) }
+    var isExporting by remember { mutableStateOf(false) }
+    var exportProgress by remember { mutableStateOf(0 to 0) }
+    var duplicatePromptData by remember { mutableStateOf<Pair<List<MediaMetadata>, Int>?>(null) }
     val selectedStorage = state.selectedStorage
     val selectedTab = state.selectedTab()
     val query = state.query()
@@ -214,7 +226,72 @@ private fun DownloadLibraryScreenContent(
     val tabs = remember { DownloadLibraryTab.entries }
     val pagerState = rememberPagerState(initialPage = tabs.indexOf(selectedTab), pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val downloadUtil = LocalDownloadUtil.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    suspend fun runBatchExport(
+        songs: List<MediaMetadata>,
+        policy: DuplicateExportPolicy,
+    ) {
+        if (songs.isEmpty()) return
+        isExporting = true
+        exportProgress = 0 to songs.size
+        var exportedCount = 0
+        var skippedCount = 0
+        withContext(Dispatchers.IO) {
+            songs.forEachIndexed { index, song ->
+                withContext(Dispatchers.Main) {
+                    exportProgress = (index + 1) to songs.size
+                }
+                val artistName = song.artists.joinToString(", ") { it.name }.ifBlank { "Unknown Artist" }
+                val result =
+                    DeviceAudioExporter.exportFromDownloadCache(
+                        context = context,
+                        downloadCache = downloadUtil.downloadCache,
+                        songId = song.id,
+                        songTitle = song.title,
+                        songArtist = artistName,
+                        thumbnailUrl = song.thumbnailUrl,
+                        duplicatePolicy = policy,
+                    )
+                when (result) {
+                    DeviceExportResult.Success -> exportedCount++
+                    DeviceExportResult.Skipped -> skippedCount++
+                    else -> Unit
+                }
+            }
+        }
+        isExporting = false
+        val summary =
+            if (skippedCount > 0) {
+                context.getString(R.string.download_export_result_summary_with_skipped, exportedCount, skippedCount)
+            } else {
+                context.getString(R.string.download_export_result_summary, exportedCount)
+            }
+        snackbarHostState.showSnackbar(summary)
+    }
+
+    fun startExportFlow() {
+        if (isExporting) return
+        val downloadedSections = (state as? DownloadLibraryScreenState.Success)?.library?.downloadedSections.orEmpty()
+        val songs = collectDownloadedSongs(downloadedSections)
+        if (songs.isEmpty()) return
+        scope.launch {
+            val existingCount =
+                withContext(Dispatchers.IO) {
+                    songs.count { song ->
+                        val artistName = song.artists.joinToString(", ") { it.name }.ifBlank { "Unknown Artist" }
+                        DeviceAudioExporter.isExportedToDevice(context, song.title, artistName)
+                    }
+                }
+            if (existingCount > 0) {
+                duplicatePromptData = songs to existingCount
+            } else {
+                runBatchExport(songs, DuplicateExportPolicy.OVERWRITE)
+            }
+        }
+    }
 
     BackHandler(enabled = isSearchActive, onBack = onCloseSearch)
 
@@ -336,6 +413,9 @@ private fun DownloadLibraryScreenContent(
                             selectedTabIndex = pagerState.currentPage,
                             downloadedCount = downloadedCount,
                             progressCount = progressCount,
+                            isExporting = isExporting,
+                            exportProgress = exportProgress,
+                            onExportClick = ::startExportFlow,
                             onSelectTab = { index ->
                                 scope.launch {
                                     pagerState.animateScrollToPage(index)
@@ -467,6 +547,72 @@ private fun DownloadLibraryScreenContent(
             Text(pluralStringResource(R.plurals.download_retry_failed_message, count, count))
         }
     }
+
+    val promptData = duplicatePromptData
+    if (promptData != null) {
+        val (songsToExport, existingCount) = promptData
+        moe.rgsekai.sekaitune.ui.component.DefaultDialog(
+            onDismiss = { duplicatePromptData = null },
+            title = { Text(stringResource(R.string.download_export_duplicates_title)) },
+            buttons = {
+                TextButton(onClick = { duplicatePromptData = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        ) {
+            Text(
+                stringResource(
+                    R.string.download_export_duplicates_message,
+                    existingCount,
+                    songsToExport.size,
+                ),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = {
+                        duplicatePromptData = null
+                        scope.launch { runBatchExport(songsToExport, DuplicateExportPolicy.KEEP_BOTH) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.download_export_duplicate_keep_both))
+                }
+                TextButton(
+                    onClick = {
+                        duplicatePromptData = null
+                        scope.launch { runBatchExport(songsToExport, DuplicateExportPolicy.SKIP) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.download_export_duplicate_skip))
+                }
+                TextButton(
+                    onClick = {
+                        duplicatePromptData = null
+                        scope.launch { runBatchExport(songsToExport, DuplicateExportPolicy.OVERWRITE) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.download_export_duplicate_overwrite))
+                }
+            }
+        }
+    }
+}
+
+private fun collectDownloadedSongs(sections: List<DownloadSectionUiModel>): List<MediaMetadata> {
+    val seen = LinkedHashMap<String, MediaMetadata>()
+    fun visit(entry: DownloadEntryUiModel) {
+        entry.playbackMetadata?.let { meta ->
+            if (!seen.containsKey(meta.id)) {
+                seen[meta.id] = meta
+            }
+        }
+        entry.children.forEach(::visit)
+    }
+    sections.forEach { section -> section.entries.forEach(::visit) }
+    return seen.values.toList()
 }
 
 @Composable
@@ -477,6 +623,9 @@ private fun DownloadBentoManagementCard(
     selectedTabIndex: Int,
     downloadedCount: Int,
     progressCount: Int,
+    isExporting: Boolean,
+    exportProgress: Pair<Int, Int>,
+    onExportClick: () -> Unit,
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -554,6 +703,52 @@ private fun DownloadBentoManagementCard(
                                 fontWeight = FontWeight.Bold,
                             )
                         }
+                    }
+                }
+            }
+            if (downloadedCount > 0) {
+                Surface(
+                    onClick = {
+                        if (!isExporting) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onExportClick()
+                        }
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                    color = darkInk.copy(alpha = 0.08f),
+                    contentColor = darkInk,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.download),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text =
+                                if (isExporting) {
+                                    stringResource(
+                                        R.string.download_exporting_progress,
+                                        exportProgress.first,
+                                        exportProgress.second,
+                                    )
+                                } else {
+                                    stringResource(R.string.download_export_to_device)
+                                },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

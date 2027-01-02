@@ -1257,6 +1257,15 @@
     <string name="home_layout_spider_web">Spider Web</string>
     <string name="home_layout_spider_web_desc">Organic silk web — drag any song into the center to play</string>
     <string name="home_spider_web_hint">Drag any song to center to play</string>
+    <string name="download_export_to_device">Export to device</string>
+    <string name="download_exporting_progress">Exporting (%1$d/%2$d)…</string>
+    <string name="download_export_duplicates_title">Already exported</string>
+    <string name="download_export_duplicates_message">%1$d of %2$d songs are already exported to your device. What would you like to do?</string>
+    <string name="download_export_duplicate_keep_both">Export duplicate</string>
+    <string name="download_export_duplicate_skip">Skip duplicate</string>
+    <string name="download_export_duplicate_overwrite">Overwrite</string>
+    <string name="download_export_result_summary">Exported %1$d songs</string>
+    <string name="download_export_result_summary_with_skipped">Exported %1$d, skipped %2$d</string>
 </resources>
 
 

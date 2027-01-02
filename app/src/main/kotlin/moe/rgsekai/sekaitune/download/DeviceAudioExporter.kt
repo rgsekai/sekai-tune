@@ -11,6 +11,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -34,8 +35,15 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
+internal enum class DuplicateExportPolicy {
+    SKIP,
+    OVERWRITE,
+    KEEP_BOTH,
+}
+
 internal sealed interface DeviceExportResult {
     data object Success : DeviceExportResult
+    data object Skipped : DeviceExportResult
     data object Stopped : DeviceExportResult
     data class Failure(val errorMessage: String) : DeviceExportResult
 }
@@ -92,6 +100,17 @@ internal object DeviceAudioExporter {
         }
     }
 
+    fun isExportedToDevice(
+        context: Context,
+        title: String,
+        artist: String,
+    ): Boolean {
+        val sharedPrefs = context.getSharedPreferences("sekai_tune_prefs", Context.MODE_PRIVATE)
+        val userChosenFormat = sharedPrefs.getString("audio_format", "mp3")?.lowercase() ?: "mp3"
+        val fileName = buildExportFileName(title, artist, userChosenFormat)
+        return findExistingMediaStoreUri(context, fileName) != null
+    }
+
     suspend fun exportFromDownloadCache(
         context: Context,
         downloadCache: Cache,
@@ -100,12 +119,17 @@ internal object DeviceAudioExporter {
         songTitle: String,
         songArtist: String,
         thumbnailUrl: String? = null,
+        duplicatePolicy: DuplicateExportPolicy = DuplicateExportPolicy.OVERWRITE,
     ): DeviceExportResult {
         val tempDir = File(context.cacheDir, "downloads").apply {
             if (!exists()) mkdirs()
         }
         val sharedPrefs = context.getSharedPreferences("sekai_tune_prefs", Context.MODE_PRIVATE)
         val userChosenFormat = sharedPrefs.getString("audio_format", "mp3")?.lowercase() ?: "mp3"
+        val targetFileName = buildExportFileName(songTitle, songArtist, userChosenFormat)
+        if (duplicatePolicy == DuplicateExportPolicy.SKIP && findExistingMediaStoreUri(context, targetFileName) != null) {
+            return DeviceExportResult.Skipped
+        }
 
         val candidateKeys = listOfNotNull(songId, alternateId).distinct()
         val cacheKey = candidateKeys.firstOrNull { key ->
@@ -180,7 +204,14 @@ internal object DeviceAudioExporter {
                 return DeviceExportResult.Failure("Exported audio file is empty")
             }
 
-            exportToMediaStore(context, tempOutputFile, songTitle, songArtist, userChosenFormat)
+            exportToMediaStore(
+                context = context,
+                fileToExport = tempOutputFile,
+                title = songTitle,
+                artist = songArtist,
+                extension = userChosenFormat,
+                duplicatePolicy = duplicatePolicy,
+            )
             DeviceExportResult.Success
         } catch (e: Exception) {
             Timber.e(e, "Failed to export cached track songId=$songId")
@@ -294,12 +325,54 @@ internal object DeviceAudioExporter {
 
     private fun String.ffmpegEscape(): String = replace("'", "'\\''")
 
+    private fun buildExportFileName(
+        title: String,
+        artist: String,
+        extension: String,
+        suffixIndex: Int? = null,
+    ): String {
+        val safeTitle = title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val safeArtist = artist.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val suffix = if (suffixIndex != null) " ($suffixIndex)" else ""
+        return "$safeTitle - $safeArtist$suffix.$extension"
+    }
+
+    private fun findExistingMediaStoreUri(
+        context: Context,
+        fileName: String,
+    ): Uri? {
+        val resolver = context.contentResolver
+        val audioCollection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        }
+        val projection = arrayOf(MediaStore.Audio.Media._ID)
+        val (selection, selectionArgs) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            "${MediaStore.Audio.Media.DISPLAY_NAME} = ? AND ${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?" to
+                arrayOf(fileName, "%${Environment.DIRECTORY_MUSIC}/Sekai Tune%")
+        } else {
+            "${MediaStore.Audio.Media.DISPLAY_NAME} = ?" to arrayOf(fileName)
+        }
+        return runCatching {
+            resolver.query(audioCollection, projection, selection, selectionArgs, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID))
+                    android.content.ContentUris.withAppendedId(audioCollection, id)
+                } else {
+                    null
+                }
+            }
+        }.getOrNull()
+    }
+
     private fun exportToMediaStore(
         context: Context,
         fileToExport: File,
         title: String,
         artist: String,
         extension: String,
+        duplicatePolicy: DuplicateExportPolicy = DuplicateExportPolicy.OVERWRITE,
     ) {
         val resolver = context.contentResolver
         val audioCollection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -308,9 +381,25 @@ internal object DeviceAudioExporter {
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         }
 
-        val safeTitle = title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        val safeArtist = artist.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        val fileName = "$safeTitle - $safeArtist.$extension"
+        var fileName = buildExportFileName(title, artist, extension)
+        val existingUri = findExistingMediaStoreUri(context, fileName)
+        if (existingUri != null) {
+            when (duplicatePolicy) {
+                DuplicateExportPolicy.SKIP -> return
+                DuplicateExportPolicy.OVERWRITE -> {
+                    runCatching { resolver.delete(existingUri, null, null) }
+                }
+                DuplicateExportPolicy.KEEP_BOTH -> {
+                    var index = 1
+                    var candidate = buildExportFileName(title, artist, extension, index)
+                    while (findExistingMediaStoreUri(context, candidate) != null) {
+                        index++
+                        candidate = buildExportFileName(title, artist, extension, index)
+                    }
+                    fileName = candidate
+                }
+            }
+        }
 
         val mimeType = when (extension.lowercase()) {
             "mp3" -> "audio/mpeg"
