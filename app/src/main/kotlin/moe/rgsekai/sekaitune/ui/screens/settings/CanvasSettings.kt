@@ -37,6 +37,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableStateListOf
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -238,41 +243,50 @@ private fun CanvasSettingsBody(
 
         if (!isTv) {
             val priorityOrder = model.configuration.priorityOrder
+            val providers = remember { mutableStateListOf(*priorityOrder.toTypedArray()) }
+            val lazyListState = rememberLazyListState()
+            val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+                val item = providers.removeAt(from.index)
+                providers.add(to.index, item)
+            }
+            LaunchedEffect(priorityOrder) {
+                if (!reorderableState.isAnyItemDragging && providers.toList() != priorityOrder) {
+                    providers.clear()
+                    providers.addAll(priorityOrder)
+                }
+            }
+            LaunchedEffect(reorderableState.isAnyItemDragging) {
+                if (!reorderableState.isAnyItemDragging) {
+                    val updated = providers.toList()
+                    if (updated != priorityOrder) {
+                        onAction(CanvasSettingsAction.SetPriorityOrder(updated))
+                    }
+                }
+            }
             CanvasSettingsGroup(title = stringResource(R.string.canvas_priority_order)) {
-                Text(
-                    text = stringResource(R.string.canvas_priority_order_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    priorityOrder.forEachIndexed { index, source ->
-                        CanvasPriorityRow(
-                            rank = index + 1,
-                            title = stringResource(source.labelResource()),
-                            subtitle = when (source) {
-                                CanvasSource.SPOTIFY -> stringResource(R.string.canvas_spotify_desc)
-                                CanvasSource.YOUTUBE_VIDEO -> stringResource(R.string.canvas_youtube_video_desc)
-                                else -> null
-                            },
-                            canMoveUp = index > 0 && !model.busy,
-                            canMoveDown = index < priorityOrder.lastIndex && !model.busy,
-                            shape = itemShape(index, priorityOrder.size),
-                            onMoveUp = {
-                                val updated = priorityOrder.toMutableList().apply {
-                                    val item = removeAt(index)
-                                    add(index - 1, item)
-                                }
-                                onAction(CanvasSettingsAction.SetPriorityOrder(updated))
-                            },
-                            onMoveDown = {
-                                val updated = priorityOrder.toMutableList().apply {
-                                    val item = removeAt(index)
-                                    add(index + 1, item)
-                                }
-                                onAction(CanvasSettingsAction.SetPriorityOrder(updated))
-                            },
-                        )
+                LazyColumn(
+                    state = lazyListState,
+                    userScrollEnabled = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
+                ) {
+                    itemsIndexed(providers, key = { _, source -> source.name }) { index, source ->
+                        ReorderableItem(reorderableState, key = source.name) { isDragging ->
+                            CanvasPriorityRow(
+                                rank = index + 1,
+                                title = stringResource(source.labelResource()),
+                                subtitle = when (source) {
+                                    CanvasSource.SPOTIFY -> stringResource(R.string.canvas_spotify_desc)
+                                    CanvasSource.YOUTUBE_VIDEO -> stringResource(R.string.canvas_youtube_video_desc)
+                                    else -> null
+                                },
+                                isDragging = isDragging,
+                                shape = itemShape(index, providers.size),
+                                rowDragModifier = if (!model.busy) Modifier.longPressDraggableHandle() else Modifier,
+                                handleDragModifier = if (!model.busy) Modifier.draggableHandle() else Modifier,
+                            )
+                        }
                     }
                 }
             }
@@ -700,20 +714,25 @@ private fun CanvasPriorityRow(
     rank: Int,
     title: String,
     subtitle: String?,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
+    isDragging: Boolean,
     shape: Shape,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
+    rowDragModifier: Modifier,
+    handleDragModifier: Modifier,
 ) {
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (isDragging) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        shadowElevation = if (isDragging) 6.dp else 0.dp,
+        modifier = rowDragModifier,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 10.dp),
+                .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -732,30 +751,12 @@ private fun CanvasPriorityRow(
                     )
                 }
             }
-            Row {
-                IconButton(
-                    onClick = onMoveUp,
-                    enabled = canMoveUp,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.arrow_upward),
-                        contentDescription = stringResource(R.string.canvas_move_up),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                IconButton(
-                    onClick = onMoveDown,
-                    enabled = canMoveDown,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.arrow_downward),
-                        contentDescription = stringResource(R.string.canvas_move_down),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
+            Icon(
+                painter = painterResource(R.drawable.drag_handle),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = handleDragModifier.size(20.dp),
+            )
         }
     }
 }
