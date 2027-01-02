@@ -524,155 +524,27 @@ fun PhonographPlayerContent(
                 }
             }
 
-            // 4. Large Vintage Brass Chronometer / Speedometer Progress Gauge (interactive drag-to-seek + haptics + 2s reverse rewind)
-            PhonographProgressDial(
-                progressFraction = progressFraction,
-                progressMs = data.progressMs,
-                durationMs = data.durationMs,
-                onSeekFraction = { frac ->
-                    if (data.durationMs > 0L) {
-                        onSliderValueChange((frac * data.durationMs).toLong())
-                    }
-                },
-                onSeekFinished = onSliderValueChangeFinished,
+            // 4. Speedometer (left, 172dp) + Vertical Brass Volume Bar (right, same height in same row)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(176.dp),
-            )
-
-            // 5. Tactile Brass Transport (centered) + Bottom Action Strip + Right Vertical Brass Volume Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        // Left: Replay + Mono/Stereo
-                        Column(
-                            modifier = Modifier.align(Alignment.CenterStart),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            BrassSmallSwitch(
-                                label = "REPLAY",
-                                active = false,
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onReplayClick()
-                                },
-                            )
-                            BrassSmallSwitch(
-                                label = if (monoMode) "MONO" else "STEREO",
-                                active = monoMode,
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    monoMode = !monoMode
-                                },
-                            )
+                PhonographProgressDial(
+                    progressFraction = progressFraction,
+                    progressMs = data.progressMs,
+                    durationMs = data.durationMs,
+                    onSeekFraction = { frac ->
+                        if (data.durationMs > 0L) {
+                            onSliderValueChange((frac * data.durationMs).toLong())
                         }
+                    },
+                    onSeekFinished = onSliderValueChangeFinished,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
 
-                        // Aligned Center: PREV | PLAY/PAUSE | NEXT
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .padding(start = 42.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            BrassTransportButton(
-                                iconRes = R.drawable.skip_previous,
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onPreviousClick()
-                                },
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .size(62.dp)
-                                    .shadow(8.dp, CircleShape, clip = false)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.radialGradient(
-                                            colors = listOf(Color(0xFF4D3423), Color(0xFF23150D)),
-                                        ),
-                                    )
-                                    .border(3.dp, BrassMid, CircleShape)
-                                    .clickable {
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onPlayPauseClick()
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (data.isPlaying) R.drawable.pause else R.drawable.play,
-                                        ),
-                                        contentDescription = if (data.isPlaying) "Pause" else "Play",
-                                        tint = BrassBright,
-                                        modifier = Modifier.size(21.dp),
-                                    )
-                                    Text(
-                                        text = if (data.isPlaying) "PAUSE" else "PLAY",
-                                        color = BrassBright,
-                                        fontSize = 7.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Serif,
-                                    )
-                                }
-                            }
-
-                            BrassTransportButton(
-                                iconRes = R.drawable.skip_next,
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onNextClick()
-                                },
-                            )
-                        }
-                    }
-
-                    // Bottom Brass Quick Action Strip shifted slightly left alongside vertical volume bar
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BrassFooterAction(
-                            iconRes = R.drawable.queue_music,
-                            label = "QUEUE",
-                            active = false,
-                            onClick = onOpenQueue,
-                        )
-                        BrassFooterAction(
-                            iconRes = R.drawable.favorite,
-                            label = "FAVORITES",
-                            active = data.isLiked,
-                            onClick = onLikeClick,
-                        )
-                        BrassFooterAction(
-                            iconRes = R.drawable.equalizer,
-                            label = "EQUALIZER",
-                            active = hornFilterOn,
-                            onClick = onOpenEqualizer,
-                        )
-                        BrassFooterAction(
-                            iconRes = R.drawable.lyrics,
-                            label = "LYRICS",
-                            active = lyricsOpen,
-                            onClick = onToggleLyrics,
-                        )
-                    }
-                }
-
-                // Right: Vertical Brass Volume Bar
                 BrassVerticalVolumeBar(
                     value = volumeFraction,
                     onValueChange = { frac ->
@@ -682,6 +554,123 @@ fun PhonographPlayerContent(
                             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                         }
                     },
+                    barHeight = 154.dp,
+                    modifier = Modifier.padding(end = 12.dp),
+                )
+            }
+
+            // 5. Tactile Brass Transport: STEREO (left) | PREV / PLAY / NEXT (centered) | REPLAY (right)
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                BrassSmallSwitch(
+                    label = if (monoMode) "MONO" else "STEREO",
+                    active = monoMode,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        monoMode = !monoMode
+                    },
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BrassTransportButton(
+                        iconRes = R.drawable.skip_previous,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPreviousClick()
+                        },
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(62.dp)
+                            .shadow(8.dp, CircleShape, clip = false)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0xFF4D3423), Color(0xFF23150D)),
+                                ),
+                            )
+                            .border(3.dp, BrassMid, CircleShape)
+                            .clickable {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onPlayPauseClick()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                painter = painterResource(
+                                    if (data.isPlaying) R.drawable.pause else R.drawable.play,
+                                ),
+                                contentDescription = if (data.isPlaying) "Pause" else "Play",
+                                tint = BrassBright,
+                                modifier = Modifier.size(21.dp),
+                            )
+                            Text(
+                                text = if (data.isPlaying) "PAUSE" else "PLAY",
+                                color = BrassBright,
+                                fontSize = 7.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Serif,
+                            )
+                        }
+                    }
+
+                    BrassTransportButton(
+                        iconRes = R.drawable.skip_next,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNextClick()
+                        },
+                    )
+                }
+
+                BrassSmallSwitch(
+                    label = "REPLAY",
+                    active = false,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onReplayClick()
+                    },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
+
+            // 6. Full-Width Aligned Bottom Brass Quick Action Strip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BrassFooterAction(
+                    iconRes = R.drawable.queue_music,
+                    label = "QUEUE",
+                    active = false,
+                    onClick = onOpenQueue,
+                )
+                BrassFooterAction(
+                    iconRes = R.drawable.favorite,
+                    label = "FAVORITES",
+                    active = data.isLiked,
+                    onClick = onLikeClick,
+                )
+                BrassFooterAction(
+                    iconRes = R.drawable.equalizer,
+                    label = "EQUALIZER",
+                    active = hornFilterOn,
+                    onClick = onOpenEqualizer,
+                )
+                BrassFooterAction(
+                    iconRes = R.drawable.lyrics,
+                    label = "LYRICS",
+                    active = lyricsOpen,
+                    onClick = onToggleLyrics,
                 )
             }
         }
@@ -922,9 +911,14 @@ private fun BrassTransportButton(iconRes: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BrassSmallSwitch(label: String, active: Boolean, onClick: () -> Unit) {
+private fun BrassSmallSwitch(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(if (active) BrassBright else BrassDark.copy(alpha = 0.72f))
             .border(1.dp, BrassMid, RoundedCornerShape(6.dp))
@@ -946,16 +940,19 @@ private fun BrassSmallSwitch(label: String, active: Boolean, onClick: () -> Unit
 private fun BrassVerticalVolumeBar(
     value: Float,
     onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    barHeight: androidx.compose.ui.unit.Dp = 154.dp,
 ) {
     val clamped = value.coerceIn(0f, 1f)
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .width(34.dp)
-                .height(112.dp)
+                .width(38.dp)
+                .height(barHeight)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color(0xFF1A110B))
                 .border(1.5.dp, BrassMid, RoundedCornerShape(8.dp))
