@@ -61,6 +61,11 @@ enum class PlayerStyle(
         id = "RETRO",
         displayNameRes = R.string.player_style_retro,
         hasOptions = false,
+    ),
+    REEL(
+        id = "REEL",
+        displayNameRes = R.string.player_style_reel,
+        hasOptions = false,
     );
 
     companion object {
@@ -70,7 +75,7 @@ enum class PlayerStyle(
         val selectorColumns: List<List<PlayerStyle>> = listOf(
             listOf(IMMERSIVE, FLAGSHIP, PHONOGRAPH),
             listOf(POSTER, GLASS, BENTO),
-            listOf(WAVE, RETRO_CASSETTE, RETRO),
+            listOf(WAVE, RETRO_CASSETTE, RETRO, REEL),
         )
 
         fun fromPreference(raw: String?): PlayerStyle = when (raw) {
@@ -82,6 +87,7 @@ enum class PlayerStyle(
             PHONOGRAPH.id -> PHONOGRAPH
             BENTO.id -> BENTO
             RETRO.id -> RETRO
+            REEL.id -> REEL
             else -> IMMERSIVE
         }
     }

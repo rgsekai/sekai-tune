@@ -866,6 +866,7 @@
     <string name="player_style_phonograph">Phonograph</string>
     <string name="player_style_bento">Bento</string>
     <string name="player_style_retro">Retro 90s</string>
+    <string name="player_style_reel">Studio Reel</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_amoled">AMOLED</string>

@@ -232,6 +232,7 @@ import moe.rgsekai.sekaitune.ui.player.flagship.FlagshipPlayerContent
 import moe.rgsekai.sekaitune.ui.player.glass.GlassPlayerContent
 import moe.rgsekai.sekaitune.ui.player.phonograph.PhonographPlayerContent
 import moe.rgsekai.sekaitune.ui.player.poster.PosterPlayerContent
+import moe.rgsekai.sekaitune.ui.player.reel.StudioReelPlayerContent
 import moe.rgsekai.sekaitune.ui.player.retro.RetroCassettePlayerContent
 import moe.rgsekai.sekaitune.ui.player.retro.RetroPlayerContent
 import moe.rgsekai.sekaitune.ui.player.styles.PlayerPreviewData
@@ -1919,6 +1920,111 @@ fun BottomSheetPlayer(
                                                     onDismiss = menuState::dismiss,
                                                 )
                                             }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+
+                            PlayerStyle.REEL -> {
+                                val activeMeta = enrichedMetadata ?: mediaMetadata
+                                val effectiveThumbnailUrl = currentArtworkUrl ?: v7CanvasArtwork?.static ?: v7CanvasArtwork?.preferredVerticalAnimationUrl
+                                val formatTag = currentFormat?.let { "${it.codecLabel()} ${it.formattedBitrate()}".trim() } ?: "OPUS"
+                                val previewData = PlayerPreviewData(
+                                    title = activeMeta?.title ?: "",
+                                    artist = activeMeta?.artists?.joinToString { it.name } ?: "",
+                                    artworkModel = effectiveThumbnailUrl ?: R.drawable.ic_player_placeholder_art,
+                                    durationMs = duration,
+                                    progressMs = sliderPosition ?: position,
+                                    lyricLine = "",
+                                    formatTag = formatTag,
+                                    isLiked = currentSongLiked,
+                                    isPlaying = isPlaying,
+                                )
+                                val currentQueuePos = (currentWindowIndex + 1).coerceAtLeast(1)
+                                val totalQueueSize = queueWindows.size.coerceAtLeast(1)
+                                val playbackParams by playerConnection.playbackParameters.collectAsStateWithLifecycle()
+                                var pitchSemitones by remember {
+                                    mutableIntStateOf(
+                                        (kotlin.math.ln(playbackParams.pitch.toDouble().coerceAtLeast(0.25)) / kotlin.math.ln(2.0) * 12.0)
+                                            .toInt()
+                                            .coerceIn(-12, 12),
+                                    )
+                                }
+                                var reverbMix by remember {
+                                    mutableFloatStateOf(
+                                        if (playerConnection.service.audioEffectsService.reverb.enabled) {
+                                            playerConnection.service.audioEffectsService.reverb.mix
+                                        } else {
+                                            0f
+                                        },
+                                    )
+                                }
+
+                                StudioReelPlayerContent(
+                                    data = previewData,
+                                    shuffleEnabled = shuffleModeEnabled,
+                                    repeatEnabled = repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF,
+                                    queuePositionText = "$currentQueuePos/$totalQueueSize",
+                                    tempoSpeed = playbackParams.speed,
+                                    pitchSemitones = pitchSemitones,
+                                    reverbMix = reverbMix,
+                                    onTempoChange = { newSpeed ->
+                                        playerConnection.player.playbackParameters =
+                                            androidx.media3.common.PlaybackParameters(
+                                                newSpeed.coerceIn(0.5f, 2f),
+                                                playbackParams.pitch,
+                                            )
+                                    },
+                                    onPitchChange = { semitones ->
+                                        pitchSemitones = semitones.coerceIn(-12, 12)
+                                        val pitchMul = Math.pow(2.0, pitchSemitones / 12.0).toFloat().coerceIn(0.25f, 4f)
+                                        playerConnection.player.playbackParameters =
+                                            androidx.media3.common.PlaybackParameters(
+                                                playbackParams.speed,
+                                                pitchMul,
+                                            )
+                                    },
+                                    onReverbChange = { mix ->
+                                        reverbMix = mix.coerceIn(0f, 1f)
+                                        val currentReverb = playerConnection.service.audioEffectsService.reverb
+                                        playerConnection.service.audioEffectsService.reverb = currentReverb.copy(
+                                            enabled = reverbMix > 0.01f,
+                                            mix = reverbMix,
+                                        )
+                                    },
+                                    onLikeClick = { playerConnection.toggleLike() },
+                                    onPreviousClick = { playerConnection.player.seekToPrevious() },
+                                    onPlayPauseClick = { playerConnection.player.togglePlayPause() },
+                                    onNextClick = { playerConnection.player.seekToNext() },
+                                    onRewindClick = {
+                                        val target = (playerConnection.player.currentPosition - 10_000L).coerceAtLeast(0L)
+                                        playerConnection.player.seekTo(target)
+                                    },
+                                    onFastForwardClick = {
+                                        val maxDur = playerConnection.player.duration.coerceAtLeast(0L)
+                                        val target = (playerConnection.player.currentPosition + 10_000L).coerceAtMost(maxDur)
+                                        playerConnection.player.seekTo(target)
+                                    },
+                                    onShuffleClick = {
+                                        playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
+                                    },
+                                    onRepeatClick = {
+                                        playerConnection.player.repeatMode =
+                                            if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF) {
+                                                androidx.media3.common.Player.REPEAT_MODE_ALL
+                                            } else {
+                                                androidx.media3.common.Player.REPEAT_MODE_OFF
+                                            }
+                                    },
+                                    onSliderValueChange = onSliderValueChange,
+                                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                                    onOpenQueue = { queueSheetState.expandSoft() },
+                                    onArtistClick = {
+                                        val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
+                                        if (artistId != null) {
+                                            state.collapseSoft()
+                                            navController.navigate("artist/$artistId")
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize(),
