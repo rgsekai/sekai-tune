@@ -782,6 +782,39 @@ fun PlayerMenu(
                                         },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                 )
+
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 56.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+
+                                ListItem(
+                                    headlineContent = { Text(text = stringResource(R.string.export_to_device)) },
+                                    leadingContent = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.download),
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    modifier =
+                                        Modifier.clickable {
+                                            val songTitle = mediaMetadata.title
+                                            val safeArtistName = mediaMetadata.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
+                                            val catalogId = mediaMetadata.matchedCatalogId ?: librarySong?.song?.matchedCatalogId
+                                            onDismiss()
+                                            moe.rgsekai.sekaitune.download.DeviceAudioExporter.exportFromDownloadCacheWithToast(
+                                                context = context,
+                                                scope = downloadUtil.applicationScope,
+                                                downloadCache = downloadUtil.downloadCache,
+                                                songId = mediaMetadata.id,
+                                                alternateId = catalogId,
+                                                songTitle = songTitle,
+                                                songArtist = safeArtistName,
+                                                thumbnailUrl = mediaMetadata.thumbnailUrl,
+                                            )
+                                        },
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                )
                             }
 
                             Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> {

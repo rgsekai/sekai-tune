@@ -119,7 +119,8 @@ fun YouTubeSongMenu(
     val database = LocalDatabase.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val librarySong by database.song(song.id).collectAsState(initial = null)
-    val download by LocalDownloadUtil.current.getDownload(song.id).collectAsState(initial = null)
+    val downloadUtil = LocalDownloadUtil.current
+    val download by downloadUtil.getDownload(song.id).collectAsState(initial = null)
     val coroutineScope = rememberCoroutineScope()
     val syncUtils = LocalSyncUtils.current
     val artists =
@@ -641,6 +642,37 @@ fun YouTubeSongMenu(
                                             ExoDownloadService::class.java,
                                             song.id,
                                             false,
+                                        )
+                                    },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 56.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+
+                            ListItem(
+                                headlineContent = { Text(text = stringResource(R.string.export_to_device)) },
+                                leadingContent = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.download),
+                                        contentDescription = null,
+                                    )
+                                },
+                                modifier =
+                                    Modifier.clickable {
+                                        val safeArtistName = song.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
+                                        onDismiss()
+                                        moe.rgsekai.sekaitune.download.DeviceAudioExporter.exportFromDownloadCacheWithToast(
+                                            context = context,
+                                            scope = downloadUtil.applicationScope,
+                                            downloadCache = downloadUtil.downloadCache,
+                                            songId = song.id,
+                                            alternateId = null,
+                                            songTitle = song.title,
+                                            songArtist = safeArtistName,
+                                            thumbnailUrl = song.thumbnail,
                                         )
                                     },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),

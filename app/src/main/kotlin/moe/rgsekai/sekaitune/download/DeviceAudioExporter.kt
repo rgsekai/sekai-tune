@@ -15,9 +15,18 @@ import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.net.toUri
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.CacheDataSource
 import com.antonkarpenko.ffmpegkit.FFmpegKit
 import com.antonkarpenko.ffmpegkit.ReturnCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.constants.AudioQuality
 import moe.rgsekai.sekaitune.ui.utils.resize
 import moe.rgsekai.sekaitune.utils.YTPlayerUtils
@@ -52,6 +61,144 @@ internal object DeviceAudioExporter {
     }
 
     private const val MAX_ATTEMPTS = 3
+
+    fun exportFromDownloadCacheWithToast(
+        context: Context,
+        scope: CoroutineScope,
+        downloadCache: Cache,
+        songId: String,
+        alternateId: String? = null,
+        songTitle: String,
+        songArtist: String,
+        thumbnailUrl: String? = null,
+    ) {
+        val appContext = context.applicationContext
+        android.widget.Toast.makeText(
+            appContext,
+            appContext.getString(R.string.download_exporting_music_folder),
+            android.widget.Toast.LENGTH_SHORT,
+        ).show()
+        scope.launch(Dispatchers.IO) {
+            val result = exportFromDownloadCache(
+                context = appContext,
+                downloadCache = downloadCache,
+                songId = songId,
+                alternateId = alternateId,
+                songTitle = songTitle,
+                songArtist = songArtist,
+                thumbnailUrl = thumbnailUrl,
+            )
+            withContext(Dispatchers.Main) {
+                val msg = if (result is DeviceExportResult.Success) {
+                    appContext.getString(R.string.export_to_device_success)
+                } else {
+                    appContext.getString(R.string.export_to_device_failed)
+                }
+                android.widget.Toast.makeText(appContext, msg, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    suspend fun exportFromDownloadCache(
+        context: Context,
+        downloadCache: Cache,
+        songId: String,
+        alternateId: String? = null,
+        songTitle: String,
+        songArtist: String,
+        thumbnailUrl: String? = null,
+    ): DeviceExportResult {
+        val tempDir = File(context.cacheDir, "downloads").apply {
+            if (!exists()) mkdirs()
+        }
+        val sharedPrefs = context.getSharedPreferences("sekai_tune_prefs", Context.MODE_PRIVATE)
+        val userChosenFormat = sharedPrefs.getString("audio_format", "mp3")?.lowercase() ?: "mp3"
+
+        val candidateKeys = listOfNotNull(songId, alternateId).distinct()
+        val cacheKey = candidateKeys.firstOrNull { key ->
+            downloadCache.getCachedSpans(key).isNotEmpty()
+        } ?: return DeviceExportResult.Failure("Offline track cache not found")
+
+        val safeId = cacheKey.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val tempSourceFile = File(tempDir, "cache_export_$safeId.tmp")
+        val tempArtworkFile = File(tempDir, "cache_cover_${safeId}.jpg")
+        val croppedCoverFile = File(tempDir, "cache_cover_cropped_${safeId}.jpg")
+        val tempOutputFile = File(tempDir, "cache_out_${safeId}.$userChosenFormat")
+
+        return try {
+            val cacheDataSource = CacheDataSource.Factory()
+                .setCache(downloadCache)
+                .setUpstreamDataSourceFactory(null)
+                .setCacheWriteDataSinkFactory(null)
+                .createDataSource()
+
+            val dataSpec = DataSpec.Builder()
+                .setUri("https://youtube.com/watch?v=$cacheKey".toUri())
+                .setKey(cacheKey)
+                .build()
+
+            try {
+                cacheDataSource.open(dataSpec)
+                java.io.FileOutputStream(tempSourceFile).use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        val read = cacheDataSource.read(buffer, 0, buffer.size)
+                        if (read == androidx.media3.common.C.RESULT_END_OF_INPUT || read <= 0) break
+                        output.write(buffer, 0, read)
+                    }
+                }
+            } finally {
+                runCatching { cacheDataSource.close() }
+            }
+
+            if (!tempSourceFile.exists() || tempSourceFile.length() <= 0L) {
+                return DeviceExportResult.Failure("Cached audio stream is empty")
+            }
+
+            val hasCroppedCover = !thumbnailUrl.isNullOrBlank() && runCatching {
+                val request = Request.Builder().url(thumbnailUrl.resize(1200, 1200)).build()
+                val resp = httpClient.newCall(request).execute()
+                if (resp.isSuccessful) {
+                    resp.body?.byteStream()?.use { input ->
+                        tempArtworkFile.outputStream().use { out -> input.copyTo(out) }
+                    }
+                }
+                resp.close()
+                tempArtworkFile.exists() && cropSquareImage(tempArtworkFile, croppedCoverFile)
+            }.getOrDefault(false)
+
+            val ffmpegCommand = buildFfmpegCommand(
+                inputPath = tempSourceFile.absolutePath,
+                outputPath = tempOutputFile.absolutePath,
+                format = userChosenFormat,
+                title = songTitle,
+                artist = songArtist,
+                album = songTitle,
+                coverFile = if (hasCroppedCover) croppedCoverFile else null,
+            )
+
+            val session = FFmpegKit.execute(ffmpegCommand)
+            val returnCode = session.returnCode
+            if (returnCode == null || !ReturnCode.isSuccess(returnCode)) {
+                return DeviceExportResult.Failure("FFmpeg export failed")
+            }
+
+            if (!tempOutputFile.exists() || tempOutputFile.length() <= 0L) {
+                return DeviceExportResult.Failure("Exported audio file is empty")
+            }
+
+            exportToMediaStore(context, tempOutputFile, songTitle, songArtist, userChosenFormat)
+            DeviceExportResult.Success
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to export cached track songId=$songId")
+            DeviceExportResult.Failure(e.message ?: "Export failed")
+        } finally {
+            tempSourceFile.delete()
+            tempArtworkFile.delete()
+            croppedCoverFile.delete()
+            tempOutputFile.delete()
+        }
+    }
 
     suspend fun exportSong(
         context: Context,
