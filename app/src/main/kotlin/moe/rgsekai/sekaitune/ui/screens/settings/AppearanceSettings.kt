@@ -196,12 +196,6 @@ fun AppearanceSettings(navController: NavController) {
             defaultValue = GridItemSize.SMALL,
         )
 
-    val (swipeToSong, onSwipeToSongChange) =
-        rememberPreference(
-            SwipeToSongKey,
-            defaultValue = false,
-        )
-
     val customFontPickerLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -467,17 +461,6 @@ fun AppearanceSettings(navController: NavController) {
                         description = stringResource(R.string.ambient_mode_settings_desc),
                         icon = { Icon(painterResource(R.drawable.fullscreen), null) },
                         onClick = { navController.navigate("settings/appearance/ambient_mode") },
-                    )
-                }
-            }
-
-            PreferenceGroup(title = stringResource(R.string.appearance_section_navigation_layout)) {
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.swipe_song_to_add)) },
-                        icon = { Icon(painterResource(R.drawable.swipe), null) },
-                        checked = swipeToSong,
-                        onCheckedChange = onSwipeToSongChange,
                     )
                 }
             }
