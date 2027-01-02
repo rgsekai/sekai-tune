@@ -78,7 +78,6 @@ import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.constants.AppFontPreference
 import moe.rgsekai.sekaitune.constants.BackdropBlurAmountKey
 import moe.rgsekai.sekaitune.constants.BackdropEnabledKey
-import moe.rgsekai.sekaitune.constants.BouncyOverscrollKey
 import moe.rgsekai.sekaitune.constants.CropThumbnailToSquareKey
 import moe.rgsekai.sekaitune.constants.CustomFontNameKey
 import moe.rgsekai.sekaitune.constants.CustomFontUriKey
@@ -388,21 +387,6 @@ fun AppearanceSettings(navController: NavController) {
                         description = navbarStyleLabel,
                         icon = { Icon(painterResource(R.drawable.nav_bar), null) },
                         onClick = { navController.navigate("settings/appearance/navbar_style") },
-                    )
-                }
-
-                item {
-                    val (bouncyOverscroll, onBouncyOverscrollChange) =
-                        rememberPreference(
-                            key = BouncyOverscrollKey,
-                            defaultValue = true,
-                        )
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.bouncy_overscroll)) },
-                        description = stringResource(R.string.bouncy_overscroll_desc),
-                        icon = { Icon(painterResource(R.drawable.animation), null) },
-                        checked = bouncyOverscroll,
-                        onCheckedChange = onBouncyOverscrollChange,
                     )
                 }
             }
