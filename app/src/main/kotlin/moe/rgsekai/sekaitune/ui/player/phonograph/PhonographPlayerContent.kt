@@ -840,37 +840,17 @@ private fun PhonographProgressDial(
                 drawCircle(color = BrassBright, radius = 2.5.dp.toPx(), center = center)
             }
 
-            // Start time & ending time inside the speedometer right at the edges of the arc lines
-            Row(
+            // Remaining song duration centered at the bottom of the speedometer
+            Text(
+                text = formatPhonographTime(remainingMs),
+                color = WalnutDark,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = formatPhonographTime(progressMs),
-                    color = WalnutDark,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Serif,
-                )
-                Text(
-                    text = "TIME",
-                    color = WalnutMid.copy(alpha = 0.75f),
-                    fontSize = 7.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Serif,
-                )
-                Text(
-                    text = "-${formatPhonographTime(remainingMs)}",
-                    color = WalnutDark,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Serif,
-                )
-            }
+                    .padding(bottom = 22.dp),
+            )
         }
     }
 }
