@@ -437,7 +437,7 @@ fun BottomSheetPlayer(
             defaultValue = 256,
         )
 
-    val (showOneLineLyrics) = rememberPreference(ShowOneLineLyricsKey, defaultValue = true)
+    val showOneLineLyrics = true
     val lyricsHelper =
         remember(context) {
             EntryPointAccessors

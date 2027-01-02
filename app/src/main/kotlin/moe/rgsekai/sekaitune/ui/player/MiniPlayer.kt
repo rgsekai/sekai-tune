@@ -112,7 +112,7 @@ private fun NewMiniPlayer(
     val layoutDirection = LocalLayoutDirection.current
     val coroutineScope = rememberCoroutineScope()
     val swipeSensitivity = 0.73f
-    val swipeThumbnail by rememberPreference(moe.rgsekai.sekaitune.constants.SwipeThumbnailKey, true)
+    val swipeThumbnail = true
     val miniPlayerBackgroundStyle by rememberEnumPreference(
         key = MiniPlayerBackgroundStyleKey,
         defaultValue = MiniPlayerBackgroundStyle.GLOW,

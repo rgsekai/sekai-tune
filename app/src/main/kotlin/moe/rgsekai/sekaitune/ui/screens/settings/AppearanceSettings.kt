@@ -133,21 +133,6 @@ fun AppearanceSettings(navController: NavController) {
     val useDarkTheme = remember(darkMode, isSystemInDark) {
         if (darkMode == DarkMode.AUTO) isSystemInDark else darkMode == DarkMode.ON
     }
-    val (showOneLineLyrics, onShowOneLineLyricsChange) =
-        rememberPreference(
-            ShowOneLineLyricsKey,
-            defaultValue = true,
-        )
-    val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
-        rememberPreference(
-            key = ThumbnailCornerRadiusKey,
-            defaultValue = 16f, // default dp
-        )
-    val (cropThumbnailToSquare, onCropThumbnailToSquareChange) =
-        rememberPreference(
-            CropThumbnailToSquareKey,
-            defaultValue = false,
-        )
     val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
         rememberEnumPreference(
             MiniPlayerBackgroundStyleKey,
@@ -205,11 +190,6 @@ fun AppearanceSettings(navController: NavController) {
         )
     val (customFontUri, onCustomFontUriChange) = rememberPreference(CustomFontUriKey, defaultValue = "")
     val (customFontName, onCustomFontNameChange) = rememberPreference(CustomFontNameKey, defaultValue = "")
-    val (swipeThumbnail, onSwipeThumbnailChange) =
-        rememberPreference(
-            SwipeThumbnailKey,
-            defaultValue = true,
-        )
     val (gridItemSize, onGridItemSizeChange) =
         rememberEnumPreference(
             GridItemsSizeKey,
@@ -445,45 +425,6 @@ fun AppearanceSettings(navController: NavController) {
                     )
                 }
 
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.show_one_line_lyrics)) },
-                        description = stringResource(R.string.show_one_line_lyrics_desc),
-                        icon = { Icon(painterResource(R.drawable.lyrics), null) },
-                        checked = showOneLineLyrics,
-                        onCheckedChange = onShowOneLineLyricsChange,
-                    )
-                }
-            }
-
-            PreferenceGroup(title = stringResource(R.string.appearance_section_player_artwork)) {
-                item {
-                    ThumbnailCornerRadiusSelectorButton(
-                        onRadiusSelected = {},
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.crop_thumbnail_to_square)) },
-                        description = stringResource(R.string.crop_thumbnail_to_square_desc),
-                        icon = { Icon(painterResource(R.drawable.image), null) },
-                        checked = cropThumbnailToSquare,
-                        onCheckedChange = onCropThumbnailToSquareChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.enable_swipe_thumbnail)) },
-                        icon = { Icon(painterResource(R.drawable.swipe), null) },
-                        checked = swipeThumbnail,
-                        onCheckedChange = onSwipeThumbnailChange,
-                    )
-                }
-            }
-
-            PreferenceGroup(title = stringResource(R.string.appearance_section_mini_player)) {
                 item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.mini_player_background_style)) },
