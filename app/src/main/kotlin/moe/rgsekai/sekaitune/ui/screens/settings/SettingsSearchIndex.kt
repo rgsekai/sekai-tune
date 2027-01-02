@@ -669,17 +669,6 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
-                id = "sub_chiper_settings",
-                title = context.getString(R.string.mori_cipher_settings_title),
-                subtitle = context.getString(R.string.mori_cipher_settings_description),
-                category = playbackCategory,
-                iconRes = R.drawable.lock,
-                route = "settings/player/chiper",
-                keywords = listOf("mori cipher", "cipher", "chiper", "audio engine", "stream decrypt", "deobfuscator"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
                 id = "sub_auto_bluetooth",
                 title = "Auto-play on Bluetooth",
                 subtitle = "Resume playing music when connected to Bluetooth devices or headphones",

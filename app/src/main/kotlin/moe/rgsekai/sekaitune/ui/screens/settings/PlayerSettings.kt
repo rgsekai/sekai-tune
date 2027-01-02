@@ -417,15 +417,6 @@ fun PlayerSettings(navController: NavController) {
                 }
 
                 item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.mori_cipher_settings_title)) },
-                        description = stringResource(R.string.mori_cipher_settings_description),
-                        icon = { Icon(painterResource(R.drawable.security), null) },
-                        onClick = { navController.navigate("settings/player/chiper") },
-                    )
-                }
-
-                item {
                     val context = LocalContext.current
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.reset_playback_client_cache_title)) },
