@@ -179,17 +179,13 @@ import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.canvas.CanvasRequestPolicy
 import moe.rgsekai.sekaitune.canvas.CanvasSource
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
-import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
 import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
+import moe.rgsekai.sekaitune.constants.CanvasPriorityOrderKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
 import moe.rgsekai.sekaitune.constants.SekaiTuneCanvasKey
 import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
-import moe.rgsekai.sekaitune.constants.UseYtVideoAsCanvasKey
 import moe.rgsekai.sekaitune.constants.VideoModeActiveKey
 import moe.rgsekai.sekaitune.constants.VideoModeFullScreenKey
 import moe.rgsekai.sekaitune.constants.SpotifySpDcKey
@@ -423,11 +419,18 @@ fun BottomSheetPlayer(
 
     val (thumbnailCornerRadius) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 8f)
     val SekaiTuneCanvasEnabled by rememberPreference(SekaiTuneCanvasKey, true)
-    val useYtVideoCanvas by rememberPreference(UseYtVideoAsCanvasKey, false)
     val automixArtTransitionEnabled by rememberPreference(AutomixArtTransitionKey, defaultValue = true)
     val automixArtState by playerConnection.automixArtState.collectAsStateWithLifecycle()
     var inlineVideoActive by rememberPreference(VideoModeActiveKey, defaultValue = false)
-    val canvasSource by rememberEnumPreference(CanvasSourceKey, CanvasSource.TIDAL)
+    val canvasPriorityRaw by rememberPreference(CanvasPriorityOrderKey, "")
+    val canvasPriorityOrder = remember(canvasPriorityRaw) { CanvasSource.parsePriorityOrder(canvasPriorityRaw) }
+    val ytPriorityIndex = remember(canvasPriorityOrder) { canvasPriorityOrder.indexOf(CanvasSource.YOUTUBE_VIDEO) }
+    val beforeYtSources = remember(canvasPriorityOrder, ytPriorityIndex) {
+        if (ytPriorityIndex >= 0) canvasPriorityOrder.take(ytPriorityIndex) else canvasPriorityOrder
+    }
+    val afterYtSources = remember(canvasPriorityOrder, ytPriorityIndex) {
+        if (ytPriorityIndex >= 0) canvasPriorityOrder.drop(ytPriorityIndex + 1) else emptyList()
+    }
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
     val canvasFallback by rememberPreference(CanvasFallbackKey, true)
     val spotifySpDc by rememberPreference(SpotifySpDcKey, "")
@@ -991,12 +994,13 @@ fun BottomSheetPlayer(
             }
         val shouldUseV7Canvas = SekaiTuneCanvasEnabled
         val shouldFetchV7Canvas = shouldUseV7Canvas && (canvasMetered || !lowDataModeActive)
-        val canvasPolicy = remember(canvasSource, canvasMetered, canvasFallback, spotifySpDc) {
+        val canvasPolicy = remember(canvasPriorityOrder, canvasMetered, canvasFallback, spotifySpDc) {
             CanvasRequestPolicy(
-                preferredSource = canvasSource,
+                preferredSource = CanvasSource.ALL,
                 allowMetered = canvasMetered,
                 allowFallback = canvasFallback,
                 spDc = spotifySpDc.takeIf { it.isNotBlank() },
+                priorityOrder = canvasPriorityOrder,
             )
         }
 
@@ -1008,7 +1012,6 @@ fun BottomSheetPlayer(
             backdropArtworkSizePx,
             shouldUseV7Canvas,
             shouldFetchV7Canvas,
-            useYtVideoCanvas,
             canvasPolicy,
             storefront,
         ) {
@@ -1020,7 +1023,7 @@ fun BottomSheetPlayer(
 
             withContext(Dispatchers.IO) {
                 var resolvedCanvasForNext: CanvasArtwork? = null
-                if (shouldUseV7Canvas && !useYtVideoCanvas && nextItem.mediaId.isNotBlank()) {
+                if (shouldUseV7Canvas && nextItem.mediaId.isNotBlank()) {
                     try {
                         val nextArtist = meta?.artists?.firstOrNull()?.name.orEmpty()
                         val nextTitle = meta?.title.orEmpty().ifBlank { nextItem.mediaMetadata.title?.toString().orEmpty() }
@@ -1143,22 +1146,33 @@ fun BottomSheetPlayer(
                     ?: (playerConnection.player.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" })
             }
 
-        var v7CanvasArtwork by remember(mediaMetadata?.id) {
+        var v7CanvasArtwork by remember(mediaMetadata?.id, canvasPriorityOrder) {
             mutableStateOf(
-                mediaMetadata?.id?.takeIf { it.isNotBlank() }?.let { id ->
-                    CanvasArtworkPlaybackCache.get(id, preferCachedOnly = true)
+                if (beforeYtSources.isNotEmpty()) {
+                    mediaMetadata?.id?.takeIf { it.isNotBlank() }?.let { id ->
+                        CanvasArtworkPlaybackCache.get(id, preferCachedOnly = true)
+                    }
+                } else {
+                    null
                 }
             )
         }
-        var v7CanvasFetchInFlight by remember(mediaMetadata?.id) {
+        var beforeYtPhaseComplete by remember(mediaMetadata?.id, canvasPriorityOrder) {
+            mutableStateOf(beforeYtSources.isEmpty())
+        }
+        var afterYtChecked by remember(mediaMetadata?.id, canvasPriorityOrder) {
             mutableStateOf(false)
         }
 
-        LaunchedEffect(shouldUseV7Canvas, shouldFetchV7Canvas, useYtVideoCanvas, inlineVideoActive, mediaMetadata?.id) {
+        LaunchedEffect(shouldUseV7Canvas, shouldFetchV7Canvas, inlineVideoActive, mediaMetadata?.id, beforeYtSources) {
             val metadata = mediaMetadata
-            if (!shouldUseV7Canvas || useYtVideoCanvas || inlineVideoActive || metadata == null) {
+            if (!shouldUseV7Canvas || inlineVideoActive || metadata == null) {
                 v7CanvasArtwork = null
-                v7CanvasFetchInFlight = false
+                beforeYtPhaseComplete = false
+                return@LaunchedEffect
+            }
+            if (beforeYtSources.isEmpty()) {
+                beforeYtPhaseComplete = true
                 return@LaunchedEffect
             }
 
@@ -1167,11 +1181,13 @@ fun BottomSheetPlayer(
                     .firstOrNull()
                     ?.name
                     .orEmpty()
-            if (v7CanvasFetchInFlight) {
-                return@LaunchedEffect
-            }
-
-            v7CanvasFetchInFlight = true
+            val phase1Policy = CanvasRequestPolicy(
+                preferredSource = CanvasSource.ALL,
+                allowMetered = canvasMetered,
+                allowFallback = ytPriorityIndex < 0 && canvasFallback,
+                spDc = spotifySpDc.takeIf { it.isNotBlank() },
+                priorityOrder = beforeYtSources,
+            )
             try {
                 v7CanvasArtwork =
                     resolveCanvasArtworkForPlayback(
@@ -1183,12 +1199,16 @@ fun BottomSheetPlayer(
                         storefront = storefront,
                         requireVertical = true,
                         allowNetwork = shouldFetchV7Canvas,
-                        canvasPolicy = canvasPolicy,
+                        canvasPolicy = phase1Policy,
                     )
             } finally {
-                v7CanvasFetchInFlight = false
+                beforeYtPhaseComplete = true
             }
         }
+
+        val hasAnimatedCanvas = !v7CanvasArtwork?.preferredVerticalAnimationUrl.isNullOrBlank() ||
+            !v7CanvasArtwork?.preferredAnimationUrl.isNullOrBlank()
+        val ytCanvasEnabled = shouldUseV7Canvas && ytPriorityIndex >= 0 && beforeYtPhaseComplete && !hasAnimatedCanvas
 
         Box(
             modifier =
@@ -1212,7 +1232,7 @@ fun BottomSheetPlayer(
                 }
 
             val currentMediaMetadata = enrichedMetadata ?: mediaMetadata
-            val videoLookupEnabled = (useYtVideoCanvas || inlineVideoActive || isFullScreenVideo) && currentMediaMetadata != null
+            val videoLookupEnabled = (ytCanvasEnabled || inlineVideoActive || isFullScreenVideo) && currentMediaMetadata != null
             val videoLookup = rememberSongVideoLookup(
                 mediaId = currentMediaMetadata?.id.orEmpty(),
                 title = currentMediaMetadata?.title.orEmpty(),
@@ -1220,8 +1240,41 @@ fun BottomSheetPlayer(
                 isVideoSong = currentMediaMetadata?.isMusicVideo ?: false,
                 enabled = videoLookupEnabled,
             )
+            // Phase 3: If YouTube video lookup finished with no video, silently upgrade to live motion from remaining priority sources
+            LaunchedEffect(ytCanvasEnabled, videoLookup.searching, videoLookup.video, afterYtSources, mediaMetadata?.id, shouldFetchV7Canvas) {
+                val metadata = mediaMetadata ?: return@LaunchedEffect
+                if (!ytCanvasEnabled || videoLookup.searching || videoLookup.video != null || afterYtSources.isEmpty() || afterYtChecked) {
+                    return@LaunchedEffect
+                }
+                afterYtChecked = true
+                val artistNameRaw = metadata.artists.firstOrNull()?.name.orEmpty()
+                val phase3Policy = CanvasRequestPolicy(
+                    preferredSource = CanvasSource.ALL,
+                    allowMetered = canvasMetered,
+                    allowFallback = canvasFallback,
+                    spDc = spotifySpDc.takeIf { it.isNotBlank() },
+                    priorityOrder = afterYtSources,
+                )
+                val upgraded = resolveCanvasArtworkForPlayback(
+                    mediaId = metadata.id,
+                    songTitleRaw = metadata.title,
+                    artistNameRaw = artistNameRaw,
+                    albumId = metadata.album?.id,
+                    albumTitleRaw = metadata.album?.title,
+                    storefront = storefront,
+                    requireVertical = true,
+                    allowNetwork = shouldFetchV7Canvas,
+                    canvasPolicy = phase3Policy,
+                )
+                val upgradedHasMotion = !upgraded?.preferredVerticalAnimationUrl.isNullOrBlank() ||
+                    !upgraded?.preferredAnimationUrl.isNullOrBlank()
+                if (upgradedHasMotion || (v7CanvasArtwork == null && upgraded != null)) {
+                    v7CanvasArtwork = upgraded
+                }
+            }
             // Suppress the inline backdrop when full screen video mode is active so multiple video surfaces do not conflict
-            val ytVideoCanvasSong = if ((useYtVideoCanvas || inlineVideoActive) && !isFullScreenVideo) videoLookup.video else null
+            val ytVideoCanvasSong = if ((ytCanvasEnabled || inlineVideoActive) && !isFullScreenVideo) videoLookup.video else null
+            val useYtVideoCanvas = ytCanvasEnabled && videoLookup.video != null
 
             Box(
                 modifier = Modifier
@@ -2349,11 +2402,6 @@ private fun V7PlayerBackdrop(
     val coverArtworkUrl = thumbnailUrl?.takeIf { it.isNotBlank() }
     val hasCanvas = !canvasPrimary.isNullOrBlank() || !canvasFallback.isNullOrBlank()
     val SekaiTuneCanvasEnabled by rememberPreference(SekaiTuneCanvasKey, true)
-    val canvasProceduralFallback by rememberPreference(CanvasProceduralFallbackKey, false)
-    val canvasProceduralStyle by rememberEnumPreference(CanvasProceduralStyleKey, ProceduralCanvasStyle.KAWARP)
-    val canvasAudioReactive by rememberPreference(CanvasAudioReactiveKey, false)
-    val playerConnection = LocalPlayerConnection.current
-    val audioSessionId = playerConnection?.localPlayer?.audioSessionId ?: 0
     // When canvas is available, prefer its static image as the sharp-stage placeholder.
     // This prevents the jarring YTM thumbnail → canvas video flash on expand.
     val sharpArtworkUrl = if (hasCanvas) (canvasStatic ?: coverArtworkUrl) else (coverArtworkUrl ?: canvasStatic)
@@ -2367,30 +2415,8 @@ private fun V7PlayerBackdrop(
         mutableStateOf(V7BackdropPalette.fromColors(emptyList(), fallbackColor))
     }
 
-    val proceduralBitmap by produceState<Bitmap?>(null, sharpArtworkUrl, SekaiTuneCanvasEnabled, hasCanvas, canvasProceduralFallback) {
-        if (!SekaiTuneCanvasEnabled || !canvasProceduralFallback || hasCanvas || sharpArtworkUrl.isNullOrBlank()) {
-            value = null
-            return@produceState
-        }
-        withContext(Dispatchers.IO) {
-            try {
-                val request =
-                    ImageRequest.Builder(context)
-                        .data(sharpArtworkUrl)
-                        .allowHardware(false)
-                        .build()
-                val result = context.imageLoader.execute(request)
-                if (result is SuccessResult) {
-                    value = result.image.toBitmap()
-                }
-            } catch (_: Exception) {
-                value = null
-            }
-        }
-    }
-
     val canvasRenderMode =
-        remember(SekaiTuneCanvasEnabled, hasCanvas, canvasProceduralFallback, canvasProceduralStyle, canvasAudioReactive, audioSessionId, canvasPrimary, canvasFallback, proceduralBitmap, context) {
+        remember(SekaiTuneCanvasEnabled, hasCanvas, canvasPrimary, canvasFallback) {
             when {
                 !SekaiTuneCanvasEnabled -> CanvasRenderMode.None
                 hasCanvas ->
@@ -2398,13 +2424,6 @@ private fun V7PlayerBackdrop(
                         primaryUrl = canvasPrimary ?: canvasFallback!!,
                         fallbackUrl = canvasFallback,
                     )
-                canvasProceduralFallback && proceduralBitmap != null -> resolveProceduralRenderMode(
-                    context = context,
-                    bitmap = proceduralBitmap,
-                    style = canvasProceduralStyle,
-                    audioSessionId = audioSessionId,
-                    audioReactive = canvasAudioReactive,
-                )
                 else -> CanvasRenderMode.None
             }
         }

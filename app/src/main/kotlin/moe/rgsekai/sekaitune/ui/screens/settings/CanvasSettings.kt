@@ -81,7 +81,6 @@ import androidx.navigation.NavController
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.canvas.CanvasSource
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
 import moe.rgsekai.sekaitune.viewmodels.CanvasCacheOption
 import moe.rgsekai.sekaitune.viewmodels.CanvasSettingsAction
 import moe.rgsekai.sekaitune.viewmodels.CanvasSettingsDialog
@@ -154,42 +153,10 @@ private fun CanvasSettingsBody(
     modifier: Modifier = Modifier,
 ) {
     val isTv = LocalIsTv.current
-    val context = LocalContext.current
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { isGranted ->
-        Timber.tag("CanvasAudioReactor").d(
-            "RECORD_AUDIO permission request result: %s",
-            if (isGranted) "GRANTED (enabling audio-reactive animation)" else "DENIED (keeping audio-reactive animation disabled)"
-        )
-        onAction(CanvasSettingsAction.SetAudioReactive(isGranted))
-    }
     val onEnabled: (Boolean) -> Unit = remember(onAction) { { onAction(CanvasSettingsAction.SetEnabled(it)) } }
-    val onUseYtVideo: (Boolean) -> Unit = remember(onAction) { { onAction(CanvasSettingsAction.SetUseYtVideo(it)) } }
     val onWifiOnly: (Boolean) -> Unit = remember(onAction) { { onAction(CanvasSettingsAction.SetWifiOnly(it)) } }
-    val onProceduralFallback: (Boolean) -> Unit = remember(onAction) { { onAction(CanvasSettingsAction.SetProceduralFallback(it)) } }
-    val onAudioReactive: (Boolean) -> Unit = remember(onAction, context, permissionLauncher) {
-        { enabled ->
-            if (enabled) {
-                val isPermissionGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                Timber.tag("CanvasAudioReactor").d(
-                    "RECORD_AUDIO permission check on toggle ON: %s",
-                    if (isPermissionGranted) "ALLOWED" else "NOT_GRANTED (launching system permission prompt)"
-                )
-                if (isPermissionGranted) {
-                    onAction(CanvasSettingsAction.SetAudioReactive(true))
-                } else {
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            } else {
-                Timber.tag("CanvasAudioReactor").d("Audio-reactive animation toggled OFF by user")
-                onAction(CanvasSettingsAction.SetAudioReactive(false))
-            }
-        }
-    }
     val onCacheLimit = remember(onAction) { { onAction(CanvasSettingsAction.ShowCacheLimit) } }
     val onClear = remember(onAction) { { onAction(CanvasSettingsAction.ShowClearCache) } }
-    val sources = remember { CanvasSource.entries.toList() }
 
     LaunchedEffect(isTv, model.configuration.source) {
         if (isTv && model.configuration.source != CanvasSource.ALL) {
@@ -269,66 +236,51 @@ private fun CanvasSettingsBody(
             }
         }
 
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier
-                .tvSettingsItemFocus(
-                    shape = MaterialTheme.shapes.large,
-                    onClick = { if (!model.busy) onUseYtVideo(!model.configuration.useYtVideo) },
+        if (!isTv) {
+            val priorityOrder = model.configuration.priorityOrder
+            CanvasSettingsGroup(title = stringResource(R.string.canvas_priority_order)) {
+                Text(
+                    text = stringResource(R.string.canvas_priority_order_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
-                .then(
-                    if (isTv) {
-                        Modifier.clickable(
-                            enabled = true,
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
-                            onClick = { if (!model.busy) onUseYtVideo(!model.configuration.useYtVideo) },
-                        )
-                    } else {
-                        Modifier
-                    }
-                ),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (isTv) {
-                                Modifier.focusProperties { canFocus = false }
-                            } else {
-                                Modifier.toggleable(
-                                    value = model.configuration.useYtVideo,
-                                    enabled = !model.busy,
-                                    role = Role.Switch,
-                                    onValueChange = onUseYtVideo,
-                                )
-                            }
-                        )
-                        .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
-                ) {
-                    Column(modifier = remember { Modifier.weight(1f) }) {
-                        Text(
-                            text = stringResource(R.string.canvas_use_yt_video),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = stringResource(R.string.canvas_use_yt_video_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    priorityOrder.forEachIndexed { index, source ->
+                        CanvasPriorityRow(
+                            rank = index + 1,
+                            title = stringResource(source.labelResource()),
+                            subtitle = when (source) {
+                                CanvasSource.SPOTIFY -> stringResource(R.string.canvas_spotify_desc)
+                                CanvasSource.YOUTUBE_VIDEO -> stringResource(R.string.canvas_youtube_video_desc)
+                                else -> null
+                            },
+                            canMoveUp = index > 0 && !model.busy,
+                            canMoveDown = index < priorityOrder.lastIndex && !model.busy,
+                            shape = itemShape(index, priorityOrder.size),
+                            onMoveUp = {
+                                val updated = priorityOrder.toMutableList().apply {
+                                    val item = removeAt(index)
+                                    add(index - 1, item)
+                                }
+                                onAction(CanvasSettingsAction.SetPriorityOrder(updated))
+                            },
+                            onMoveDown = {
+                                val updated = priorityOrder.toMutableList().apply {
+                                    val item = removeAt(index)
+                                    add(index + 1, item)
+                                }
+                                onAction(CanvasSettingsAction.SetPriorityOrder(updated))
+                            },
                         )
                     }
-                    Switch(
-                        checked = model.configuration.useYtVideo,
-                        onCheckedChange = null,
-                        enabled = if (isTv) true else !model.busy,
-                        modifier = if (isTv) Modifier.focusProperties { canFocus = false } else Modifier,
-                    )
                 }
+            }
 
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
                 val (videoQuality, setVideoQuality) = moe.rgsekai.sekaitune.utils.rememberEnumPreference(
                     moe.rgsekai.sekaitune.constants.VideoQualityKey,
                     moe.rgsekai.sekaitune.constants.VideoQuality.AUTO,
@@ -336,34 +288,8 @@ private fun CanvasSettingsBody(
                 VideoQualityPreference(
                     selectedQuality = videoQuality,
                     onQualitySelected = setVideoQuality,
-                    isEnabled = !model.busy && model.configuration.useYtVideo,
+                    isEnabled = !model.busy,
                 )
-            }
-        }
-
-        if (!isTv && !model.configuration.useYtVideo) {
-            CanvasSettingsGroup(title = stringResource(R.string.canvas_source)) {
-                Column(
-                    modifier = remember {
-                        Modifier.fillMaxWidth().selectableGroup()
-                    },
-                ) {
-                    sources.forEachIndexed { index, source ->
-                        val onSelect = remember(onAction, source) { { onAction(CanvasSettingsAction.SelectSource(source)) } }
-                        CanvasChoiceRow(
-                            title = stringResource(source.labelResource()),
-                            subtitle = when (source) {
-                                CanvasSource.SPOTIFY -> stringResource(R.string.canvas_spotify_desc)
-                                CanvasSource.ALL -> stringResource(R.string.canvas_source_all_desc)
-                                else -> null
-                            },
-                            selected = model.configuration.source == source,
-                            enabled = !model.busy,
-                            shape = itemShape(index, sources.size),
-                            onClick = onSelect,
-                        )
-                    }
-                }
             }
         }
 
@@ -410,251 +336,40 @@ private fun CanvasSettingsBody(
                     )
                 }
             }
-
+        } else {
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier
-                    .tvSettingsItemFocus(
-                        shape = MaterialTheme.shapes.large,
-                        onClick = { if (!model.busy) onProceduralFallback(!model.configuration.proceduralFallback) },
-                    )
-                    .clickable(
-                        enabled = true,
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = { if (!model.busy) onProceduralFallback(!model.configuration.proceduralFallback) },
-                    ),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusProperties { canFocus = false }
+                        .toggleable(
+                            value = model.configuration.wifiOnly,
+                            enabled = !model.busy,
+                            role = Role.Switch,
+                            onValueChange = onWifiOnly,
+                        )
                         .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
                 ) {
                     Column(modifier = remember { Modifier.weight(1f) }) {
                         Text(
-                            text = stringResource(R.string.canvas_procedural_fallback),
+                            text = stringResource(R.string.canvas_wifi_only),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = stringResource(R.string.canvas_procedural_fallback_desc),
+                            text = stringResource(R.string.canvas_wifi_only_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Switch(
-                        checked = model.configuration.proceduralFallback,
+                        checked = model.configuration.wifiOnly,
                         onCheckedChange = null,
-                        enabled = true,
-                        modifier = Modifier.focusProperties { canFocus = false },
+                        enabled = !model.busy,
                     )
-                }
-            }
-
-            if (model.configuration.proceduralFallback) {
-                val styles = remember { ProceduralCanvasStyle.entries.toList() }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    verticalArrangement = remember { Arrangement.spacedBy(4.dp) },
-                ) {
-                    styles.forEachIndexed { index, style ->
-                        val onSelect = remember(onAction, style) {
-                            { onAction(CanvasSettingsAction.SetProceduralStyle(style)) }
-                        }
-                        CanvasChoiceRow(
-                            title = when (style) {
-                                ProceduralCanvasStyle.KAWARP -> stringResource(R.string.canvas_procedural_style_kawarp)
-                                ProceduralCanvasStyle.SQUARE_TUNNEL -> stringResource(R.string.canvas_procedural_style_square_tunnel)
-                            },
-                            subtitle = when (style) {
-                                ProceduralCanvasStyle.KAWARP -> stringResource(R.string.canvas_procedural_style_kawarp_desc)
-                                ProceduralCanvasStyle.SQUARE_TUNNEL -> stringResource(R.string.canvas_procedural_style_square_tunnel_desc)
-                            },
-                            selected = model.configuration.proceduralStyle == style,
-                            enabled = !model.busy,
-                            shape = itemShape(index, styles.size),
-                            onClick = onSelect,
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier
-                        .tvSettingsItemFocus(
-                            shape = MaterialTheme.shapes.large,
-                            onClick = { if (!model.busy) onAudioReactive(!model.configuration.audioReactive) },
-                        )
-                        .clickable(
-                            enabled = true,
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
-                            onClick = { if (!model.busy) onAudioReactive(!model.configuration.audioReactive) },
-                        ),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusProperties { canFocus = false }
-                            .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
-                    ) {
-                        Column(modifier = remember { Modifier.weight(1f) }) {
-                            Text(
-                                text = stringResource(R.string.canvas_audio_reactive),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                text = stringResource(R.string.canvas_audio_reactive_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = model.configuration.audioReactive,
-                            onCheckedChange = null,
-                            enabled = true,
-                            modifier = Modifier.focusProperties { canFocus = false },
-                        )
-                    }
-                }
-            }
-        } else {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = model.configuration.wifiOnly,
-                                enabled = !model.busy,
-                                role = Role.Switch,
-                                onValueChange = onWifiOnly,
-                            )
-                            .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
-                    ) {
-                        Column(modifier = remember { Modifier.weight(1f) }) {
-                            Text(
-                                text = stringResource(R.string.canvas_wifi_only),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                text = stringResource(R.string.canvas_wifi_only_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = model.configuration.wifiOnly,
-                            onCheckedChange = null,
-                            enabled = !model.busy,
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = model.configuration.proceduralFallback,
-                                enabled = !model.busy,
-                                role = Role.Switch,
-                                onValueChange = onProceduralFallback,
-                            )
-                            .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
-                    ) {
-                        Column(modifier = remember { Modifier.weight(1f) }) {
-                            Text(
-                                text = stringResource(R.string.canvas_procedural_fallback),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                text = stringResource(R.string.canvas_procedural_fallback_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = model.configuration.proceduralFallback,
-                            onCheckedChange = null,
-                            enabled = !model.busy,
-                        )
-                    }
-
-                    if (model.configuration.proceduralFallback) {
-                        val styles = remember { ProceduralCanvasStyle.entries.toList() }
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                                .padding(bottom = 8.dp)
-                                .selectableGroup(),
-                        ) {
-                            styles.forEachIndexed { index, style ->
-                                val onSelect = remember(onAction, style) {
-                                    { onAction(CanvasSettingsAction.SetProceduralStyle(style)) }
-                                }
-                                CanvasChoiceRow(
-                                    title = when (style) {
-                                        ProceduralCanvasStyle.KAWARP -> stringResource(R.string.canvas_procedural_style_kawarp)
-                                        ProceduralCanvasStyle.SQUARE_TUNNEL -> stringResource(R.string.canvas_procedural_style_square_tunnel)
-                                    },
-                                    subtitle = when (style) {
-                                        ProceduralCanvasStyle.KAWARP -> stringResource(R.string.canvas_procedural_style_kawarp_desc)
-                                        ProceduralCanvasStyle.SQUARE_TUNNEL -> stringResource(R.string.canvas_procedural_style_square_tunnel_desc)
-                                    },
-                                    selected = model.configuration.proceduralStyle == style,
-                                    enabled = !model.busy,
-                                    shape = itemShape(index, styles.size),
-                                    onClick = onSelect,
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(
-                                    value = model.configuration.audioReactive,
-                                    enabled = !model.busy,
-                                    role = Role.Switch,
-                                    onValueChange = onAudioReactive,
-                                )
-                                .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
-                        ) {
-                            Column(modifier = remember { Modifier.weight(1f) }) {
-                                Text(
-                                    text = stringResource(R.string.canvas_audio_reactive),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                Text(
-                                    text = stringResource(R.string.canvas_audio_reactive_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = model.configuration.audioReactive,
-                                onCheckedChange = null,
-                                enabled = !model.busy,
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -980,11 +695,77 @@ private fun CanvasSettingsFailure(@StringRes messageRes: Int, onAction: (CanvasS
     }
 }
 
+@Composable
+private fun CanvasPriorityRow(
+    rank: Int,
+    title: String,
+    subtitle: String?,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    shape: Shape,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+) {
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "$rank",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.bodyLarge)
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row {
+                IconButton(
+                    onClick = onMoveUp,
+                    enabled = canMoveUp,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.arrow_upward),
+                        contentDescription = stringResource(R.string.canvas_move_up),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onMoveDown,
+                    enabled = canMoveDown,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.arrow_downward),
+                        contentDescription = stringResource(R.string.canvas_move_down),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @StringRes
 private fun CanvasSource.labelResource(): Int = when (this) {
     CanvasSource.BETTER_LYRICS -> R.string.canvas_better_lyrics
     CanvasSource.APPLE_MUSIC -> R.string.canvas_apple_music
     CanvasSource.TIDAL -> R.string.canvas_tidal
     CanvasSource.SPOTIFY -> R.string.canvas_spotify
+    CanvasSource.YOUTUBE_VIDEO -> R.string.canvas_youtube_video
     CanvasSource.ALL -> R.string.canvas_source_all
 }

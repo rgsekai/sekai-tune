@@ -84,7 +84,6 @@ import moe.rgsekai.sekaitune.LocalDatabase
 import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.canvas.CanvasRequestPolicy
 import moe.rgsekai.sekaitune.canvas.CanvasSource
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.constants.AmbientArtScaleKey
 import moe.rgsekai.sekaitune.constants.AmbientCanvasEnabledKey
@@ -93,11 +92,8 @@ import moe.rgsekai.sekaitune.constants.AmbientShowLyricsKey
 import moe.rgsekai.sekaitune.constants.AmbientShowProgressBarKey
 import moe.rgsekai.sekaitune.constants.AmbientShowTitleKey
 import moe.rgsekai.sekaitune.constants.AmbientVolumeGestureEnabledKey
-import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
 import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
@@ -114,7 +110,6 @@ import moe.rgsekai.sekaitune.ui.player.CanvasArtworkPlayer
 import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
 import moe.rgsekai.sekaitune.ui.player.rememberOfflineArtworkImageRequest
 import moe.rgsekai.sekaitune.ui.player.resolveCanvasArtworkForPlayback
-import moe.rgsekai.sekaitune.ui.player.resolveProceduralRenderMode
 import moe.rgsekai.sekaitune.ui.utils.LocalIsTv
 import moe.rgsekai.sekaitune.ui.utils.highRes
 import moe.rgsekai.sekaitune.utils.makeTimeString
@@ -169,9 +164,6 @@ fun AmbientModeScreen(navController: NavController) {
     val canvasSource by rememberEnumPreference(CanvasSourceKey, CanvasSource.TIDAL)
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
     val canvasFallback by rememberPreference(CanvasFallbackKey, true)
-    val canvasProceduralFallback by rememberPreference(CanvasProceduralFallbackKey, false)
-    val canvasProceduralStyle by rememberEnumPreference(CanvasProceduralStyleKey, ProceduralCanvasStyle.KAWARP)
-    val canvasAudioReactive by rememberPreference(CanvasAudioReactiveKey, false)
 
     DisposableEffect(Unit) {
         val activity = context as? Activity
@@ -273,41 +265,12 @@ fun AmbientModeScreen(navController: NavController) {
             ?: canvasArtwork?.preferredAnimationUrl
             ?: canvasArtwork?.preferredVerticalAnimationUrl
 
-    val proceduralBitmap by produceState<Bitmap?>(null, displayUrl, ambientCanvasEnabled, hasAnimatedCanvas, canvasProceduralFallback) {
-        if (!ambientCanvasEnabled || !canvasProceduralFallback || hasAnimatedCanvas || displayUrl.isNullOrBlank()) {
-            value = null
-            return@produceState
-        }
-        withContext(Dispatchers.IO) {
-            try {
-                val request =
-                    ImageRequest.Builder(context)
-                        .data(displayUrl)
-                        .allowHardware(false)
-                        .build()
-                val result = context.imageLoader.execute(request)
-                if (result is SuccessResult) {
-                    value = result.image.toBitmap()
-                }
-            } catch (_: Exception) {
-                value = null
-            }
-        }
-    }
-
-    val audioSessionId = playerConnection.localPlayer.audioSessionId
     val canvasRenderMode =
         remember(
             ambientCanvasEnabled,
             hasAnimatedCanvas,
-            canvasProceduralFallback,
-            canvasProceduralStyle,
-            canvasAudioReactive,
-            audioSessionId,
             primaryCanvasUrl,
             fallbackCanvasUrl,
-            proceduralBitmap,
-            context,
         ) {
             when {
                 !ambientCanvasEnabled -> CanvasRenderMode.None
@@ -315,14 +278,6 @@ fun AmbientModeScreen(navController: NavController) {
                     CanvasRenderMode.Video(
                         primaryUrl = primaryCanvasUrl ?: fallbackCanvasUrl!!,
                         fallbackUrl = fallbackCanvasUrl,
-                    )
-                canvasProceduralFallback && proceduralBitmap != null ->
-                    resolveProceduralRenderMode(
-                        context = context,
-                        bitmap = proceduralBitmap,
-                        style = canvasProceduralStyle,
-                        audioSessionId = audioSessionId,
-                        audioReactive = canvasAudioReactive,
                     )
                 else -> CanvasRenderMode.None
             }

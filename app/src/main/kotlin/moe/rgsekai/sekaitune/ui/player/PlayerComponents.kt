@@ -142,10 +142,6 @@ import me.saket.squiggles.SquigglySlider
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.LocalPlayerConnection
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
-import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
 import moe.rgsekai.sekaitune.constants.EnableHapticFeedbackKey
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import moe.rgsekai.sekaitune.utils.rememberPreference

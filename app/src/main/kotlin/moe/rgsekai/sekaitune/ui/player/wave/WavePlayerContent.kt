@@ -95,11 +95,7 @@ import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
-import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
 import moe.rgsekai.sekaitune.constants.SekaiTuneCanvasKey
@@ -115,7 +111,6 @@ import moe.rgsekai.sekaitune.ui.player.CanvasRenderMode
 import moe.rgsekai.sekaitune.ui.player.LyricsContent
 import moe.rgsekai.sekaitune.ui.player.SongVideo
 import moe.rgsekai.sekaitune.ui.player.YouTubeVideoBackground
-import moe.rgsekai.sekaitune.ui.player.resolveProceduralRenderMode
 import moe.rgsekai.sekaitune.ui.player.flagship.FollowPicture
 import moe.rgsekai.sekaitune.ui.player.flagship.ToneAccent
 import moe.rgsekai.sekaitune.ui.player.flagship.ToneDeep
@@ -162,48 +157,17 @@ fun WavePlayerContent(
     val syncLikesToSpotify by rememberPreference(SyncLikesToSpotifyKey, false)
     val lyricsMode by rememberEnumPreference(LyricsModeKey, LyricsMode.ENHANCED)
     val sekaTuneCanvasEnabled by rememberPreference(SekaiTuneCanvasKey, true)
-    val canvasProceduralFallback by rememberPreference(CanvasProceduralFallbackKey, false)
-    val canvasProceduralStyle by rememberEnumPreference(CanvasProceduralStyleKey, ProceduralCanvasStyle.KAWARP)
-    val canvasAudioReactive by rememberPreference(CanvasAudioReactiveKey, false)
-    val audioSessionId = playerConnection?.localPlayer?.audioSessionId ?: 0
     val artworkUrl = (data.artworkModel as? String)?.takeIf { it.isNotBlank() }
 
     val canvasPrimary = canvasArtwork?.animatedVertical?.takeIf { it.isNotBlank() }
     val canvasFallback = canvasArtwork?.videoUrlVertical?.takeIf { it.isNotBlank() }
     val hasCanvas = !canvasPrimary.isNullOrBlank() || !canvasFallback.isNullOrBlank()
 
-    val proceduralBitmap by produceState<Bitmap?>(null, artworkUrl, sekaTuneCanvasEnabled, hasCanvas, canvasProceduralFallback, isPreview) {
-        if (isPreview || !sekaTuneCanvasEnabled || !canvasProceduralFallback || hasCanvas || artworkUrl.isNullOrBlank()) {
-            value = null
-            return@produceState
-        }
-        withContext(Dispatchers.IO) {
-            try {
-                val request = ImageRequest.Builder(context)
-                    .data(artworkUrl)
-                    .allowHardware(false)
-                    .build()
-                val result = context.imageLoader.execute(request)
-                if (result is SuccessResult) {
-                    value = result.image.toBitmap()
-                }
-            } catch (_: Exception) {
-                value = null
-            }
-        }
-    }
-
     val canvasRenderMode = remember(
         sekaTuneCanvasEnabled,
         hasCanvas,
-        canvasProceduralFallback,
-        canvasProceduralStyle,
-        canvasAudioReactive,
-        audioSessionId,
         canvasPrimary,
         canvasFallback,
-        proceduralBitmap,
-        context,
     ) {
         when {
             !sekaTuneCanvasEnabled -> CanvasRenderMode.None
@@ -211,19 +175,12 @@ fun WavePlayerContent(
                 primaryUrl = canvasPrimary ?: canvasFallback!!,
                 fallbackUrl = canvasFallback,
             )
-            canvasProceduralFallback && proceduralBitmap != null -> resolveProceduralRenderMode(
-                context = context,
-                bitmap = proceduralBitmap,
-                style = canvasProceduralStyle,
-                audioSessionId = audioSessionId,
-                audioReactive = canvasAudioReactive,
-            )
             else -> CanvasRenderMode.None
         }
     }
     val hasLiveContent = !isPreview && (songVideo != null || canvasRenderMode !is CanvasRenderMode.None)
     val shouldPlayLive = data.isPlaying && isPlayerExpanded && !isPreview
-    val liveSourceKey = songVideo?.videoId ?: canvasPrimary ?: canvasFallback ?: if (proceduralBitmap != null) artworkUrl.orEmpty() else ""
+    val liveSourceKey = songVideo?.videoId ?: canvasPrimary ?: canvasFallback ?: ""
     var isLiveReady by remember(liveSourceKey) { mutableStateOf(false) }
     val liveAlpha by animateFloatAsState(
         targetValue = if (isLiveReady && hasLiveContent) 1f else 0f,

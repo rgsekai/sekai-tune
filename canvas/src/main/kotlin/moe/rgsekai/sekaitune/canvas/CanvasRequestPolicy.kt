@@ -8,8 +8,9 @@
 package moe.rgsekai.sekaitune.canvas
 
 data class CanvasRequestPolicy(
-    val preferredSource: CanvasSource = CanvasSource.TIDAL,
+    val preferredSource: CanvasSource = CanvasSource.ALL,
     val allowMetered: Boolean = true,
     val allowFallback: Boolean = true,
     val spDc: String? = null,
+    val priorityOrder: List<CanvasSource> = CanvasSource.DEFAULT_PRIORITY_ORDER,
 )

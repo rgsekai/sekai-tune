@@ -9680,14 +9680,15 @@ class MusicService :
                         val albumTitle = mediaItem?.mediaMetadata?.albumTitle?.toString()
                         val prefs = runCatching { dataStore.data.first() }.getOrNull()
                         val spDc = prefs?.get(moe.rgsekai.sekaitune.constants.SpotifySpDcKey)?.takeIf { it.isNotBlank() }
-                        val sourceStr = prefs?.get(moe.rgsekai.sekaitune.constants.CanvasSourceKey)
-                        val preferredSource = sourceStr?.let { runCatching { moe.rgsekai.sekaitune.canvas.CanvasSource.valueOf(it) }.getOrNull() }
-                            ?: moe.rgsekai.sekaitune.canvas.CanvasSource.ALL
+                        val priorityOrder = moe.rgsekai.sekaitune.canvas.CanvasSource.parsePriorityOrder(
+                            prefs?.get(moe.rgsekai.sekaitune.constants.CanvasPriorityOrderKey),
+                        )
                         val canvasPolicy = moe.rgsekai.sekaitune.canvas.CanvasRequestPolicy(
-                            preferredSource = preferredSource,
+                            preferredSource = moe.rgsekai.sekaitune.canvas.CanvasSource.ALL,
                             allowMetered = prefs?.get(moe.rgsekai.sekaitune.constants.CanvasMeteredKey) ?: true,
                             allowFallback = prefs?.get(moe.rgsekai.sekaitune.constants.CanvasFallbackKey) ?: true,
                             spDc = spDc,
+                            priorityOrder = priorityOrder,
                         )
                         val canvas =
                             resolveCanvasArtworkForPlayback(

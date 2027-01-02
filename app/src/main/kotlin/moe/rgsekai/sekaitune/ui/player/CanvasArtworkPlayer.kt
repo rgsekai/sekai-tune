@@ -48,10 +48,6 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import moe.rgsekai.sekaitune.canvas.KenBurnsCanvas
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvas
-import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
-import moe.rgsekai.sekaitune.canvas.SquareTunnelCanvas
-import moe.rgsekai.sekaitune.canvas.isProceduralShaderSupported
 import moe.rgsekai.sekaitune.innertube.YouTube
 import moe.rgsekai.sekaitune.utils.StreamClientUtils
 import okhttp3.OkHttpClient
@@ -70,13 +66,6 @@ sealed interface CanvasRenderMode {
         val fallbackUrl: String? = null,
     ) : CanvasRenderMode
 
-    data class ProceduralShader(
-        val bitmap: Bitmap,
-        val style: ProceduralCanvasStyle = ProceduralCanvasStyle.KAWARP,
-        val audioSessionId: Int = 0,
-        val audioReactive: Boolean = false,
-    ) : CanvasRenderMode
-
     data class KenBurns(
         val bitmap: Bitmap,
     ) : CanvasRenderMode
@@ -87,30 +76,6 @@ sealed interface CanvasRenderMode {
     ) : CanvasRenderMode
 
     data object None : CanvasRenderMode
-}
-
-/**
- * Resolves whether a static bitmap should be rendered using the AGSL Procedural Shader (API 33+)
- * or the Ken Burns pan/zoom fallback.
- */
-internal fun resolveProceduralRenderMode(
-    context: Context,
-    bitmap: Bitmap?,
-    style: ProceduralCanvasStyle = ProceduralCanvasStyle.KAWARP,
-    audioSessionId: Int = 0,
-    audioReactive: Boolean = false,
-): CanvasRenderMode {
-    if (bitmap == null) return CanvasRenderMode.None
-    return if (isProceduralShaderSupported(context)) {
-        CanvasRenderMode.ProceduralShader(
-            bitmap = bitmap,
-            style = style,
-            audioSessionId = audioSessionId,
-            audioReactive = audioReactive,
-        )
-    } else {
-        CanvasRenderMode.KenBurns(bitmap)
-    }
 }
 
 @Composable
@@ -131,31 +96,6 @@ internal fun CanvasArtworkPlayer(
                 resizeMode = resizeMode,
                 onReady = onReady,
             )
-        }
-        is CanvasRenderMode.ProceduralShader -> {
-            LaunchedEffect(renderMode.bitmap) {
-                onReady?.invoke()
-            }
-            when (renderMode.style) {
-                ProceduralCanvasStyle.KAWARP -> {
-                    ProceduralCanvas(
-                        bitmap = renderMode.bitmap,
-                        modifier = modifier,
-                        isPlaying = isPlaying,
-                        audioSessionId = renderMode.audioSessionId,
-                        audioReactive = renderMode.audioReactive,
-                    )
-                }
-                ProceduralCanvasStyle.SQUARE_TUNNEL -> {
-                    SquareTunnelCanvas(
-                        bitmap = renderMode.bitmap,
-                        modifier = modifier,
-                        isPlaying = isPlaying,
-                        audioSessionId = renderMode.audioSessionId,
-                        audioReactive = renderMode.audioReactive,
-                    )
-                }
-            }
         }
         is CanvasRenderMode.KenBurns -> {
             LaunchedEffect(renderMode.bitmap) {

@@ -76,6 +76,10 @@ object SekaiTuneCanvas {
     private val cache = ConcurrentHashMap<String, CacheEntry>()
     private val ttlMs = 60_000L
 
+    fun clearCache() {
+        cache.clear()
+    }
+
     @Volatile
     private var betterLyricsUnreachableUntilMs: Long = 0L
 
@@ -88,232 +92,71 @@ object SekaiTuneCanvas {
     ): CanvasArtwork? {
         val artistStr = artists.joinToString(", ")
 
-        val key = cacheKey("poly", policy.preferredSource.name, song, artistStr, storefront)
+        val orderKey = policy.priorityOrder.joinToString(",") { it.name }
+        val key = cacheKey("poly", policy.preferredSource.name, orderKey, song, artistStr, storefront)
         cache[key]?.let { entry ->
             if (entry.expiresAtMs > System.currentTimeMillis()) return entry.value
             cache.remove(key)
         }
 
-        val result =
-            when (policy.preferredSource) {
-                CanvasSource.BETTER_LYRICS -> {
-                    val bl = runCatching { getBySongArtist(song, artistStr, storefront) }.getOrNull()
-                    if (bl?.preferredAnimationUrl != null) {
-                        bl
-                    } else if (policy.allowFallback) {
-                        val spotify = if (!policy.spDc.isNullOrBlank()) runCatching { SpotifyCanvasProvider.getCanvas(song, artists, durationMs, policy.spDc) }.getOrNull() else null
-                        if (spotify?.preferredAnimationUrl != null) {
-                            spotify
-                        } else {
-                            val tidal = runCatching { TidalCanvasProvider.getCanvas(song, artists, durationMs, storefront) }.getOrNull()
-                            if (tidal?.preferredAnimationUrl != null) {
-                                tidal
-                            } else {
-                                val am = runCatching { AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront) }.getOrNull()
-                                if (am?.preferredAnimationUrl != null) {
-                                    am
-                                } else {
-                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
-                                    if (community?.preferredAnimationUrl != null) community else (bl ?: spotify ?: tidal ?: am)
-                                }
-                            }
-                        }
-                    } else {
-                        bl
-                    }
+        val orderedProviders = if (policy.preferredSource == CanvasSource.ALL) {
+            policy.priorityOrder.filter { it != CanvasSource.YOUTUBE_VIDEO && it != CanvasSource.ALL }
+        } else if (policy.allowFallback) {
+            val base = listOf(policy.preferredSource) + policy.priorityOrder
+            base.filter { it != CanvasSource.YOUTUBE_VIDEO && it != CanvasSource.ALL }.distinct()
+        } else {
+            listOf(policy.preferredSource).filter { it != CanvasSource.YOUTUBE_VIDEO && it != CanvasSource.ALL }
+        }
+
+        val result = run {
+            CanvasLogger.i(
+                "CanvasCascade",
+                "=== Starting Canvas cascade for '$song' by '$artistStr' (order=${orderedProviders.joinToString("->")}, storefront=$storefront) ===",
+            )
+            var fallbackStatic: CanvasArtwork? = null
+
+            for (provider in orderedProviders) {
+                val res = fetchFromSingleProvider(
+                    provider = provider,
+                    song = song,
+                    artists = artists,
+                    artistStr = artistStr,
+                    durationMs = durationMs,
+                    storefront = storefront,
+                    spDc = policy.spDc,
+                )
+                if (!res?.preferredAnimationUrl.isNullOrBlank() || !res?.preferredVerticalAnimationUrl.isNullOrBlank()) {
+                    CanvasLogger.i(
+                        "CanvasCascade",
+                        "Cascade WON by $provider with animated video: ${res?.preferredVerticalAnimationUrl ?: res?.preferredAnimationUrl}",
+                    )
+                    return@run res
                 }
-                CanvasSource.APPLE_MUSIC -> {
-                    val am = runCatching { AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront) }.getOrNull()
-                    if (am?.preferredAnimationUrl != null) {
-                        am
-                    } else if (policy.allowFallback) {
-                        val spotify = if (!policy.spDc.isNullOrBlank()) runCatching { SpotifyCanvasProvider.getCanvas(song, artists, durationMs, policy.spDc) }.getOrNull() else null
-                        if (spotify?.preferredAnimationUrl != null) {
-                            spotify
-                        } else {
-                            val tidal = runCatching { TidalCanvasProvider.getCanvas(song, artists, durationMs, storefront) }.getOrNull()
-                            if (tidal?.preferredAnimationUrl != null) {
-                                tidal
-                            } else {
-                                val bl = runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
-                                if (bl?.preferredAnimationUrl != null) {
-                                    bl
-                                } else {
-                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
-                                    if (community?.preferredAnimationUrl != null) community else (am ?: spotify ?: tidal ?: bl)
-                                }
-                            }
-                        }
-                    } else {
-                        am
-                    }
-                }
-                CanvasSource.TIDAL -> {
-                    val tidalResult = runCatching { TidalCanvasProvider.getCanvas(song, artists, durationMs, storefront) }.getOrNull()
-                    if (tidalResult?.preferredAnimationUrl != null) {
-                        tidalResult
-                    } else if (policy.allowFallback) {
-                        val spotify = if (!policy.spDc.isNullOrBlank()) runCatching { SpotifyCanvasProvider.getCanvas(song, artists, durationMs, policy.spDc) }.getOrNull() else null
-                        if (spotify?.preferredAnimationUrl != null) {
-                            spotify
-                        } else {
-                            val am = runCatching { AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront) }.getOrNull()
-                            if (am?.preferredAnimationUrl != null) {
-                                am
-                            } else {
-                                val bl = runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
-                                if (bl?.preferredAnimationUrl != null) {
-                                    bl
-                                } else {
-                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
-                                    if (community?.preferredAnimationUrl != null) community else (tidalResult ?: spotify ?: am ?: bl)
-                                }
-                            }
-                        }
-                    } else {
-                        tidalResult
-                    }
-                }
-                CanvasSource.SPOTIFY -> {
-                    val spotifyResult = if (!policy.spDc.isNullOrBlank()) runCatching { SpotifyCanvasProvider.getCanvas(song, artists, durationMs, policy.spDc) }.getOrNull() else null
-                    if (spotifyResult?.preferredAnimationUrl != null) {
-                        spotifyResult
-                    } else if (policy.allowFallback) {
-                        val tidal = runCatching { TidalCanvasProvider.getCanvas(song, artists, durationMs, storefront) }.getOrNull()
-                        if (tidal?.preferredAnimationUrl != null) {
-                            tidal
-                        } else {
-                            val am = runCatching { AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront) }.getOrNull()
-                            if (am?.preferredAnimationUrl != null) {
-                                am
-                            } else {
-                                val bl = runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
-                                if (bl?.preferredAnimationUrl != null) {
-                                    bl
-                                } else {
-                                    val community = runCatching { CommunityCanvasProvider.getCanvas(song, artists) }.getOrNull()
-                                    if (community?.preferredAnimationUrl != null) community else (spotifyResult ?: tidal ?: am ?: bl)
-                                }
-                            }
-                        }
-                    } else {
-                        spotifyResult
-                    }
-                }
-                CanvasSource.ALL -> {
-                    CanvasLogger.i("CanvasCascade", "=== Starting Canvas cascade for '$song' by '$artistStr' (storefront=$storefront) ===")
-                    var fallbackStatic: CanvasArtwork? = null
-
-                    // 1. If Spotify is connected with spDc, prioritize it for immediate high-match video playback
-                    val spotify = if (!policy.spDc.isNullOrBlank()) {
-                        try {
-                            val res = SpotifyCanvasProvider.getCanvas(song, artists, durationMs, policy.spDc)
-                            val status = when {
-                                res?.preferredAnimationUrl != null -> "found-with-video (url=${res.preferredAnimationUrl})"
-                                res?.static != null -> "found-static-only (static=${res.static})"
-                                else -> "not-found"
-                            }
-                            CanvasLogger.i("CanvasCascade", "Spotify [$song - $artistStr]: $status")
-                            res
-                        } catch (error: Exception) {
-                            CanvasLogger.e("CanvasCascade", "Spotify [$song - $artistStr]: errored (${error.message})", error)
-                            null
-                        }
-                    } else null
-
-                    if (spotify?.preferredAnimationUrl != null) {
-                        CanvasLogger.i("CanvasCascade", "Cascade WON by Spotify with animated video: ${spotify.preferredAnimationUrl}")
-                        spotify
-                    } else {
-                        if (spotify?.static != null && fallbackStatic == null) {
-                            fallbackStatic = spotify
-                            CanvasLogger.d("CanvasCascade", "Retained Spotify static art as candidate fallback: ${spotify.static}")
-                        }
-
-                        // 2. BetterLyrics
-                        val bl = getBetterLyricsOnly(song, artistStr, storefront)
-                        if (bl?.preferredAnimationUrl != null) {
-                            CanvasLogger.i("CanvasCascade", "Cascade WON by BetterLyrics with animated video: ${bl.preferredAnimationUrl}")
-                            bl
-                        } else {
-                            if (bl?.static != null && fallbackStatic == null) {
-                                fallbackStatic = bl
-                                CanvasLogger.d("CanvasCascade", "Retained BetterLyrics static art as candidate fallback: ${bl.static}")
-                            }
-
-                            // 3. Apple Music
-                            val am = try {
-                                val res = AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront)
-                                val status = when {
-                                    res?.preferredAnimationUrl != null -> "found-with-video (url=${res.preferredAnimationUrl})"
-                                    res?.static != null -> "found-static-only (static=${res.static})"
-                                    else -> "not-found"
-                                }
-                                CanvasLogger.i("CanvasCascade", "Apple Music [$song - $artistStr]: $status")
-                                res
-                            } catch (error: Exception) {
-                                CanvasLogger.e("CanvasCascade", "Apple Music [$song - $artistStr]: errored (${error.message})", error)
-                                null
-                            }
-
-                            if (am?.preferredAnimationUrl != null) {
-                                CanvasLogger.i("CanvasCascade", "Cascade WON by Apple Music with animated video: ${am.preferredAnimationUrl}")
-                                am
-                            } else {
-                                if (am?.static != null && fallbackStatic == null) {
-                                    fallbackStatic = am
-                                    CanvasLogger.d("CanvasCascade", "Retained Apple Music static art as candidate fallback: ${am.static}")
-                                }
-
-                                // 4. TIDAL
-                                val tidal = try {
-                                    val res = TidalCanvasProvider.getCanvas(song, artists, durationMs, storefront)
-                                    val status = when {
-                                        res?.preferredAnimationUrl != null -> "found-with-video (url=${res.preferredAnimationUrl})"
-                                        res?.static != null -> "found-static-only (static=${res.static})"
-                                        else -> "not-found"
-                                    }
-                                    CanvasLogger.i("CanvasCascade", "TIDAL [$song - $artistStr]: $status")
-                                    res
-                                } catch (error: Exception) {
-                                    CanvasLogger.e("CanvasCascade", "TIDAL [$song - $artistStr]: errored (${error.message})", error)
-                                    null
-                                }
-
-                                if (tidal?.preferredAnimationUrl != null) {
-                                    CanvasLogger.i("CanvasCascade", "Cascade WON by TIDAL with animated video: ${tidal.preferredAnimationUrl}")
-                                    tidal
-                                } else {
-                                    if (tidal?.static != null && fallbackStatic == null) fallbackStatic = tidal
-
-                                    // 5. Community Canvas manifest
-                                    val community = try {
-                                        val res = CommunityCanvasProvider.getCanvas(song, artists)
-                                        val status = if (res?.preferredAnimationUrl != null) "found-with-video (url=${res.preferredAnimationUrl})" else "not-found"
-                                        CanvasLogger.i("CanvasCascade", "Community [$song - $artistStr]: $status")
-                                        res
-                                    } catch (error: Exception) {
-                                        CanvasLogger.e("CanvasCascade", "Community [$song - $artistStr]: errored (${error.message})", error)
-                                        null
-                                    }
-
-                                    if (community?.preferredAnimationUrl != null) {
-                                        CanvasLogger.i("CanvasCascade", "Cascade WON by Community Canvas with animated video: ${community.preferredAnimationUrl}")
-                                        community
-                                    } else {
-                                        if (fallbackStatic != null) {
-                                            CanvasLogger.i("CanvasCascade", "Cascade ended: no provider had animated video, falling back to static artwork (static=${fallbackStatic.static}) -> Tier 5 Procedural Canvas active")
-                                        } else {
-                                            CanvasLogger.w("CanvasCascade", "Cascade ended: no artwork found on any provider -> base album art will be used for Tier 5 Procedural Canvas")
-                                        }
-                                        fallbackStatic
-                                    }
-                                }
-                            }
-                        }
-                    }
+                if (!res?.static.isNullOrBlank() && fallbackStatic == null) {
+                    fallbackStatic = res
+                    CanvasLogger.d("CanvasCascade", "Retained $provider static art as candidate fallback: ${res?.static}")
                 }
             }
+
+            if (policy.allowFallback) {
+                val community = runCatching {
+                    CommunityCanvasProvider.getCanvas(song, artists)
+                }.onFailure { error ->
+                    CanvasLogger.e("CanvasCascade", "Community [$song - $artistStr]: errored (${error.message})", error)
+                }.getOrNull()
+                if (!community?.preferredAnimationUrl.isNullOrBlank() || !community?.preferredVerticalAnimationUrl.isNullOrBlank()) {
+                    CanvasLogger.i("CanvasCascade", "Cascade WON by Community Canvas with animated video: ${community?.preferredAnimationUrl}")
+                    return@run community
+                }
+            }
+
+            if (fallbackStatic != null) {
+                CanvasLogger.i("CanvasCascade", "Cascade ended: no provider had animated video, falling back to static artwork (static=${fallbackStatic.static})")
+            } else {
+                CanvasLogger.w("CanvasCascade", "Cascade ended: no artwork found on any provider")
+            }
+            fallbackStatic
+        }
 
         cache[key] =
             CacheEntry(
@@ -322,6 +165,70 @@ object SekaiTuneCanvas {
             )
 
         return result
+    }
+
+    private suspend fun fetchFromSingleProvider(
+        provider: CanvasSource,
+        song: String,
+        artists: List<String>,
+        artistStr: String,
+        durationMs: Long?,
+        storefront: String,
+        spDc: String?,
+    ): CanvasArtwork? = when (provider) {
+        CanvasSource.SPOTIFY -> {
+            if (spDc.isNullOrBlank()) {
+                null
+            } else {
+                try {
+                    val res = SpotifyCanvasProvider.getCanvas(song, artists, durationMs, spDc)
+                    val status = when {
+                        res?.preferredAnimationUrl != null -> "found-with-video (url=${res.preferredAnimationUrl})"
+                        res?.static != null -> "found-static-only (static=${res.static})"
+                        else -> "not-found"
+                    }
+                    CanvasLogger.i("CanvasCascade", "Spotify [$song - $artistStr]: $status")
+                    res
+                } catch (error: Exception) {
+                    CanvasLogger.e("CanvasCascade", "Spotify [$song - $artistStr]: errored (${error.message})", error)
+                    null
+                }
+            }
+        }
+        CanvasSource.BETTER_LYRICS -> {
+            runCatching { getBetterLyricsOnly(song, artistStr, storefront) }.getOrNull()
+        }
+        CanvasSource.APPLE_MUSIC -> {
+            try {
+                val res = AppleMusicProvider.getBySongArtist(song, artistStr, null, storefront)
+                val status = when {
+                    res?.preferredAnimationUrl != null -> "found-with-video (url=${res.preferredAnimationUrl})"
+                    res?.static != null -> "found-static-only (static=${res.static})"
+                    else -> "not-found"
+                }
+                CanvasLogger.i("CanvasCascade", "Apple Music [$song - $artistStr]: $status")
+                res
+            } catch (error: Exception) {
+                CanvasLogger.e("CanvasCascade", "Apple Music [$song - $artistStr]: errored (${error.message})", error)
+                null
+            }
+        }
+        CanvasSource.TIDAL -> {
+            try {
+                val res = TidalCanvasProvider.getCanvas(song, artists, durationMs, storefront)
+                val status = when {
+                    res?.preferredAnimationUrl != null -> "found-with-video (url=${res.preferredAnimationUrl})"
+                    res?.static != null -> "found-static-only (static=${res.static})"
+                    else -> "not-found"
+                }
+                CanvasLogger.i("CanvasCascade", "TIDAL [$song - $artistStr]: $status")
+                res
+            } catch (error: Exception) {
+                CanvasLogger.e("CanvasCascade", "TIDAL [$song - $artistStr]: errored (${error.message})", error)
+                null
+            }
+        }
+        CanvasSource.YOUTUBE_VIDEO, CanvasSource.ALL -> null
     }
 
     suspend fun getBetterLyricsOnly(

@@ -129,6 +129,7 @@ import moe.rgsekai.sekaitune.canvas.CanvasSource
 import moe.rgsekai.sekaitune.canvas.models.CanvasArtwork
 import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
+import moe.rgsekai.sekaitune.constants.CanvasPriorityOrderKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
@@ -402,7 +403,8 @@ private fun LockScreenSleeve(
     val thumbUrl = metadata.thumbnailUrl
 
     val useYtVideoCanvas by rememberPreference(UseYtVideoAsCanvasKey, false)
-    val canvasSource by rememberEnumPreference(CanvasSourceKey, CanvasSource.TIDAL)
+    val canvasPriorityRaw by rememberPreference(CanvasPriorityOrderKey, "")
+    val canvasPriorityOrder = remember(canvasPriorityRaw) { CanvasSource.parsePriorityOrder(canvasPriorityRaw) }
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
     val canvasFallback by rememberPreference(CanvasFallbackKey, true)
     val spotifySpDc by rememberPreference(SpotifySpDcKey, "")
@@ -412,12 +414,13 @@ private fun LockScreenSleeve(
         val country = Locale.getDefault().country
         if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
     }
-    val canvasPolicy = remember(canvasSource, canvasMetered, canvasFallback, spotifySpDc) {
+    val canvasPolicy = remember(canvasPriorityOrder, canvasMetered, canvasFallback, spotifySpDc) {
         CanvasRequestPolicy(
-            preferredSource = canvasSource,
+            preferredSource = CanvasSource.ALL,
             allowMetered = canvasMetered,
             allowFallback = canvasFallback,
             spDc = spotifySpDc.takeIf { it.isNotBlank() },
+            priorityOrder = canvasPriorityOrder,
         )
     }
 

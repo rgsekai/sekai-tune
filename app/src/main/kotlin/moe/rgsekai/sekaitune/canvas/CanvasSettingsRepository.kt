@@ -22,9 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import moe.rgsekai.sekaitune.constants.CanvasAudioReactiveKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralFallbackKey
-import moe.rgsekai.sekaitune.constants.CanvasProceduralStyleKey
+import moe.rgsekai.sekaitune.constants.CanvasPriorityOrderKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
 import moe.rgsekai.sekaitune.constants.CanvasWifiOnlyKey
 import moe.rgsekai.sekaitune.constants.LowDataModeKey
@@ -53,10 +51,8 @@ class CanvasSettingsRepository @Inject constructor(
             enabled = preferences[SekaiTuneCanvasKey] ?: true,
             useYtVideo = preferences[UseYtVideoAsCanvasKey] ?: false,
             source = CanvasSource.fromPreference(preferences[CanvasSourceKey]),
+            priorityOrder = CanvasSource.parsePriorityOrder(preferences[CanvasPriorityOrderKey]),
             wifiOnly = preferences[CanvasWifiOnlyKey] ?: false,
-            proceduralFallback = preferences[CanvasProceduralFallbackKey] ?: false,
-            proceduralStyle = ProceduralCanvasStyle.fromPreference(preferences[CanvasProceduralStyleKey]),
-            audioReactive = preferences[CanvasAudioReactiveKey] ?: false,
             cacheLimitMb = (preferences[MaxCanvasCacheSizeKey] ?: 256).coerceAtLeast(-1),
             lowDataMode = preferences[LowDataModeKey] ?: false,
         )
@@ -105,20 +101,13 @@ class CanvasSettingsRepository @Inject constructor(
         context.dataStore.edit { it[CanvasSourceKey] = source.name }
     }
 
+    suspend fun setPriorityOrder(order: List<CanvasSource>) {
+        context.dataStore.edit { it[CanvasPriorityOrderKey] = CanvasSource.serializePriorityOrder(order) }
+        SekaiTuneCanvas.clearCache()
+    }
+
     suspend fun setWifiOnly(wifiOnly: Boolean) {
         context.dataStore.edit { it[CanvasWifiOnlyKey] = wifiOnly }
-    }
-
-    suspend fun setProceduralFallback(enabled: Boolean) {
-        context.dataStore.edit { it[CanvasProceduralFallbackKey] = enabled }
-    }
-
-    suspend fun setProceduralStyle(style: ProceduralCanvasStyle) {
-        context.dataStore.edit { it[CanvasProceduralStyleKey] = style.name }
-    }
-
-    suspend fun setAudioReactive(enabled: Boolean) {
-        context.dataStore.edit { it[CanvasAudioReactiveKey] = enabled }
     }
 
     suspend fun setCacheLimit(limitMb: Int) {
@@ -151,6 +140,7 @@ class CanvasSettingsRepository @Inject constructor(
                 val spDc = context.dataStore.data.first()[SpotifySpDcKey]?.takeIf { it.isNotBlank() }
                 SpotifyCanvasProvider.isHealthy(spDc)
             }
+            CanvasSource.YOUTUBE_VIDEO -> true
             CanvasSource.ALL -> error("Health checks require one provider")
         }
     }

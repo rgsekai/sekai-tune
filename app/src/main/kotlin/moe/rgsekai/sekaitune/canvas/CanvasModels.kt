@@ -9,27 +9,13 @@ package moe.rgsekai.sekaitune.canvas
 
 import androidx.compose.runtime.Immutable
 
-enum class ProceduralCanvasStyle {
-    KAWARP,
-    SQUARE_TUNNEL,
-    ;
-
-    companion object {
-        fun fromPreference(value: String?): ProceduralCanvasStyle {
-            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: KAWARP
-        }
-    }
-}
-
 @Immutable
 data class CanvasConfiguration(
     val enabled: Boolean = true,
     val useYtVideo: Boolean = false,
     val source: CanvasSource = CanvasSource.ALL,
+    val priorityOrder: List<CanvasSource> = CanvasSource.DEFAULT_PRIORITY_ORDER,
     val wifiOnly: Boolean = false,
-    val proceduralFallback: Boolean = false,
-    val proceduralStyle: ProceduralCanvasStyle = ProceduralCanvasStyle.KAWARP,
-    val audioReactive: Boolean = false,
     val cacheLimitMb: Int = 256,
     val lowDataMode: Boolean = false,
 )
