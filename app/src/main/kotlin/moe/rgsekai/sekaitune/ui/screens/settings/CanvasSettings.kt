@@ -715,14 +715,6 @@ private fun CanvasSettingsBody(
             }
         }
 
-        CanvasSettingsGroup(title = stringResource(R.string.canvas_cache)) {
-            CanvasCacheCard(
-                model = model,
-                onCacheLimit = onCacheLimit,
-                onClear = onClear,
-            )
-        }
-
         if (isTv) {
             Spacer(Modifier.height(48.dp))
         }
