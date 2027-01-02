@@ -164,7 +164,7 @@ internal object DeviceAudioExporter {
                     }
                 }
                 resp.close()
-                tempArtworkFile.exists() && cropSquareImage(tempArtworkFile, croppedCoverFile)
+                tempArtworkFile.exists() && cropSquareAndCompress(tempArtworkFile, croppedCoverFile)
             }.getOrDefault(false)
 
             val ffmpegCommand = buildFfmpegCommand(
