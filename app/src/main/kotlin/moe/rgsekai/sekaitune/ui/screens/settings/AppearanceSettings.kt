@@ -424,7 +424,9 @@ fun AppearanceSettings(navController: NavController) {
                         onClick = { navController.navigate("settings/appearance/styles") },
                     )
                 }
+            }
 
+            PreferenceGroup(title = stringResource(R.string.appearance_section_mini_player)) {
                 item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.mini_player_background_style)) },
