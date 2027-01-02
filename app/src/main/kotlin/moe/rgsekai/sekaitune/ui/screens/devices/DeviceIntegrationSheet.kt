@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -22,8 +26,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,24 +48,29 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.link.LinkPeer
 import moe.rgsekai.sekaitune.link.phone.LiveDevice
 import moe.rgsekai.sekaitune.link.phone.PairedDevice
 import moe.rgsekai.sekaitune.link.phone.PhoneLinkHost
-import moe.rgsekai.sekaitune.ui.component.GlassModalBottomSheet
+import moe.rgsekai.sekaitune.ui.component.IconButton
+import moe.rgsekai.sekaitune.ui.utils.backToMain
 import kotlinx.coroutines.delay
 
 const val DeviceIntegrationRoute = "settings/device_integration"
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceIntegrationSheet(
-    onDismissRequest: () -> Unit,
+    navController: NavController,
 ) {
     val link = rememberDevicesLink()
     var showAddDevice by remember { mutableStateOf(false) }
@@ -66,24 +79,42 @@ fun DeviceIntegrationSheet(
     var showPairCode by remember { mutableStateOf(false) }
     var showRemoteControl by remember { mutableStateOf(false) }
 
-    GlassModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        dragHandle = null,
-    ) {
-        DeviceIntegrationContent(
-            link = link,
-            onAddDevice = { showAddDevice = true },
-            onOpenDevice = { selectedDeviceId = it },
-            onOpenRemote = { showRemoteControl = true },
-        )
-        Spacer(Modifier.height(16.dp))
-        SheetButton(
-            text = stringResource(R.string.tv_done),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            bright = true,
-            onClick = onDismissRequest,
-        )
-        Spacer(Modifier.height(16.dp))
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.devices_title)) },
+                navigationIcon = {
+                    IconButton(
+                        onClick = navController::navigateUp,
+                        onLongClick = navController::backToMain,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.arrow_back),
+                            contentDescription = null,
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+                .windowInsetsPadding(
+                    LocalPlayerAwareWindowInsets.current.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                    ),
+                ),
+        ) {
+            DeviceIntegrationContent(
+                link = link,
+                onAddDevice = { showAddDevice = true },
+                onOpenDevice = { selectedDeviceId = it },
+                onOpenRemote = { showRemoteControl = true },
+            )
+        }
     }
 
     if (showAddDevice) {
@@ -150,13 +181,11 @@ fun DeviceIntegrationContent(
 
     Column(
         Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        Spacer(Modifier.height(12.dp))
-        SheetTitle(stringResource(R.string.devices_title))
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
         HeroCard()
         Spacer(Modifier.height(22.dp))
 

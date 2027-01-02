@@ -454,7 +454,7 @@ fun NavGraphBuilder.navigationBuilder(
         AiIntegrationSettings(navController)
     }
     composable("settings/device_integration") {
-        DeviceIntegrationSheet(onDismissRequest = { navController.popBackStack() })
+        DeviceIntegrationSheet(navController)
     }
     composable("settings/integrations") {
         IntegrationsScreen(navController)
