@@ -58,13 +58,13 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
-                id = "cat_stats",
-                title = context.getString(R.string.settings_stats_title),
-                subtitle = context.getString(R.string.settings_stats_subtitle),
+                id = "cat_music_together",
+                title = context.getString(R.string.music_together),
+                subtitle = context.getString(R.string.music_together_subtitle),
                 category = topCategory,
-                iconRes = R.drawable.stats,
-                route = "stats",
-                keywords = listOf("stats", "statistics", "listening", "top songs", "top artists", "history", "charts", "recap"),
+                iconRes = R.drawable.fire,
+                route = "settings/music_together",
+                keywords = listOf("music together", "listen together", "party", "sync playback", "room code", "host session", "join room", "lan", "online"),
             ),
         )
         add(
@@ -286,17 +286,6 @@ object SettingsSearchRepository {
         // ==========================================
         // 3. ACCOUNT SUB-SETTINGS
         // ==========================================
-        add(
-            SettingsSearchEntry(
-                id = "sub_music_together",
-                title = context.getString(R.string.music_together),
-                subtitle = "Listen together with friends in real-time (LAN or Online room)",
-                category = accountCategory,
-                iconRes = R.drawable.fire,
-                route = "settings/music_together",
-                keywords = listOf("music together", "listen together", "party", "sync playback", "room code", "host session", "join room", "lan", "online"),
-            ),
-        )
         add(
             SettingsSearchEntry(
                 id = "sub_ytm_sync",

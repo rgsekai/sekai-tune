@@ -690,6 +690,7 @@
     <string name="switch_to_online_queue">Switch to Online Queue</string>
     <string name="switch_to_local_queue">Switch to Local Queue</string>
     <string name="together_title">Together</string>
+    <string name="music_together_subtitle">Listen together with friends in real-time</string>
     <string name="together_mode_note">Note: Use LAN mode when on same Wi-Fi. For different networks, use Online mode.</string>
     <string name="canvas_enable">Use canvas</string>
     <string name="canvas_settings_subtitle">Sources, mobile data and cache</string>

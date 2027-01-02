@@ -532,16 +532,6 @@ fun AccountSettings(
                 }
 
                 item {
-                    ExpressiveSectionCard(title = stringResource(R.string.music_together)) {
-                        ExpressiveActionRow(
-                            icon = painterResource(R.drawable.fire),
-                            title = stringResource(R.string.music_together),
-                            onClick = { navController.navigate("settings/music_together") },
-                        )
-                    }
-                }
-
-                item {
                     VersionStamp()
                 }
             }

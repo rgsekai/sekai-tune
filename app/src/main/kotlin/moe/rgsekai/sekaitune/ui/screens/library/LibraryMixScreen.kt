@@ -84,7 +84,7 @@ import moe.rgsekai.sekaitune.ui.component.ExpressivePullToRefreshBox
 import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroup
 import moe.rgsekai.sekaitune.ui.replay.PAGE_GUTTER
-import moe.rgsekai.sekaitune.ui.replay.ReplayCardRow
+import moe.rgsekai.sekaitune.ui.replay.ReplayCreditCard
 import moe.rgsekai.sekaitune.ui.replay.cards
 import moe.rgsekai.sekaitune.ui.replay.rememberReplayState
 import moe.rgsekai.sekaitune.utils.NetworkConnectivityObserver
@@ -459,18 +459,22 @@ fun LibraryMixScreen(
                 )
             }
 
-            // 2. Listening Experience Cards at the bottom
+            // 2. Listening Minutes Card at the bottom (same width as above grouped card)
             if (replayCards.isNotEmpty()) {
                 item(key = "library_replay_cards") {
-                    ReplayCardRow(
-                        cards = replayCards,
+                    val minutesCard = replayCards.first()
+                    ReplayCreditCard(
+                        label = minutesCard.label,
+                        value = minutesCard.value,
+                        detail = minutesCard.detail,
+                        artworkUrl = minutesCard.artworkUrl,
                         holder = accountName,
                         memberSince = replayState.memberSince,
-                        onCardClick = { page ->
-                            navController.navigate("stats")
-                        },
-                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                        onClick = { navController.navigate("stats") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = PAGE_GUTTER)
+                            .padding(top = 4.dp, bottom = 8.dp),
                     )
                 }
             }

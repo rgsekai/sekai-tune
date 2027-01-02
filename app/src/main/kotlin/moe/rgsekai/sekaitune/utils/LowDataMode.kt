@@ -33,6 +33,69 @@ fun Context.isLowDataModeActive(enabled: Boolean): Boolean {
         capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
 }
 
+fun Context.isWifiConnected(): Boolean {
+    val connectivityManager = getSystemService<ConnectivityManager>() ?: return false
+    val activeNetwork = connectivityManager.activeNetwork ?: return false
+    val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
+    return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+        !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+}
+
+@Composable
+fun rememberIsWifiConnected(): Boolean {
+    val context = LocalContext.current
+    var wifiConnected by remember(context) {
+        mutableStateOf(context.isWifiConnected())
+    }
+
+    DisposableEffect(context) {
+        val connectivityManager = context.getSystemService<ConnectivityManager>()
+        if (connectivityManager == null) {
+            wifiConnected = false
+            return@DisposableEffect onDispose {}
+        }
+
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    wifiConnected = context.isWifiConnected()
+                }
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities,
+                ) {
+                    wifiConnected = context.isWifiConnected()
+                }
+
+                override fun onLost(network: Network) {
+                    wifiConnected = context.isWifiConnected()
+                }
+            }
+
+        wifiConnected = context.isWifiConnected()
+        val request =
+            NetworkRequest
+                .Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+
+        runCatching {
+            connectivityManager.registerNetworkCallback(request, callback)
+        }.onFailure {
+            wifiConnected = context.isWifiConnected()
+        }
+
+        onDispose {
+            runCatching {
+                connectivityManager.unregisterNetworkCallback(callback)
+            }
+        }
+    }
+
+    return wifiConnected
+}
+
 @Composable
 fun rememberLowDataModeActive(): Boolean {
     val enabled by rememberPreference(LowDataModeKey, true)

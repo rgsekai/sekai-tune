@@ -131,6 +131,7 @@ import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
 import moe.rgsekai.sekaitune.constants.CanvasPriorityOrderKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
+import moe.rgsekai.sekaitune.constants.CanvasWifiOnlyKey
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
 import moe.rgsekai.sekaitune.constants.SpotifySpDcKey
@@ -406,9 +407,12 @@ private fun LockScreenSleeve(
     val canvasPriorityRaw by rememberPreference(CanvasPriorityOrderKey, "")
     val canvasPriorityOrder = remember(canvasPriorityRaw) { CanvasSource.parsePriorityOrder(canvasPriorityRaw) }
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
+    val canvasWifiOnly by rememberPreference(CanvasWifiOnlyKey, false)
     val canvasFallback by rememberPreference(CanvasFallbackKey, true)
     val spotifySpDc by rememberPreference(SpotifySpDcKey, "")
     val lowDataModeActive = rememberLowDataModeActive()
+    val isWifiConnected = moe.rgsekai.sekaitune.utils.rememberIsWifiConnected()
+    val canvasWifiBlocked = canvasWifiOnly && !isWifiConnected
 
     val storefront = remember {
         val country = Locale.getDefault().country
@@ -430,9 +434,9 @@ private fun LockScreenSleeve(
         title = metadata.title,
         artist = metadata.artists.joinToString { it.name },
         isVideoSong = metadata.isMusicVideo,
-        enabled = animatedArtwork && useYtVideoCanvas,
+        enabled = animatedArtwork && useYtVideoCanvas && !canvasWifiBlocked,
     )
-    val ytVideo = if (animatedArtwork && useYtVideoCanvas) ytVideoLookup.video else null
+    val ytVideo = if (animatedArtwork && useYtVideoCanvas && !canvasWifiBlocked) ytVideoLookup.video else null
     var ytVideoShowing by remember(metadata.id, ytVideo?.videoId) { mutableStateOf(false) }
 
     // Spotify / Apple / Tidal Canvas resolution when YouTube video canvas is not active
@@ -445,7 +449,7 @@ private fun LockScreenSleeve(
             },
         )
     }
-    LaunchedEffect(metadata.id, animatedArtwork, useYtVideoCanvas, canvasPolicy, lowDataModeActive) {
+    LaunchedEffect(metadata.id, animatedArtwork, useYtVideoCanvas, canvasPolicy, lowDataModeActive, canvasWifiBlocked) {
         if (!animatedArtwork || useYtVideoCanvas || metadata.id.isBlank()) {
             canvasArtwork = null
             return@LaunchedEffect
@@ -458,7 +462,7 @@ private fun LockScreenSleeve(
             albumTitleRaw = metadata.album?.title,
             storefront = storefront,
             requireVertical = true,
-            allowNetwork = canvasMetered || !lowDataModeActive,
+            allowNetwork = !canvasWifiBlocked && (canvasMetered || !lowDataModeActive),
             canvasPolicy = canvasPolicy,
         )
     }

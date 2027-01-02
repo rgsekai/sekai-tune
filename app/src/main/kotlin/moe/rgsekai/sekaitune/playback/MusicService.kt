@@ -151,6 +151,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rgsekai.sekaitune.MainActivity
 import moe.rgsekai.sekaitune.R
+import moe.rgsekai.sekaitune.utils.isWifiConnected
 import moe.rgsekai.sekaitune.cast.CastMediaItemResolver
 import moe.rgsekai.sekaitune.cast.CastPlaybackRepository
 import moe.rgsekai.sekaitune.cast.CastPlaybackRepositoryLocator
@@ -9690,6 +9691,8 @@ class MusicService :
                             spDc = spDc,
                             priorityOrder = priorityOrder,
                         )
+                        val wifiOnly = prefs?.get(moe.rgsekai.sekaitune.constants.CanvasWifiOnlyKey) ?: false
+                        val allowCanvasNetwork = !wifiOnly || this@MusicService.isWifiConnected()
                         val canvas =
                             resolveCanvasArtworkForPlayback(
                                 mediaId = trackId,
@@ -9698,7 +9701,7 @@ class MusicService :
                                 albumTitleRaw = albumTitle,
                                 storefront = "us",
                                 requireVertical = false,
-                                allowNetwork = true,
+                                allowNetwork = allowCanvasNetwork,
                                 canvasPolicy = canvasPolicy,
                             )
                         resolvedThumbUrl = canvas?.static ?: canvas?.preferredAnimationUrl ?: canvas?.preferredVerticalAnimationUrl

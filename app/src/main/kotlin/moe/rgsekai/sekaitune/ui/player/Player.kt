@@ -184,6 +184,7 @@ import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
 import moe.rgsekai.sekaitune.constants.CanvasPriorityOrderKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
+import moe.rgsekai.sekaitune.constants.CanvasWifiOnlyKey
 import moe.rgsekai.sekaitune.constants.SekaiTuneCanvasKey
 import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.VideoModeActiveKey
@@ -432,9 +433,11 @@ fun BottomSheetPlayer(
         if (ytPriorityIndex >= 0) canvasPriorityOrder.drop(ytPriorityIndex + 1) else emptyList()
     }
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
+    val canvasWifiOnly by rememberPreference(CanvasWifiOnlyKey, false)
     val canvasFallback by rememberPreference(CanvasFallbackKey, true)
     val spotifySpDc by rememberPreference(SpotifySpDcKey, "")
     val lowDataModeActive = rememberLowDataModeActive()
+    val isWifiConnected = moe.rgsekai.sekaitune.utils.rememberIsWifiConnected()
     val (maxCanvasCacheSize, _) =
         rememberPreference(
             key = MaxCanvasCacheSizeKey,
@@ -993,7 +996,8 @@ fun BottomSheetPlayer(
                 if (country.length == 2) country.lowercase(Locale.ROOT) else "us"
             }
         val shouldUseV7Canvas = SekaiTuneCanvasEnabled
-        val shouldFetchV7Canvas = shouldUseV7Canvas && (canvasMetered || !lowDataModeActive)
+        val canvasWifiBlocked = canvasWifiOnly && !isWifiConnected
+        val shouldFetchV7Canvas = shouldUseV7Canvas && !canvasWifiBlocked && (canvasMetered || !lowDataModeActive)
         val canvasPolicy = remember(canvasPriorityOrder, canvasMetered, canvasFallback, spotifySpDc) {
             CanvasRequestPolicy(
                 preferredSource = CanvasSource.ALL,
@@ -1208,7 +1212,7 @@ fun BottomSheetPlayer(
 
         val hasAnimatedCanvas = !v7CanvasArtwork?.preferredVerticalAnimationUrl.isNullOrBlank() ||
             !v7CanvasArtwork?.preferredAnimationUrl.isNullOrBlank()
-        val ytCanvasEnabled = shouldUseV7Canvas && ytPriorityIndex >= 0 && beforeYtPhaseComplete && !hasAnimatedCanvas
+        val ytCanvasEnabled = shouldUseV7Canvas && !canvasWifiBlocked && ytPriorityIndex >= 0 && beforeYtPhaseComplete && !hasAnimatedCanvas
 
         Box(
             modifier =

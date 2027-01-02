@@ -95,6 +95,7 @@ import moe.rgsekai.sekaitune.constants.AmbientVolumeGestureEnabledKey
 import moe.rgsekai.sekaitune.constants.CanvasFallbackKey
 import moe.rgsekai.sekaitune.constants.CanvasMeteredKey
 import moe.rgsekai.sekaitune.constants.CanvasSourceKey
+import moe.rgsekai.sekaitune.constants.CanvasWifiOnlyKey
 import moe.rgsekai.sekaitune.constants.LyricsMode
 import moe.rgsekai.sekaitune.constants.LyricsModeKey
 import moe.rgsekai.sekaitune.constants.SpotifySpDcKey
@@ -163,7 +164,10 @@ fun AmbientModeScreen(navController: NavController) {
     val spotifySpDc by rememberPreference(SpotifySpDcKey, "")
     val canvasSource by rememberEnumPreference(CanvasSourceKey, CanvasSource.TIDAL)
     val canvasMetered by rememberPreference(CanvasMeteredKey, true)
+    val canvasWifiOnly by rememberPreference(CanvasWifiOnlyKey, false)
     val canvasFallback by rememberPreference(CanvasFallbackKey, true)
+    val isWifiConnected = moe.rgsekai.sekaitune.utils.rememberIsWifiConnected()
+    val canvasWifiBlocked = canvasWifiOnly && !isWifiConnected
 
     DisposableEffect(Unit) {
         val activity = context as? Activity
@@ -227,7 +231,7 @@ fun AmbientModeScreen(navController: NavController) {
     var canvasArtwork by remember(mediaMetadata?.id) { mutableStateOf<CanvasArtwork?>(null) }
     var canvasFetchInFlight by remember(mediaMetadata?.id) { mutableStateOf(false) }
 
-    LaunchedEffect(ambientCanvasEnabled, mediaMetadata?.id) {
+    LaunchedEffect(ambientCanvasEnabled, mediaMetadata?.id, canvasWifiBlocked) {
         val metadata = mediaMetadata
         if (!ambientCanvasEnabled || metadata == null) {
             canvasArtwork = null
@@ -246,7 +250,7 @@ fun AmbientModeScreen(navController: NavController) {
                     albumTitleRaw = metadata.album?.title,
                     storefront = "US",
                     requireVertical = false,
-                    allowNetwork = canvasMetered,
+                    allowNetwork = !canvasWifiBlocked && canvasMetered,
                     canvasPolicy = canvasPolicy,
                 )
         } finally {
