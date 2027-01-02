@@ -43,7 +43,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.focus.focusProperties
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
@@ -81,7 +80,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.canvas.CanvasHealth
 import moe.rgsekai.sekaitune.canvas.CanvasSource
 import moe.rgsekai.sekaitune.canvas.ProceduralCanvasStyle
 import moe.rgsekai.sekaitune.viewmodels.CanvasCacheOption
@@ -189,7 +187,6 @@ private fun CanvasSettingsBody(
             }
         }
     }
-    val onRefresh = remember(onAction) { { onAction(CanvasSettingsAction.RefreshHealth) } }
     val onCacheLimit = remember(onAction) { { onAction(CanvasSettingsAction.ShowCacheLimit) } }
     val onClear = remember(onAction) { { onAction(CanvasSettingsAction.ShowClearCache) } }
     val sources = remember { CanvasSource.entries.toList() }
@@ -662,59 +659,6 @@ private fun CanvasSettingsBody(
             }
         }
 
-        if (!isTv && !model.configuration.useYtVideo) {
-            CanvasSettingsGroup(
-                title = stringResource(R.string.canvas_provider_health),
-                action = {
-                    TextButton(
-                        onClick = onRefresh,
-                        enabled = model.canRefreshHealth && !model.busy,
-                        modifier = Modifier.tvSettingsItemFocus(
-                            shape = ButtonDefaults.textShape,
-                            onClick = onRefresh,
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.sync),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.refresh),
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
-                    }
-                },
-            ) {
-                val providers = remember {
-                    listOf(
-                        CanvasSource.BETTER_LYRICS to R.drawable.sync,
-                        CanvasSource.APPLE_MUSIC to R.drawable.music_note,
-                        CanvasSource.TIDAL to R.drawable.music_note,
-                        CanvasSource.SPOTIFY to R.drawable.music_note,
-                    )
-                }
-                Column(modifier = remember { Modifier.fillMaxWidth() }) {
-                    providers.forEachIndexed { index, (provider, iconRes) ->
-                        val health = when (provider) {
-                            CanvasSource.BETTER_LYRICS -> model.health.betterLyrics
-                            CanvasSource.APPLE_MUSIC -> model.health.appleMusic
-                            CanvasSource.TIDAL -> model.health.tidal
-                            CanvasSource.SPOTIFY -> model.health.spotify
-                            CanvasSource.ALL -> CanvasHealth.NOT_CHECKED
-                        }
-                        CanvasHealthRow(
-                            title = stringResource(provider.labelResource()),
-                            status = stringResource(health.labelResource()),
-                            iconRes = iconRes,
-                            checking = health == CanvasHealth.CHECKING,
-                            shape = itemShape(index, providers.size),
-                        )
-                    }
-                }
-            }
-        }
-
         if (isTv) {
             Spacer(Modifier.height(48.dp))
         }
@@ -824,41 +768,6 @@ private fun CanvasChoiceRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CanvasHealthRow(
-    title: String,
-    status: String,
-    @DrawableRes iconRes: Int,
-    checking: Boolean,
-    shape: Shape,
-) {
-    Surface(
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SettingsDimensions.RowHorizontalPadding, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = remember { Arrangement.spacedBy(16.dp) },
-        ) {
-            CanvasSectionIcon(iconRes = iconRes, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(modifier = remember { Modifier.weight(1f) }) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = status,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (checking) {
-                CircularProgressIndicator(modifier = remember { Modifier.size(20.dp) }, strokeWidth = 2.dp)
             }
         }
     }
@@ -1078,18 +987,4 @@ private fun CanvasSource.labelResource(): Int = when (this) {
     CanvasSource.TIDAL -> R.string.canvas_tidal
     CanvasSource.SPOTIFY -> R.string.canvas_spotify
     CanvasSource.ALL -> R.string.canvas_source_all
-}
-
-@StringRes
-private fun CanvasHealth.labelResource(): Int = when (this) {
-    CanvasHealth.NOT_CHECKED -> R.string.canvas_health_not_checked
-    CanvasHealth.CHECKING -> R.string.canvas_health_checking
-    CanvasHealth.AVAILABLE -> R.string.canvas_health_available
-    CanvasHealth.UNAVAILABLE -> R.string.canvas_health_unavailable
-    CanvasHealth.NOT_CONNECTED -> R.string.spotify_not_connected
-    CanvasHealth.NOT_SELECTED -> R.string.canvas_health_not_selected
-    CanvasHealth.DISABLED -> R.string.canvas_health_disabled
-    CanvasHealth.OFFLINE -> R.string.canvas_health_offline
-    CanvasHealth.WIFI_REQUIRED -> R.string.canvas_health_wifi_required
-    CanvasHealth.LOW_DATA_MODE -> R.string.canvas_health_low_data
 }
