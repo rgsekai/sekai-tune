@@ -95,7 +95,6 @@ class AutomixPlannerTest {
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(repeatMode = Player.REPEAT_MODE_ONE)))
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(currentDurationMs = 500L)))
         assertFalse(AutomixPolicy.isAutomixSupported(base.copy(currentDurationMs = 10_000L)))
-        assertFalse(AutomixPolicy.isAutomixSupported(base.copy(isSameAlbum = true)))
     }
 
     @Test
@@ -112,7 +111,7 @@ class AutomixPlannerTest {
     }
 
     @Test
-    fun automixPolicy_mixAlbumTracksTrue_allowsSameAlbum() {
+    fun automixPolicy_allowsSameAlbumByDefault() {
         val context = AutomixContext(
             automixEnabled = true,
             crossfadeEnabled = true,
@@ -121,7 +120,6 @@ class AutomixPlannerTest {
             repeatMode = Player.REPEAT_MODE_ALL,
             currentDurationMs = 180_000L,
             isSameAlbum = true,
-            mixAlbumTracks = true,
         )
         assertTrue(AutomixPolicy.isAutomixSupported(context))
     }

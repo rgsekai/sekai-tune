@@ -37,7 +37,6 @@ object AutomixPolicy {
         if (context.isCasting) return false
         if (context.repeatMode == Player.REPEAT_MODE_ONE) return false
         if (context.currentDurationMs < MIN_PLAYABLE_DURATION_MS) return false
-        if (context.isSameAlbum && !context.mixAlbumTracks) return false
         return true
     }
 }

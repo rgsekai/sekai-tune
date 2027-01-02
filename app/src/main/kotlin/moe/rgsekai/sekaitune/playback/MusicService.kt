@@ -633,7 +633,7 @@ class MusicService :
     private var crossfadeGapless = false
     private var automixEnabled = false
     private var automixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE
-    private var automixMixAlbumTracks = false
+    private var automixMixAlbumTracks = true
     private var automixTempoMatch = true
     @Volatile
     private var sleepTimerVolumeFactor = 1f
@@ -1670,7 +1670,7 @@ class MusicService :
             val gapless = prefs[CrossfadeGaplessKey] ?: false
             val automix = prefs[AutomixEnabledKey] ?: false
             val style = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE
-            val mixAlbumTracks = prefs[AutomixMixAlbumTracksKey] ?: false
+            val mixAlbumTracks = true
             val tempoMatch = prefs[AutomixTempoMatchKey] ?: true
             CrossfadeConfig(
                 enabled = enabled && togetherState is moe.rgsekai.sekaitune.together.TogetherSessionState.Idle,

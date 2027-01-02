@@ -179,11 +179,6 @@ fun PlayerSettings(navController: NavController) {
             AutomixEnabledKey,
             defaultValue = false,
         )
-    val (automixMixAlbumTracks, onAutomixMixAlbumTracksChange) =
-        rememberPreference(
-            AutomixMixAlbumTracksKey,
-            defaultValue = false,
-        )
     val (automixTempoMatch, onAutomixTempoMatchChange) =
         rememberPreference(
             AutomixTempoMatchKey,
@@ -462,15 +457,6 @@ fun PlayerSettings(navController: NavController) {
                 }
 
                 if (automixEnabled && crossfadeEnabled) {
-                    item {
-                        SwitchPreference(
-                            title = { Text(stringResource(R.string.automix_mix_album_tracks_title)) },
-                            description = stringResource(R.string.automix_mix_album_tracks_desc),
-                            icon = { Icon(painterResource(R.drawable.album), null) },
-                            checked = automixMixAlbumTracks,
-                            onCheckedChange = onAutomixMixAlbumTracksChange,
-                        )
-                    }
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.automix_tempo_match_title)) },
