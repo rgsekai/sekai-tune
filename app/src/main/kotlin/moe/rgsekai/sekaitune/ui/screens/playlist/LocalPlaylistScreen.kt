@@ -147,7 +147,6 @@ import moe.rgsekai.sekaitune.innertube.utils.completed
 import moe.rgsekai.sekaitune.models.toMediaMetadata
 import moe.rgsekai.sekaitune.playback.queues.ListQueue
 import moe.rgsekai.sekaitune.playback.queues.LocalMixQueue
-import moe.rgsekai.sekaitune.ui.component.AssignTagsDialog
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
 import moe.rgsekai.sekaitune.ui.component.DraggableScrollbar
 import moe.rgsekai.sekaitune.ui.component.EditPlaylistDialog
@@ -235,15 +234,7 @@ fun LocalPlaylistScreen(
     var locked by rememberPreference(PlaylistEditLockKey, defaultValue = true)
     val swipeToSongEnabled = true
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
-    var showAssignTagsDialog by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
-
-    if (showAssignTagsDialog && playlist != null) {
-        AssignTagsDialog(
-            playlistId = playlist!!.id,
-            onDismiss = { showAssignTagsDialog = false },
-        )
-    }
 
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }

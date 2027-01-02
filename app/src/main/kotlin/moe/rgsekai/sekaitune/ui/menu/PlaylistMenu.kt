@@ -76,7 +76,6 @@ import moe.rgsekai.sekaitune.innertube.YouTube
 import moe.rgsekai.sekaitune.playback.ExoDownloadService
 import moe.rgsekai.sekaitune.playback.queues.ListQueue
 import moe.rgsekai.sekaitune.playback.queues.YouTubeQueue
-import moe.rgsekai.sekaitune.ui.component.AssignTagsDialog
 import moe.rgsekai.sekaitune.LocalResolveUploadedCatalogMatchUseCase
 import moe.rgsekai.sekaitune.playback.CatalogMatchResult
 import moe.rgsekai.sekaitune.ui.component.DefaultDialog
@@ -377,20 +376,6 @@ fun PlaylistMenu(
 
     var showDeletePlaylistDialog by remember {
         mutableStateOf(false)
-    }
-
-    var showAssignTagsDialog by remember {
-        mutableStateOf(false)
-    }
-
-    if (showAssignTagsDialog) {
-        AssignTagsDialog(
-            playlistId = playlist.id,
-            onDismiss = {
-                showAssignTagsDialog = false
-                onDismiss()
-            },
-        )
     }
 
     if (showDeletePlaylistDialog) {
@@ -719,28 +704,6 @@ fun PlaylistMenu(
                             modifier =
                                 Modifier.clickable {
                                     showEditDialog = true
-                                },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
-                    }
-
-                    if (autoPlaylist != true && downloadPlaylist != true) {
-                        HorizontalDivider(
-                            modifier = dividerModifier,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-
-                        ListItem(
-                            headlineContent = { Text(text = stringResource(R.string.manage_tags)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.style),
-                                    contentDescription = null,
-                                )
-                            },
-                            modifier =
-                                Modifier.clickable {
-                                    showAssignTagsDialog = true
                                 },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )

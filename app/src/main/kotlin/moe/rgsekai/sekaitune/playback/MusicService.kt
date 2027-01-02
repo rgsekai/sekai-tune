@@ -190,8 +190,6 @@ import moe.rgsekai.sekaitune.constants.MediaSessionConstants.CommandToggleShuffl
 import moe.rgsekai.sekaitune.constants.MediaSessionConstants.CommandToggleStartRadio
 import moe.rgsekai.sekaitune.constants.ActiveQueueTypeKey
 import moe.rgsekai.sekaitune.constants.PauseListenHistoryKey
-import moe.rgsekai.sekaitune.constants.PermanentShuffleKey
-import moe.rgsekai.sekaitune.constants.PersistentQueueKey
 import moe.rgsekai.sekaitune.constants.PlayAlongsideOtherAppsKey
 import moe.rgsekai.sekaitune.constants.PlayerStreamClient
 import moe.rgsekai.sekaitune.constants.PlayerStreamClientKey
@@ -1736,7 +1734,7 @@ class MusicService :
                             isRestoringPersistentState = false
                         }
                     }
-                } else if (dataStore.get(PersistentQueueKey, true)) {
+                } else {
                     playerInitialized.first { it }
                     val savedQueueTypeName = dataStore.get(ActiveQueueTypeKey, ActiveQueueType.ONLINE.name)
                     val initialQueueType = if (savedQueueTypeName == ActiveQueueType.LOCAL.name) ActiveQueueType.LOCAL else ActiveQueueType.ONLINE
@@ -1801,8 +1799,7 @@ class MusicService :
         scope.launch {
             while (isActive) {
                 delay(if (player.isPlaying) 10.seconds else 30.seconds)
-                val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-                if (shouldSave && player.mediaItemCount > 0) {
+                if (player.mediaItemCount > 0) {
                     saveQueueToDisk()
                 }
             }
@@ -1940,7 +1937,7 @@ class MusicService :
                             if (hydrationGeneration == restoredQueueHydrationGeneration.get()) {
                                 isHydratingRestoredQueue = false
                                 restoredQueueBackfillJob = null
-                                if (isActive && dataStore.get(PersistentQueueKey, true) && player.mediaItemCount > 0) {
+                                if (isActive && player.mediaItemCount > 0) {
                                     saveQueueToDisk()
                                 }
                             }
@@ -4129,10 +4126,6 @@ class MusicService :
         suppressAutoPlayback = false
         currentQueue = queue
         queueTitle = null
-        val permanentShuffle = dataStore.get(PermanentShuffleKey, false)
-        if (!permanentShuffle) {
-            player.shuffleModeEnabled = false
-        }
 
         clearAutomix()
         autoAddedMediaIds.clear()
@@ -7366,10 +7359,7 @@ class MusicService :
 
         if (!isRadioItem) {
             scope.launch {
-                val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-                if (shouldSave) {
-                    saveQueueToDisk()
-                }
+                saveQueueToDisk()
             }
         }
         if (!isRadioItem && !isCrossfading) {
@@ -7567,10 +7557,7 @@ class MusicService :
         updatePreAttachedOverlay()
 
         scope.launch {
-            val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-            if (shouldSave) {
-                saveQueueToDisk()
-            }
+            saveQueueToDisk()
         }
     }
 
@@ -7955,9 +7942,7 @@ class MusicService :
         // Persist queue on play/pause so a force-stop right after pausing still restores the correct position
         if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && player.mediaItemCount > 0) {
             scope.launch(SilentHandler) {
-                if (withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }) {
-                    saveQueueToDisk()
-                }
+                saveQueueToDisk()
             }
         }
     }
@@ -8024,9 +8009,7 @@ class MusicService :
 
         // Save state when shuffle mode changes - must be on Main thread to access player
         scope.launch {
-            if (dataStore.get(PersistentQueueKey, true)) {
-                saveQueueToDisk()
-            }
+            saveQueueToDisk()
         }
         if (!isCrossfading) {
             scheduleCrossfade()
@@ -8070,9 +8053,7 @@ class MusicService :
 
         // Save state when repeat mode changes - must be on Main thread to access player
         scope.launch {
-            if (dataStore.get(PersistentQueueKey, true)) {
-                saveQueueToDisk()
-            }
+            saveQueueToDisk()
         }
         if (!isCrossfading) {
             scheduleCrossfade()
@@ -9961,7 +9942,7 @@ class MusicService :
         } catch (_: Exception) {
         }
         try {
-            if (dataStore.get(PersistentQueueKey, true) && player.mediaItemCount > 0) {
+            if (player.mediaItemCount > 0) {
                 runBlocking {
                     saveQueueToDisk()
                 }
@@ -10051,7 +10032,7 @@ class MusicService :
                 }
             }
 
-            if (dataStore.get(PersistentQueueKey, true) && player.mediaItemCount > 0) {
+            if (player.mediaItemCount > 0) {
                 runBlocking { saveQueueToDisk() }
             }
         } catch (_: Exception) {

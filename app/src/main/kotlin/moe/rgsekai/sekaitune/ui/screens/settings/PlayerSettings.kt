@@ -44,8 +44,6 @@ import moe.rgsekai.sekaitune.LocalPlayerAwareWindowInsets
 import moe.rgsekai.sekaitune.R
 import moe.rgsekai.sekaitune.playback.stream.PersistentVideoClientCache
 import moe.rgsekai.sekaitune.utils.YTPlayerUtils
-import moe.rgsekai.sekaitune.constants.ArtistSeparatorsKey
-import moe.rgsekai.sekaitune.constants.ArtistSignaturesEnabledKey
 import moe.rgsekai.sekaitune.constants.AudioNormalizationKey
 import moe.rgsekai.sekaitune.constants.AudioQuality
 import moe.rgsekai.sekaitune.constants.AudioQualityKey
@@ -63,8 +61,6 @@ import moe.rgsekai.sekaitune.constants.ExternalDownloaderPackageKey
 import moe.rgsekai.sekaitune.constants.FilterAiSongsKey
 import moe.rgsekai.sekaitune.constants.LowDataModeKey
 import moe.rgsekai.sekaitune.constants.MaxQualityNetwork
-import moe.rgsekai.sekaitune.constants.PermanentShuffleKey
-import moe.rgsekai.sekaitune.constants.PersistentQueueKey
 import moe.rgsekai.sekaitune.constants.PlayAlongsideOtherAppsKey
 import moe.rgsekai.sekaitune.constants.PlayMaxQualityOnKey
 import moe.rgsekai.sekaitune.constants.PlayerStreamClient
@@ -73,7 +69,6 @@ import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutDurationSecondsKey
 import moe.rgsekai.sekaitune.constants.SleepTimerFadeOutEnabledKey
 import moe.rgsekai.sekaitune.constants.StopMusicOnTaskClearKey
 import moe.rgsekai.sekaitune.constants.WakelockKey
-import moe.rgsekai.sekaitune.ui.component.ArtistSeparatorsDialog
 import moe.rgsekai.sekaitune.ui.component.CrossfadeSliderPreference
 import moe.rgsekai.sekaitune.ui.component.EnumListPreference
 import moe.rgsekai.sekaitune.ui.component.IconButton
@@ -83,7 +78,6 @@ import moe.rgsekai.sekaitune.ui.component.PreferenceEntry
 import moe.rgsekai.sekaitune.ui.component.PreferenceGroup
 import moe.rgsekai.sekaitune.ui.component.SliderPreference
 import moe.rgsekai.sekaitune.ui.component.SwitchPreference
-import moe.rgsekai.sekaitune.ui.component.TagsManagementDialog
 import moe.rgsekai.sekaitune.ui.component.TextFieldDialog
 import moe.rgsekai.sekaitune.ui.utils.backToMain
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
@@ -107,16 +101,6 @@ fun PlayerSettings(navController: NavController) {
             LowDataModeKey,
             defaultValue = true,
         )
-    val (persistentQueue, onPersistentQueueChange) =
-        rememberPreference(
-            PersistentQueueKey,
-            defaultValue = true,
-        )
-    val (permanentShuffle, onPermanentShuffleChange) =
-        rememberPreference(
-            PermanentShuffleKey,
-            defaultValue = false,
-        )
     val (playAlongsideOtherApps, onPlayAlongsideOtherAppsChange) =
         rememberPreference(
             PlayAlongsideOtherAppsKey,
@@ -126,11 +110,6 @@ fun PlayerSettings(navController: NavController) {
         rememberPreference(
             DontRepeatSongsInSessionKey,
             defaultValue = false,
-        )
-    val (artistSignaturesEnabled, onArtistSignaturesEnabledChange) =
-        rememberPreference(
-            ArtistSignaturesEnabledKey,
-            defaultValue = true,
         )
     val (sleepTimerFadeOutEnabled, onSleepTimerFadeOutEnabledChange) =
         rememberPreference(
@@ -195,11 +174,6 @@ fun PlayerSettings(navController: NavController) {
             defaultValue = 3f,
         )
 
-    val (artistSeparators, onArtistSeparatorsChange) =
-        rememberPreference(
-            ArtistSeparatorsKey,
-            defaultValue = ",;/&",
-        )
     val (externalDownloaderEnabled, onExternalDownloaderEnabledChange) =
         rememberPreference(
             ExternalDownloaderEnabledKey,
@@ -221,26 +195,7 @@ fun PlayerSettings(navController: NavController) {
             FilterAiSongsKey,
             defaultValue = false,
         )
-    var showArtistSeparatorsDialog by remember { mutableStateOf(false) }
-    var showTagsManagementDialog by remember { mutableStateOf(false) }
     var showExternalDownloaderPackageDialog by remember { mutableStateOf(false) }
-
-    if (showArtistSeparatorsDialog) {
-        ArtistSeparatorsDialog(
-            currentSeparators = artistSeparators,
-            onDismiss = { showArtistSeparatorsDialog = false },
-            onSave = { newSeparators ->
-                onArtistSeparatorsChange(newSeparators)
-                showArtistSeparatorsDialog = false
-            },
-        )
-    }
-
-    if (showTagsManagementDialog) {
-        TagsManagementDialog(
-            onDismiss = { showTagsManagementDialog = false },
-        )
-    }
 
     if (showExternalDownloaderPackageDialog) {
         TextFieldDialog(
@@ -481,59 +436,11 @@ fun PlayerSettings(navController: NavController) {
             PreferenceGroup(title = stringResource(R.string.player_section_queue)) {
                 item {
                     SwitchPreference(
-                        title = { Text(stringResource(R.string.persistent_queue)) },
-                        description = stringResource(R.string.persistent_queue_desc),
-                        icon = { Icon(painterResource(R.drawable.queue_music), null) },
-                        checked = persistentQueue,
-                        onCheckedChange = onPersistentQueueChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.permanent_shuffle)) },
-                        description = stringResource(R.string.permanent_shuffle_desc),
-                        icon = { Icon(painterResource(R.drawable.shuffle), null) },
-                        checked = permanentShuffle,
-                        onCheckedChange = onPermanentShuffleChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
                         title = { Text(stringResource(R.string.dont_repeat_songs_in_session_title)) },
                         description = stringResource(R.string.dont_repeat_songs_in_session_desc),
                         icon = { Icon(painterResource(R.drawable.history), null) },
                         checked = dontRepeatSongsInSession,
                         onCheckedChange = onDontRepeatSongsInSessionChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.artist_signatures_title)) },
-                        description = stringResource(R.string.artist_signatures_desc),
-                        icon = { Icon(painterResource(R.drawable.artist), null) },
-                        checked = artistSignaturesEnabled,
-                        onCheckedChange = onArtistSignaturesEnabledChange,
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.artist_separators)) },
-                        description = artistSeparators.map { "\"$it\"" }.joinToString("  "),
-                        icon = { Icon(painterResource(R.drawable.artist), null) },
-                        onClick = { showArtistSeparatorsDialog = true },
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.manage_playlist_tags)) },
-                        description = stringResource(R.string.manage_playlist_tags_desc),
-                        icon = { Icon(painterResource(R.drawable.style), null) },
-                        onClick = { showTagsManagementDialog = true },
                     )
                 }
             }

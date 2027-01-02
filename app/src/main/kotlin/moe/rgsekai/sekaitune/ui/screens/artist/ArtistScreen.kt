@@ -232,7 +232,7 @@ fun ArtistScreen(
     val loadedLibraryAlbums by viewModel.libraryAlbums.collectAsStateWithLifecycle()
     val blockState by viewModel.blockState.collectAsStateWithLifecycle()
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
-    val artistSignaturesEnabled by rememberPreference(key = ArtistSignaturesEnabledKey, defaultValue = true)
+    val artistSignaturesEnabled = true
     val artistSignaturesApiUrl by rememberPreference(key = ArtistSignaturesApiUrlKey, defaultValue = "")
     val effectiveSignatureBaseUrl = remember(artistSignaturesEnabled, artistSignaturesApiUrl) {
         ArtistSignatureRepository.effectiveBaseUrl(artistSignaturesEnabled, artistSignaturesApiUrl)

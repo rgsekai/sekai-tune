@@ -625,28 +625,6 @@ object SettingsSearchRepository {
         )
         add(
             SettingsSearchEntry(
-                id = "sub_persistent_queue",
-                title = "Persistent queue",
-                subtitle = "Preserve and restore playback queue and song position after app restarts",
-                category = playbackCategory,
-                iconRes = R.drawable.playlist_play,
-                route = "settings/player",
-                keywords = listOf("persistent queue", "save queue", "resume queue", "restore playback queue"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
-                id = "sub_permanent_shuffle",
-                title = "Permanent shuffle",
-                subtitle = "Keep shuffle mode always enabled across playlists",
-                category = playbackCategory,
-                iconRes = R.drawable.music_note,
-                route = "settings/player",
-                keywords = listOf("permanent shuffle", "always shuffle", "random order", "shuffle mode"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
                 id = "sub_auto_bluetooth",
                 title = "Auto-play on Bluetooth",
                 subtitle = "Resume playing music when connected to Bluetooth devices or headphones",

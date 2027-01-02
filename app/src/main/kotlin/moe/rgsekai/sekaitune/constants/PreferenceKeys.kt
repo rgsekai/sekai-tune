@@ -305,7 +305,6 @@ enum class PlayerStreamClient {
 
 val PersistentQueueKey = booleanPreferencesKey("persistentQueue")
 val ActiveQueueTypeKey = stringPreferencesKey("activeQueueType")
-val PermanentShuffleKey = booleanPreferencesKey("permanentShuffle")
 val PlayAlongsideOtherAppsKey = booleanPreferencesKey("playAlongsideOtherApps")
 val SleepTimerFadeOutEnabledKey = booleanPreferencesKey("sleepTimerFadeOutEnabled")
 val SleepTimerFadeOutDurationSecondsKey = intPreferencesKey("sleepTimerFadeOutDurationSeconds")
@@ -331,8 +330,6 @@ val ArtistSignaturesEnabledKey = booleanPreferencesKey("artistSignaturesEnabled"
 val ArtistSignaturesApiUrlKey = stringPreferencesKey("artistSignaturesApiUrl")
 val ExternalDownloaderEnabledKey = booleanPreferencesKey("externalDownloaderEnabled")
 val ExternalDownloaderPackageKey = stringPreferencesKey("externalDownloaderPackage")
-val PlaylistTagsFilterKey = stringPreferencesKey("playlistTagsFilter")
-val ShowTagsInLibraryKey = booleanPreferencesKey("showTagsInLibrary")
 
 val EqualizerEnabledKey = booleanPreferencesKey("equalizerEnabled")
 val EqualizerBandLevelsMbKey = stringPreferencesKey("equalizerBandLevelsMb")

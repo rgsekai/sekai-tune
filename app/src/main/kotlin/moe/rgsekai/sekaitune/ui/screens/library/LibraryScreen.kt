@@ -83,9 +83,6 @@ import moe.rgsekai.sekaitune.constants.DisableBlurKey
 import moe.rgsekai.sekaitune.constants.LibraryFilter
 import moe.rgsekai.sekaitune.constants.ShowSpotifyFollowArtistKey
 import moe.rgsekai.sekaitune.constants.ShowSpotifyPlaylistsKey
-import moe.rgsekai.sekaitune.constants.ShowTagsInLibraryKey
-import moe.rgsekai.sekaitune.db.entities.TagEntity
-import moe.rgsekai.sekaitune.ui.component.TagsManagementDialog
 import moe.rgsekai.sekaitune.utils.rememberEnumPreference
 import moe.rgsekai.sekaitune.utils.rememberPreference
 
@@ -93,14 +90,9 @@ import moe.rgsekai.sekaitune.utils.rememberPreference
 fun LibraryScreen(navController: NavController) {
     val defaultFilter by rememberEnumPreference(ChipSortTypeKey, LibraryFilter.LIBRARY)
     val database = LocalDatabase.current
-    val (selectedTagIds, onSelectedTagIdsChange) = rememberPlaylistTagFilterState(database)
-    val allTags by database.allTags().collectAsState(initial = emptyList())
-    val (showTagsInLibrary) = rememberPreference(ShowTagsInLibraryKey, defaultValue = false)
     val (showSpotifyPlaylists) = rememberPreference(ShowSpotifyPlaylistsKey, defaultValue = false)
     val (showSpotifyFollowArtist) = rememberPreference(ShowSpotifyFollowArtistKey, defaultValue = true)
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
-    var showTagsManagementDialog by rememberSaveable { mutableStateOf(false) }
-    val activeSelectedTagIds = if (showTagsInLibrary) selectedTagIds else emptySet()
     val libraryFilters =
         remember {
             listOf(
@@ -111,12 +103,6 @@ fun LibraryScreen(navController: NavController) {
                 LibraryFilter.AI_MIXES,
             )
         }
-
-    if (showTagsManagementDialog) {
-        TagsManagementDialog(
-            onDismiss = { showTagsManagementDialog = false },
-        )
-    }
 
     val pagerState =
         rememberPagerState(
@@ -298,20 +284,8 @@ fun LibraryScreen(navController: NavController) {
                     LibraryFilter.PLAYLISTS -> {
                         LibraryPlaylistsScreen(
                             navController = navController,
-                            filterContent =
-                                if (showTagsInLibrary) {
-                                    {
-                                        PlaylistTagFilterRow(
-                                            tags = allTags,
-                                            selectedTagIds = selectedTagIds,
-                                            onSelectedTagIdsChange = onSelectedTagIdsChange,
-                                            onManageTagsClick = { showTagsManagementDialog = true },
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            selectedTagIds = activeSelectedTagIds,
+                            filterContent = null,
+                            selectedTagIds = emptySet(),
                         )
                     }
 
