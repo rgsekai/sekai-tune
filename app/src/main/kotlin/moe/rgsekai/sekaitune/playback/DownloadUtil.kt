@@ -11,6 +11,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import moe.rgsekai.sekaitune.db.entities.Song
+import moe.rgsekai.sekaitune.utils.dataStore
+import moe.rgsekai.sekaitune.utils.get
 import moe.rgsekai.sekaitune.webdav.WebDavAuth
 import androidx.media3.common.C
 import androidx.media3.database.DatabaseProvider

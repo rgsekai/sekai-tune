@@ -457,7 +457,6 @@ fun SongMenu(
             addToPlaylistText,
             addToSpotifyPlaylistText,
             shareText,
-            saveToDeviceText,
             editText,
             isLocalSong,
             canAddToSpotify,
