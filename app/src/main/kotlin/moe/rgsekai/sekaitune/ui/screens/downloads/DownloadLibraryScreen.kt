@@ -497,46 +497,6 @@ private fun DownloadBentoManagementCard(
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val storageOptions =
-                    listOf(
-                        DownloadStorageType.IN_APP to stringResource(R.string.in_app_downloads),
-                        DownloadStorageType.DEVICE to stringResource(R.string.save_to_device_downloads),
-                    )
-                storageOptions.forEach { (type, label) ->
-                    val selected = selectedStorage == type
-                    Surface(
-                        onClick = {
-                            if (!selected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onStorageSelected(type)
-                            }
-                        },
-                        shape = CircleShape,
-                        color = if (selected) darkInk else darkInk.copy(alpha = 0.08f),
-                        contentColor = if (selected) Color.White else darkInk,
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .height(38.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier =
                     Modifier
                         .fillMaxWidth()

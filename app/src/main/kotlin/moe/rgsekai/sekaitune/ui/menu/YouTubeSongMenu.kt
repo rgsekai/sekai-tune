@@ -779,33 +779,6 @@ fun YouTubeSongMenu(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
                     }
-                    HorizontalDivider(
-                        modifier = dividerModifier,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.action_save_to_device)) },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.download),
-                                contentDescription = null
-                            )
-                        },
-                        modifier = Modifier.clickable {
-                            onDismiss()
-                            android.widget.Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), android.widget.Toast.LENGTH_SHORT).show()
-
-                            val artistName = song.artists.joinToString(", ") { it.name }.ifEmpty { context.applicationContext.getString(R.string.download_unknown_artist) }
-                            val workRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
-                                songId = song.id,
-                                title = song.title,
-                                artist = artistName,
-                            )
-                            androidx.work.WorkManager.getInstance(context).enqueue(workRequest)
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    )
                 }
             }
         }

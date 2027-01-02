@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.rgsekai.sekaitune.R
-import moe.rgsekai.sekaitune.downloads.DeviceDownloadRepository
 import moe.rgsekai.sekaitune.downloads.DownloadEntryUiModel
 import moe.rgsekai.sekaitune.downloads.DownloadLibraryUiModel
 import moe.rgsekai.sekaitune.downloads.DownloadMediaType
@@ -125,7 +124,6 @@ class DownloadLibraryViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val manageDownloads: ManageDownloadsUseCase,
-        private val deviceDownloadRepository: DeviceDownloadRepository,
     ) : ViewModel() {
         private val initialTab =
             if (savedStateHandle.get<String>("tab") == PROGRESS_TAB_ARGUMENT) {
@@ -134,12 +132,7 @@ class DownloadLibraryViewModel
                 DownloadLibraryTab.DOWNLOADED
             }
 
-        private val initialStorage =
-            if (savedStateHandle.get<String>("storage") == DEVICE_STORAGE_ARGUMENT) {
-                DownloadStorageType.DEVICE
-            } else {
-                DownloadStorageType.IN_APP
-            }
+        private val initialStorage = DownloadStorageType.IN_APP
 
         private val selectedStorage = MutableStateFlow(initialStorage)
         private val selectedTab = MutableStateFlow(initialTab)
@@ -162,48 +155,14 @@ class DownloadLibraryViewModel
                     initialValue = DownloadLibraryResult.Data(DownloadLibraryUiModel(emptyList(), emptyList())),
                 )
 
-        private val deviceLibraryState =
-            combine(
-                deviceDownloadRepository.observeDownloaded(),
-                deviceDownloadRepository.observeInProgress(),
-            ) { downloaded, inProgress ->
-                val downloadedSections =
-                    if (downloaded.isNotEmpty()) {
-                        listOf(DownloadSectionUiModel(DownloadMediaType.SONG, downloaded))
-                    } else {
-                        emptyList()
-                    }
-                val inProgressSections =
-                    if (inProgress.isNotEmpty()) {
-                        listOf(DownloadSectionUiModel(DownloadMediaType.SONG, inProgress))
-                    } else {
-                        emptyList()
-                    }
-                DownloadLibraryUiModel(
-                    downloadedSections = downloadedSections,
-                    progressSections = inProgressSections,
-                )
-            }.map<DownloadLibraryUiModel, DownloadLibraryResult> { DownloadLibraryResult.Data(it) }
-                .catch { emit(DownloadLibraryResult.Failure) }
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5_000L),
-                    initialValue = DownloadLibraryResult.Data(DownloadLibraryUiModel(emptyList(), emptyList())),
-                )
-
         val screenState: StateFlow<DownloadLibraryScreenState> =
             combine(
                 selectedStorage,
                 selectedTab,
                 query,
                 combine(isSearchActive, pendingRemoval) { active, removal -> active to removal },
-                combine(inAppLibraryState, deviceLibraryState) { inApp, device -> inApp to device },
-            ) { storage, tab, currentQuery, (searchActive, removalConfirmation), (inAppResult, deviceResult) ->
-                val result =
-                    when (storage) {
-                        DownloadStorageType.IN_APP -> inAppResult
-                        DownloadStorageType.DEVICE -> deviceResult
-                    }
+                inAppLibraryState,
+            ) { storage, tab, currentQuery, (searchActive, removalConfirmation), result ->
                 when (result) {
                     is DownloadLibraryResult.Data -> {
                         if (result.library.isEmpty) {
@@ -321,65 +280,34 @@ class DownloadLibraryViewModel
 
         fun pause(entry: DownloadEntryUiModel) =
             runAction(entry.id) {
-                if (selectedStorage.value == DownloadStorageType.IN_APP) {
-                    manageDownloads.pause(entry.songIds)
-                } else {
-                    deviceDownloadRepository.pause(entry)
-                }
+                manageDownloads.pause(entry.songIds)
             }
 
         fun resume(entry: DownloadEntryUiModel) =
             runAction(entry.id) {
-                if (selectedStorage.value == DownloadStorageType.IN_APP) {
-                    manageDownloads.resume(entry.songIds)
-                } else {
-                    deviceDownloadRepository.resume(entry)
-                }
+                manageDownloads.resume(entry.songIds)
             }
 
         fun remove(entry: DownloadEntryUiModel) =
             runAction(entry.id) {
-                if (selectedStorage.value == DownloadStorageType.IN_APP) {
-                    manageDownloads.remove(entry.songIds)
-                } else {
-                    deviceDownloadRepository.delete(entry)
-                }
+                manageDownloads.remove(entry.songIds)
             }
 
         fun pause(section: DownloadSectionUiModel) =
             runAction("section:${section.mediaType}") {
-                if (selectedStorage.value == DownloadStorageType.IN_APP) {
-                    manageDownloads.pause(section.songIds)
-                } else {
-                    deviceDownloadRepository.pauseAll(section.entries)
-                }
+                manageDownloads.pause(section.songIds)
             }
 
         fun resume(section: DownloadSectionUiModel) =
             runAction("section:${section.mediaType}") {
-                if (selectedStorage.value == DownloadStorageType.IN_APP) {
-                    manageDownloads.resume(section.songIds)
-                } else {
-                    deviceDownloadRepository.resumeAll(section.entries)
-                }
+                manageDownloads.resume(section.songIds)
             }
 
-        fun retryFailed(section: DownloadSectionUiModel) =
-            runAction("retry_failed:${section.mediaType}") {
-                if (selectedStorage.value == DownloadStorageType.DEVICE) {
-                    deviceDownloadRepository.retryFailed(section.entries)
-                }
-            }
+        fun retryFailed(section: DownloadSectionUiModel) = Unit
 
         fun remove(section: DownloadSectionUiModel) =
             runAction("section:${section.mediaType}") {
-                if (selectedStorage.value == DownloadStorageType.IN_APP) {
-                    manageDownloads.remove(section.songIds)
-                } else {
-                    section.entries.forEach { entry ->
-                        deviceDownloadRepository.delete(entry)
-                    }
-                }
+                manageDownloads.remove(section.songIds)
             }
 
         fun requestRemove(entry: DownloadEntryUiModel) {

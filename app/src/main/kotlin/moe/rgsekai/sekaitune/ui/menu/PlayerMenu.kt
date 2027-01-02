@@ -691,61 +691,6 @@ fun PlayerMenu(
             item {
                 MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
                     Column {
-                        ListItem(
-                            headlineContent = { Text(text = stringResource(R.string.save_to_device_downloads)) },
-                            leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.download),
-                                    contentDescription = null,
-                                )
-                            },
-                            modifier =
-                                Modifier.clickable {
-                                    onDismiss()
-                                    val songTitle = mediaMetadata.title
-                                    val safeArtistName = mediaMetadata.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
-                                    if (mediaMetadata.isUploaded) {
-                                        coroutineScope.launch {
-                                            val dbSong = withContext(Dispatchers.IO) { database.song(mediaMetadata.id).firstOrNull() }
-                                            val songEntity = dbSong?.song ?: mediaMetadata.toSongEntity()
-                                            val artistEntities = dbSong?.artists ?: mediaMetadata.artists.map { ArtistEntity(id = it.id ?: "", name = it.name) }
-                                            when (val result = resolveUploadedCatalogMatchUseCase(songEntity, artistEntities)) {
-                                                is CatalogMatchResult.Success -> {
-                                                    if (!result.isHighConfidence) {
-                                                        android.widget.Toast.makeText(context, context.getString(R.string.saving_matched_version), android.widget.Toast.LENGTH_SHORT).show()
-                                                    }
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.download_exporting_music_folder), android.widget.Toast.LENGTH_SHORT).show()
-                                                    val workRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
-                                                        songId = result.catalogId,
-                                                        title = songTitle,
-                                                        artist = safeArtistName,
-                                                    )
-                                                    androidx.work.WorkManager.getInstance(context).enqueue(workRequest)
-                                                }
-                                                is CatalogMatchResult.NoMatch -> {
-                                                    android.widget.Toast.makeText(context, context.getString(R.string.export_failed_no_catalog_match), android.widget.Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        android.widget.Toast.makeText(context, context.getString(R.string.download_exporting_music_folder), android.widget.Toast.LENGTH_SHORT).show()
-                                        val songId = mediaMetadata.id
-                                        val workRequest = moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest(
-                                            songId = songId,
-                                            title = songTitle,
-                                            artist = safeArtistName,
-                                        )
-                                        androidx.work.WorkManager.getInstance(context).enqueue(workRequest)
-                                    }
-                                },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 56.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-
                         when (download?.state) {
                             Download.STATE_COMPLETED -> {
                                 ListItem(

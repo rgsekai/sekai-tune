@@ -113,7 +113,6 @@ import moe.rgsekai.sekaitune.utils.parseSpeedDialPins
 import moe.rgsekai.sekaitune.utils.rememberPreference
 import moe.rgsekai.sekaitune.utils.serializeSpeedDialPins
 import moe.rgsekai.sekaitune.utils.shareLocalAudio
-import moe.rgsekai.sekaitune.download.createSaveToDeviceWorkRequest
 import moe.rgsekai.sekaitune.LocalResolveUploadedCatalogMatchUseCase
 import moe.rgsekai.sekaitune.playback.CatalogMatchResult
 import moe.rgsekai.sekaitune.utils.toggleSpeedDialPin
@@ -451,7 +450,6 @@ fun SongMenu(
     val addToPlaylistText = stringResource(R.string.add_to_playlist)
     val addToSpotifyPlaylistText = stringResource(R.string.spotify_add_to_playlist)
     val shareText = stringResource(R.string.share)
-    val saveToDeviceText = stringResource(R.string.save_to_device_downloads)
     val editText = stringResource(R.string.edit)
 
     val primaryActions =
@@ -621,60 +619,6 @@ fun SongMenu(
                         },
                     ),
                 )
-                if (!isLocalSong) {
-                    add(
-                        NewAction(
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.download),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            text = saveToDeviceText,
-                            onClick = {
-                                onDismiss()
-                                val songTitle = song.song.title
-                                val safeArtistName = song.artists.joinToString(", ") { it.name }.ifEmpty { "Unknown Artist" }
-                                if (song.song.isUploaded) {
-                                    downloadUtil.applicationScope.launch {
-                                        when (val result = resolveUploadedCatalogMatchUseCase(song.song, song.artists)) {
-                                            is CatalogMatchResult.Success -> {
-                                                withContext(Dispatchers.Main) {
-                                                    if (!result.isHighConfidence) {
-                                                        Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.saving_matched_version), Toast.LENGTH_SHORT).show()
-                                                    }
-                                                    Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), Toast.LENGTH_SHORT).show()
-                                                }
-                                                val workRequest = createSaveToDeviceWorkRequest(
-                                                    songId = result.catalogId,
-                                                    title = songTitle,
-                                                    artist = safeArtistName,
-                                                )
-                                                WorkManager.getInstance(context.applicationContext).enqueue(workRequest)
-                                            }
-                                            is CatalogMatchResult.NoMatch -> {
-                                                withContext(Dispatchers.Main) {
-                                                    Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.export_failed_no_catalog_match), Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    Toast.makeText(context.applicationContext, context.applicationContext.getString(R.string.download_exporting_music_folder), Toast.LENGTH_SHORT).show()
-                                    val songId = song.id
-                                    val workRequest = createSaveToDeviceWorkRequest(
-                                        songId = songId,
-                                        title = songTitle,
-                                        artist = safeArtistName,
-                                    )
-                                    WorkManager.getInstance(context.applicationContext).enqueue(workRequest)
-                                }
-                            },
-                        ),
-                    )
-                }
                 add(
                     NewAction(
                         icon = {
