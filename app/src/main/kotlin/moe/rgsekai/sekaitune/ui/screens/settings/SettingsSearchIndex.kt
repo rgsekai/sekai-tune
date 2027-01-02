@@ -446,23 +446,12 @@ object SettingsSearchRepository {
         add(
             SettingsSearchEntry(
                 id = "sub_dark_theme",
-                title = "Dark theme",
-                subtitle = "Switch between Light, Dark, or Follow system",
+                title = "Theme",
+                subtitle = "Switch between Light, Dark, or AMOLED",
                 category = appearanceCategory,
                 iconRes = R.drawable.dark_mode,
                 route = "settings/appearance",
-                keywords = listOf("dark", "light", "theme", "system", "appearance"),
-            ),
-        )
-        add(
-            SettingsSearchEntry(
-                id = "sub_pure_black",
-                title = "Pure black",
-                subtitle = "Use pure AMOLED black background in dark theme",
-                category = appearanceCategory,
-                iconRes = R.drawable.contrast,
-                route = "settings/appearance",
-                keywords = listOf("pure black", "amoled", "oled", "dark"),
+                keywords = listOf("dark", "light", "amoled", "pure black", "oled", "theme", "appearance"),
             ),
         )
         add(

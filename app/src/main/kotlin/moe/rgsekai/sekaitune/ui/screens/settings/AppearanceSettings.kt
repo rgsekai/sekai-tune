@@ -294,27 +294,38 @@ fun AppearanceSettings(navController: NavController) {
         ) {
             PreferenceGroup(title = stringResource(R.string.theme)) {
                 item {
+                    val selectedTheme = when {
+                        !useDarkTheme -> ThemeModeOption.LIGHT
+                        pureBlack -> ThemeModeOption.AMOLED
+                        else -> ThemeModeOption.DARK
+                    }
                     EnumListPreference(
-                        title = { Text(stringResource(R.string.dark_theme)) },
+                        title = { Text(stringResource(R.string.theme)) },
                         icon = { Icon(painterResource(R.drawable.dark_mode), null) },
-                        selectedValue = darkMode,
-                        onValueSelected = onDarkModeChange,
-                        valueText = {
-                            when (it) {
-                                DarkMode.ON -> stringResource(R.string.dark_theme_on)
-                                DarkMode.OFF -> stringResource(R.string.dark_theme_off)
-                                DarkMode.AUTO -> stringResource(R.string.dark_theme_follow_system)
+                        selectedValue = selectedTheme,
+                        onValueSelected = { mode ->
+                            when (mode) {
+                                ThemeModeOption.LIGHT -> {
+                                    onDarkModeChange(DarkMode.OFF)
+                                    onPureBlackChange(false)
+                                }
+                                ThemeModeOption.DARK -> {
+                                    onDarkModeChange(DarkMode.ON)
+                                    onPureBlackChange(false)
+                                }
+                                ThemeModeOption.AMOLED -> {
+                                    onDarkModeChange(DarkMode.ON)
+                                    onPureBlackChange(true)
+                                }
                             }
                         },
-                    )
-                }
-
-                item(visible = useDarkTheme) {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.pure_black)) },
-                        icon = { Icon(painterResource(R.drawable.contrast), null) },
-                        checked = pureBlack,
-                        onCheckedChange = onPureBlackChange,
+                        valueText = {
+                            when (it) {
+                                ThemeModeOption.LIGHT -> stringResource(R.string.theme_light)
+                                ThemeModeOption.DARK -> stringResource(R.string.theme_dark)
+                                ThemeModeOption.AMOLED -> stringResource(R.string.theme_amoled)
+                            }
+                        },
                     )
                 }
 
@@ -553,6 +564,12 @@ fun AppearanceSettings(navController: NavController) {
     }
 }
 
+
+private enum class ThemeModeOption {
+    LIGHT,
+    DARK,
+    AMOLED,
+}
 
 enum class DarkMode {
     ON,
