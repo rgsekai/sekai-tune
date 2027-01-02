@@ -50,7 +50,6 @@ import moe.rgsekai.sekaitune.constants.AudioNormalizationKey
 import moe.rgsekai.sekaitune.constants.AudioQuality
 import moe.rgsekai.sekaitune.constants.AudioQualityKey
 import moe.rgsekai.sekaitune.constants.AutoDownloadOnLikeKey
-import moe.rgsekai.sekaitune.constants.AutoSkipNextOnErrorKey
 import moe.rgsekai.sekaitune.constants.AutoStartOnBluetoothKey
 import moe.rgsekai.sekaitune.constants.AutomixArtTransitionKey
 import moe.rgsekai.sekaitune.constants.AutomixEnabledKey
@@ -62,8 +61,6 @@ import moe.rgsekai.sekaitune.constants.DontRepeatSongsInSessionKey
 import moe.rgsekai.sekaitune.constants.ExternalDownloaderEnabledKey
 import moe.rgsekai.sekaitune.constants.ExternalDownloaderPackageKey
 import moe.rgsekai.sekaitune.constants.FilterAiSongsKey
-import moe.rgsekai.sekaitune.constants.HISTORY_DURATION_DEFAULT
-import moe.rgsekai.sekaitune.constants.HistoryDuration
 import moe.rgsekai.sekaitune.constants.LowDataModeKey
 import moe.rgsekai.sekaitune.constants.MaxQualityNetwork
 import moe.rgsekai.sekaitune.constants.PermanentShuffleKey
@@ -176,11 +173,6 @@ fun PlayerSettings(navController: NavController) {
             AutoDownloadOnLikeKey,
             defaultValue = false,
         )
-    val (autoSkipNextOnError, onAutoSkipNextOnErrorChange) =
-        rememberPreference(
-            AutoSkipNextOnErrorKey,
-            defaultValue = false,
-        )
     val (autoStartOnBluetooth, onAutoStartOnBluetoothChange) =
         rememberPreference(
             AutoStartOnBluetoothKey,
@@ -190,11 +182,6 @@ fun PlayerSettings(navController: NavController) {
         rememberPreference(
             StopMusicOnTaskClearKey,
             defaultValue = false,
-        )
-    val (historyDuration, onHistoryDurationChange) =
-        rememberPreference(
-            HistoryDuration,
-            defaultValue = HISTORY_DURATION_DEFAULT,
         )
 
     val (crossfadeEnabled, onCrossfadeEnabledChange) =
@@ -477,25 +464,6 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.bluetooth), null) },
                         checked = autoStartOnBluetooth,
                         onCheckedChange = onAutoStartOnBluetoothChange,
-                    )
-                }
-
-                item {
-                    SliderPreference(
-                        title = { Text(stringResource(R.string.history_duration)) },
-                        icon = { Icon(painterResource(R.drawable.history), null) },
-                        value = historyDuration,
-                        onValueChange = onHistoryDurationChange,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.auto_skip_next_on_error)) },
-                        description = stringResource(R.string.auto_skip_next_on_error_desc),
-                        icon = { Icon(painterResource(R.drawable.skip_next), null) },
-                        checked = autoSkipNextOnError,
-                        onCheckedChange = onAutoSkipNextOnErrorChange,
                     )
                 }
 

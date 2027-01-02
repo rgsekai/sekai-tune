@@ -8218,8 +8218,8 @@ class MusicService :
                         player.seekTo(mediaItemIndex, resumePosition)
                         player.prepare()
                     } else {
-                        // Retry budget for this item is spent; fall back to configured behavior.
-                        if (dataStore.get(AutoSkipNextOnErrorKey, false)) skipOnError() else stopOnError()
+                        // Retry budget for this item is spent; fall back to skipping to next song.
+                        skipOnError()
                     }
                 }
             }
@@ -8316,11 +8316,7 @@ class MusicService :
             }
         }
 
-        if (dataStore.get(AutoSkipNextOnErrorKey, false)) {
-            skipOnError()
-        } else {
-            stopOnError()
-        }
+        skipOnError()
     }
 
     private fun isBenignCancellation(error: PlaybackException): Boolean {
