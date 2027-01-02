@@ -15,8 +15,6 @@ import kotlin.math.roundToInt
  */
 enum class AutomixStyle {
     STANDARD_FADE,
-    BASS_SWAP,
-    GAPLESS
 }
 
 /**
@@ -53,7 +51,7 @@ object AutomixPlanner {
         configuredFadeDurationMs: Long,
         incomingDurationMs: Long = 0L,
         isAutomixEnabled: Boolean = false,
-        requestedStyle: AutomixStyle = AutomixStyle.BASS_SWAP,
+        requestedStyle: AutomixStyle = AutomixStyle.STANDARD_FADE,
         cueInOffsetMs: Long = 0L,
         outroOffsetMs: Long = 0L,
         outgoingAnalysis: TrackMixAnalysis? = null,
@@ -82,20 +80,6 @@ object AutomixPlanner {
         val resolvedIntro = max(cueInOffsetMs, incomingAnalysis?.introCueMs ?: 0L)
         val maxCueLimit = if (incomingAnalysis?.headGrid != null) 6_000L else DEFAULT_CUE_IN_MAX_MS
         var effectiveCueIn = resolvedIntro.coerceIn(0L, maxCueLimit)
-
-        if (requestedStyle == AutomixStyle.GAPLESS) {
-            return AutomixPlan(
-                transitionStartMs = rawMixAnchorMs,
-                transitionEndMs = rawMixAnchorMs,
-                fadeDurationMs = 0L,
-                cueInMs = effectiveCueIn,
-                incomingPlaybackRate = 1.0f,
-                style = AutomixStyle.GAPLESS,
-                bassSwap = false,
-                bassSwapFraction = 0.5f,
-                reason = "automix-gapless"
-            )
-        }
 
         val baseFadeMs = configuredFadeDurationMs
             .coerceIn(500L, MAX_AUTOMIX_FADE_DURATION_MS)
@@ -142,7 +126,7 @@ object AutomixPlanner {
         }
 
         val transitionStartMs = max(0L, transitionEndMs - effectiveFadeMs)
-        val useBassSwap = requestedStyle == AutomixStyle.BASS_SWAP
+        val useBassSwap = false
 
         return AutomixPlan(
             transitionStartMs = transitionStartMs,

@@ -179,11 +179,6 @@ fun PlayerSettings(navController: NavController) {
             AutomixEnabledKey,
             defaultValue = false,
         )
-    val (automixStyle, onAutomixStyleChange) =
-        rememberEnumPreference(
-            AutomixStyleKey,
-            defaultValue = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP,
-        )
     val (automixMixAlbumTracks, onAutomixMixAlbumTracksChange) =
         rememberPreference(
             AutomixMixAlbumTracksKey,
@@ -467,22 +462,6 @@ fun PlayerSettings(navController: NavController) {
                 }
 
                 if (automixEnabled && crossfadeEnabled) {
-                    item {
-                        EnumListPreference(
-                            title = { Text(stringResource(R.string.automix_style_title)) },
-                            icon = { Icon(painterResource(R.drawable.tune), null) },
-                            selectedValue = automixStyle,
-                            onValueSelected = onAutomixStyleChange,
-                            valueText = {
-                                when (it) {
-                                    moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP -> stringResource(R.string.automix_style_bass_swap)
-                                    moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE -> stringResource(R.string.automix_style_smooth)
-                                    moe.rgsekai.sekaitune.playback.smart.AutomixStyle.GAPLESS -> stringResource(R.string.crossfade_gapless_title)
-                                }
-                            },
-                            isEnabled = true,
-                        )
-                    }
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.automix_mix_album_tracks_title)) },

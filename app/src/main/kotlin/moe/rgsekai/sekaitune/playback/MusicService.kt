@@ -632,7 +632,7 @@ class MusicService :
     private var crossfadeDurationMs = 0L
     private var crossfadeGapless = false
     private var automixEnabled = false
-    private var automixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP
+    private var automixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE
     private var automixMixAlbumTracks = false
     private var automixTempoMatch = true
     @Volatile
@@ -676,7 +676,7 @@ class MusicService :
         val durationSeconds: Float,
         val gapless: Boolean,
         val automix: Boolean,
-        val style: moe.rgsekai.sekaitune.playback.smart.AutomixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP,
+        val style: moe.rgsekai.sekaitune.playback.smart.AutomixStyle = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE,
         val mixAlbumTracks: Boolean = false,
         val tempoMatch: Boolean = true,
     )
@@ -1669,11 +1669,7 @@ class MusicService :
             val durationSeconds = prefs[CrossfadeDurationKey] ?: 3f
             val gapless = prefs[CrossfadeGaplessKey] ?: false
             val automix = prefs[AutomixEnabledKey] ?: false
-            val styleStr = prefs[AutomixStyleKey]
-            val style = runCatching {
-                if (styleStr != null) moe.rgsekai.sekaitune.playback.smart.AutomixStyle.valueOf(styleStr)
-                else moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP
-            }.getOrDefault(moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP)
+            val style = moe.rgsekai.sekaitune.playback.smart.AutomixStyle.STANDARD_FADE
             val mixAlbumTracks = prefs[AutomixMixAlbumTracksKey] ?: false
             val tempoMatch = prefs[AutomixTempoMatchKey] ?: true
             CrossfadeConfig(
@@ -2374,12 +2370,6 @@ class MusicService :
             )
         } else null
 
-        if (plan?.style == moe.rgsekai.sekaitune.playback.smart.AutomixStyle.GAPLESS) {
-            localPlayer.pauseAtEndOfMediaItems = false
-            releaseSecondaryCrossfadePlayer()
-            return
-        }
-
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         val currentIndex = player.currentMediaItemIndex
         var activePlan = plan
@@ -2660,13 +2650,6 @@ class MusicService :
                     incomingPlayer.playWhenReady = crossfadePlaybackRequested
                     if (crossfadePlaybackRequested) {
                         incomingPlayer.play()
-                    }
-
-                    if (isAutomixSupported() && automixStyle == moe.rgsekai.sekaitune.playback.smart.AutomixStyle.BASS_SWAP) {
-                        automixBassSwapController?.release()
-                        automixBassSwapController = moe.rgsekai.sekaitune.playback.smart.BassSwapController().apply {
-                            attach(localPlayer.audioSessionId, incomingPlayer.audioSessionId)
-                        }
                     }
 
                     val automixActive = isAutomixSupported()

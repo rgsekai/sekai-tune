@@ -42,8 +42,8 @@ class AutomixPlannerTest {
         assertEquals(200_000L - AutomixPlanner.GUARD_END_MS, plan.transitionEndMs)
         assertEquals(6_000L, plan.fadeDurationMs)
         assertEquals(plan.transitionEndMs - 6_000L, plan.transitionStartMs)
-        assertEquals(AutomixStyle.BASS_SWAP, plan.style)
-        assertTrue(plan.bassSwap)
+        assertEquals(AutomixStyle.STANDARD_FADE, plan.style)
+        assertFalse(plan.bassSwap)
         assertEquals(0.5f, plan.bassSwapFraction, 0.001f)
     }
 
@@ -109,17 +109,6 @@ class AutomixPlannerTest {
         assertEquals(AutomixStyle.STANDARD_FADE, smoothPlan.style)
         assertFalse(smoothPlan.bassSwap)
         assertEquals(6_000L, smoothPlan.fadeDurationMs)
-
-        val gaplessPlan = AutomixPlanner.planTransition(
-            outgoingDurationMs = 200_000L,
-            configuredFadeDurationMs = 6_000L,
-            isAutomixEnabled = true,
-            requestedStyle = AutomixStyle.GAPLESS
-        )
-        assertEquals(AutomixStyle.GAPLESS, gaplessPlan.style)
-        assertFalse(gaplessPlan.bassSwap)
-        assertEquals(0L, gaplessPlan.fadeDurationMs)
-        assertEquals(gaplessPlan.transitionEndMs, gaplessPlan.transitionStartMs)
     }
 
     @Test
