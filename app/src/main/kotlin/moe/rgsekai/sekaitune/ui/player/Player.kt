@@ -10,16 +10,20 @@
 package moe.rgsekai.sekaitune.ui.player
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.media.audiofx.AudioEffect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import moe.rgsekai.sekaitune.ui.component.backdrop.backdrops.LayerBackdrop
 import moe.rgsekai.sekaitune.ui.component.LocalAppBackdrop
 import moe.rgsekai.sekaitune.ui.component.PillSlider
@@ -216,6 +220,7 @@ import moe.rgsekai.sekaitune.ui.component.BottomSheetState
 import moe.rgsekai.sekaitune.ui.component.LocalBottomSheetPageState
 import moe.rgsekai.sekaitune.ui.component.LocalMenuState
 import moe.rgsekai.sekaitune.ui.component.rememberBottomSheetState
+import moe.rgsekai.sekaitune.ui.menu.EqualizerDialog
 import moe.rgsekai.sekaitune.ui.menu.PlayerMenu
 import moe.rgsekai.sekaitune.ui.screens.settings.DarkMode
 import moe.rgsekai.sekaitune.ui.theme.PlayerColorExtractor
@@ -762,6 +767,32 @@ fun BottomSheetPlayer(
 
     var isLyricsScreenVisible by rememberSaveable {
         mutableStateOf(false)
+    }
+    var showEqualizerDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+    val systemEqualizerLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) {}
+    if (showEqualizerDialog) {
+        EqualizerDialog(
+            onDismiss = { showEqualizerDialog = false },
+            openSystemEqualizer = {
+                val intent =
+                    Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+                        putExtra(
+                            AudioEffect.EXTRA_AUDIO_SESSION,
+                            playerConnection.localPlayer.audioSessionId,
+                        )
+                        putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                        putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                    }
+                if (intent.resolveActivity(context.packageManager) != null) {
+                    systemEqualizerLauncher.launch(intent)
+                }
+            },
+        )
     }
     var isFullScreenVideo by rememberPreference(VideoModeFullScreenKey, defaultValue = false)
     val isInPip = moe.rgsekai.sekaitune.ui.player.video.LocalInPipMode.current
@@ -1627,8 +1658,7 @@ fun BottomSheetPlayer(
                                         navController.navigate("settings")
                                     },
                                     onOpenEqualizer = {
-                                        state.collapseSoft()
-                                        navController.navigate("equalizer")
+                                        showEqualizerDialog = true
                                     },
                                     onArtistClick = {
                                         val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
@@ -1703,8 +1733,7 @@ fun BottomSheetPlayer(
                                         navController.navigate("settings")
                                     },
                                     onOpenEqualizer = {
-                                        state.collapseSoft()
-                                        navController.navigate("equalizer")
+                                        showEqualizerDialog = true
                                     },
                                     onArtistClick = {
                                         val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
@@ -1782,8 +1811,7 @@ fun BottomSheetPlayer(
                                     onToggleLyrics = { if (!isRadio) isLyricsScreenVisible = true },
                                     onOpenQueue = { queueSheetState.expandSoft() },
                                     onOpenEqualizer = {
-                                        state.collapseSoft()
-                                        navController.navigate("equalizer")
+                                        showEqualizerDialog = true
                                     },
                                     onArtistClick = {
                                         val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
@@ -1861,8 +1889,7 @@ fun BottomSheetPlayer(
                                     onToggleLyrics = { if (!isRadio) isLyricsScreenVisible = true },
                                     onOpenQueue = { queueSheetState.expandSoft() },
                                     onOpenEqualizer = {
-                                        state.collapseSoft()
-                                        navController.navigate("equalizer")
+                                        showEqualizerDialog = true
                                     },
                                     onArtistClick = {
                                         val artistId = activeMeta?.artists?.firstOrNull()?.id?.takeIf { it.isNotBlank() }
