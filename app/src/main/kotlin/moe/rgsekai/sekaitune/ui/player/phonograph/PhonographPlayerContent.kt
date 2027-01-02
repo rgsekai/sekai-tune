@@ -11,6 +11,8 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +20,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -521,13 +524,11 @@ fun PhonographPlayerContent(
                 }
             }
 
-            // 4. Large Vintage Brass Chronometer / Speedometer Progress Gauge (interactive drag-to-seek + haptics)
+            // 4. Large Vintage Brass Chronometer / Speedometer Progress Gauge (interactive drag-to-seek + haptics + 2s reverse rewind)
             PhonographProgressDial(
                 progressFraction = progressFraction,
                 progressMs = data.progressMs,
                 durationMs = data.durationMs,
-                activeLevel = activeLevel,
-                pulsePhase = tubePulse,
                 onSeekFraction = { frac ->
                     if (data.durationMs > 0L) {
                         onSliderValueChange((frac * data.durationMs).toLong())
@@ -692,16 +693,44 @@ private fun PhonographProgressDial(
     progressFraction: Float,
     progressMs: Long,
     durationMs: Long,
-    activeLevel: Float,
-    pulsePhase: Float,
     onSeekFraction: (Float) -> Unit,
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     var lastTickStep by remember { mutableIntStateOf(-1) }
-    val clamped = progressFraction.coerceIn(0f, 1f)
+    var isUserDragging by remember { mutableStateOf(false) }
+    var isRewinding by remember { mutableStateOf(false) }
+    val targetClamped = progressFraction.coerceIn(0f, 1f)
+    val dialAnim = remember { Animatable(targetClamped) }
     val remainingMs = (durationMs - progressMs).coerceAtLeast(0L)
+
+    // When a song ends/restarts from near the end back to start, sweep needle in reverse to 0 over 2 seconds
+    LaunchedEffect(targetClamped, isUserDragging) {
+        if (isUserDragging) {
+            isRewinding = false
+            dialAnim.snapTo(targetClamped)
+            return@LaunchedEffect
+        }
+        val current = dialAnim.value
+        if (!isRewinding && current - targetClamped > 0.25f && targetClamped < 0.08f) {
+            isRewinding = true
+            dialAnim.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
+            )
+            isRewinding = false
+            // Smoothly catch up to the new song's current position after rewind completes
+            dialAnim.animateTo(
+                targetValue = progressFraction.coerceIn(0f, 1f),
+                animationSpec = tween(durationMillis = 320),
+            )
+        } else if (!isRewinding) {
+            dialAnim.snapTo(targetClamped)
+        }
+    }
+
+    val displayedProgress = dialAnim.value.coerceIn(0f, 1f)
 
     fun angleToFraction(touch: Offset, width: Float, height: Float): Float {
         val center = Offset(width / 2f, height * 0.54f)
@@ -736,7 +765,8 @@ private fun PhonographProgressDial(
                 .pointerInput(durationMs) {
                     detectDragGestures(
                         onDragStart = {
-                            lastTickStep = (clamped * 20f).toInt()
+                            isUserDragging = true
+                            lastTickStep = (displayedProgress * 20f).toInt()
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         },
                         onDrag = { change, _ ->
@@ -750,10 +780,12 @@ private fun PhonographProgressDial(
                             onSeekFraction(frac)
                         },
                         onDragEnd = {
+                            isUserDragging = false
                             lastTickStep = -1
                             onSeekFinished()
                         },
                         onDragCancel = {
+                            isUserDragging = false
                             lastTickStep = -1
                             onSeekFinished()
                         },
@@ -764,9 +796,8 @@ private fun PhonographProgressDial(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2f, size.height * 0.54f)
                 val r = size.minDimension * 0.45f
-                val glowAlpha = activeLevel * (0.14f + 0.08f * sin(pulsePhase * 2.2f))
 
-                // Outer brass bezel & parchment dial
+                // Outer brass bezel & steady parchment dial (no blinking glow)
                 drawCircle(
                     brush = Brush.radialGradient(listOf(BrassBright, BrassDark)),
                     radius = r + 5.dp.toPx(),
@@ -777,13 +808,6 @@ private fun PhonographProgressDial(
                     radius = r,
                     center = center,
                 )
-                if (glowAlpha > 0f) {
-                    drawCircle(
-                        color = TubeAmber.copy(alpha = glowAlpha),
-                        radius = r * 0.86f,
-                        center = center,
-                    )
-                }
 
                 // Track arc (135 deg -> +270 deg)
                 val arcRadius = r * 0.78f
@@ -801,7 +825,7 @@ private fun PhonographProgressDial(
                 drawArc(
                     color = Color(0xFFB33A1E),
                     startAngle = 135f,
-                    sweepAngle = 270f * clamped,
+                    sweepAngle = 270f * displayedProgress,
                     useCenter = false,
                     topLeft = arcTopLeft,
                     size = arcSize,
@@ -825,7 +849,7 @@ private fun PhonographProgressDial(
                 }
 
                 // Sweeping red needle (clean pointer, no tip bead)
-                val needleDeg = 135f + 270f * clamped
+                val needleDeg = 135f + 270f * displayedProgress
                 val needleRad = needleDeg * PI.toFloat() / 180f
                 val tip = center + Offset(cos(needleRad), sin(needleRad)) * (r * 0.68f)
 
